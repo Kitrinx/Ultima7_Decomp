@@ -66,7 +66,7 @@ void far RunThiefSchedule(objref *npc)
 		CUR_SCHED(npc).state++;
 		break;
 	case 4:
-		if (StartPath(*npc,
+		if (StartPath(*npc, /* Borland: args right to left, y roll before x roll */
 			Coord(GenerateRandomIntegerInRange(17) + Item_getX(AvatarRef).value - 8),
 			Coord(GenerateRandomIntegerInRange(17) + Item_getY(AvatarRef).value - 8),
 			Item_getZ(&AvatarRef), 100, DiscardedPathLength, 0) == 0)

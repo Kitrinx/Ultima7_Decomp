@@ -50,8 +50,7 @@ void RandomizeCreature(objref ref, TypeFrame &appearance)
 	MonsterRecord record;
 	MonsterRecords.read(index, &record);
 
-	/* paging the NPC in may draw a random number, so it comes before the stat's draws */
-	NPC(&ref);
+	/* A full-cache miss draws after both strength rolls. */
 	Npc_setBaseStrength(&ref,
 		(uint8_t)(record.strength < 8
 		? GenerateRandomIntegerInRange(record.strength) + GenerateRandomIntegerInRange(record.strength) + 1

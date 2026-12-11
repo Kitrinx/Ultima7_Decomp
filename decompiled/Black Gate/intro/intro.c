@@ -1219,8 +1219,8 @@ unsigned char ReadAudioOptions(char *filename, AudioOptions *settings)
 		if (length == 0)
 			break;
 		line[length] = 0;
-		setting = NextToken(line, OptionDelimiters, &save);
-		if (stricmp(setting, MusicKeyword) == 0) {
+		setting = NextToken(line, OptionDelimiters, &save); /* Borland: a blank line gives setting 0, read as "" at DS:0 */
+		if (stricmp(setting, MusicKeyword) == 0) { /* Borland: setting 0 reads "" at DS:0, so nothing matches */
 			settings->music = AUDIO_ON;
 			while ((value = NextToken(0, OptionDelimiters, &save)) != 0) {
 				if (stricmp(value, OnKeyword) == 0) {

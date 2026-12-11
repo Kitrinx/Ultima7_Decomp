@@ -475,7 +475,7 @@ char far MoveParty(char direction)
 	char tried, result;
 	unsigned char found;
 	int tryDist, bestDist;
-	char bestDz, tryDz;
+	char bestDz, tryDz; /* Borland: bestDz may stay unset (stack garbage) */
 	int passes;
 	unsigned flags;
 	int pass;
@@ -542,7 +542,7 @@ char far MoveParty(char direction)
 						found = 1;
 					}
 					if (tried == 2) {
-						altDir = tryDir;
+						altDir = tryDir; /* Borland: this path leaves bestDz unset; stack garbage is used */
 						found = 1;
 					}
 				}

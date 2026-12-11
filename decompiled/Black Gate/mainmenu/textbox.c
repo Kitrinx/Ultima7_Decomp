@@ -49,7 +49,7 @@ void TextBox::display()
 
 	saved = printer->target;
 	printer->target = this;
-	printer->printFormatted(x, y, text);
+	printer->printFormatted(x, y, text); /* Borland: typed name is the format; '%%' shows '%', others print stack */
 	if (cursorVisible && active) {
 		width = printer->measure(text, cursor);
 		FontTextPrinter *p = printer;

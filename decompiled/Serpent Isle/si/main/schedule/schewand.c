@@ -37,7 +37,7 @@ void far RunWanderSchedule(NPCRef *npc)
 			Npc_pushSchedule(npc, WORK_CHECK_AREA, -1, -1, 0);
 		} else if (NPC(npc)->scheduleValue > 2)
 			CUR_SCHED(npc).state = 4;
-		else if (StartPath(*npc,
+		else if (StartPath(*npc, /* Borland: args right to left, y roll before x roll */
 			Coord(GenerateRandomIntegerInRange(31) + Item_getX(*npc).value - 15),
 			Coord(GenerateRandomIntegerInRange(31) + Item_getY(*npc).value - 15),
 			Item_getZ(npc), 45, DiscardedPathLength, 0) == 0)

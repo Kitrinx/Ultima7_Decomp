@@ -222,7 +222,7 @@ void PlayAmbientSounds()
 	if (MusicDevice != 0) {
 		if (!InDungeon && (unsigned char)(GameTime.getHour() < 5 || GameTime.getHour() > 20)) {
 			if (GenerateRandomIntegerInRange(100) < 20)
-				PlaySfx(61, GenerateRandomIntegerInRange(100) + 25, GenerateRandomIntegerInRange(64) + 32, 0);
+				PlaySfx(61, GenerateRandomIntegerInRange(100) + 25, GenerateRandomIntegerInRange(64) + 32, 0); /* Borland: args right to left, random(64) first */
 		}
 		UpdateContinuousSounds();
 		if ((SongStopped != 0 && CurrentMusic != MUSIC_NONE) || BackgroundMusicDue) {

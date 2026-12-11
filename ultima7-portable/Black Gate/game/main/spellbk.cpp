@@ -104,21 +104,17 @@ void Spellbook::paint(View *target)
 		int16_t x, y, spell;
 		uint16_t count;
 		int16_t circle = spells[0]->getFrame();
-		char text[20];
+		char text[21];
 		if (circle != 0) {
 			int16_t width;
 			y = bounds.y + 24;
-			strncpy(text, GetGameText(2, circle + 69), 20);
-			if (strlen(text) > 20)
-				text[20] = 0;
+			snprintf(text, sizeof(text), "%s", GetGameText(2, circle + 69));
 			width = SpellbookTextPrinter.textWidth(text);
 			x = bounds.x - (width >> 1) + 60;
 			SpellbookTextPrinter.x = x;
 			SpellbookTextPrinter.y = y;
 			SpellbookTextPrinter.printString(text);
-			strncpy(text, GetGameText(2, 69), 20);
-			if (strlen(text) > 20)
-				text[20] = 0;
+			snprintf(text, sizeof(text), "%s", GetGameText(2, 69));
 			width = SpellbookTextPrinter.textWidth(text);
 			x = bounds.x - (width >> 1) + 115;
 			SpellbookTextPrinter.x = x;

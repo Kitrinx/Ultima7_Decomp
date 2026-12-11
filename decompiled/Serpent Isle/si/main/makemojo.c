@@ -26,7 +26,7 @@ void far CheckMojoBounds(unsigned long bound, unsigned long index)
 		a4 = ((int *) _SP)[-4];
 		DebugPrintfAtCoords(1, 6, "%s\n", GetGameText(3, 208), a1, a2, a3, a4);
 		DebugPrintfAtCoords(1, 8, GetGameText(3, 209));
-		DebugPrintfAtCoords(1, 9, GetGameText(3, 210), index, index, bound, bound);
+		DebugPrintfAtCoords(1, 9, GetGameText(3, 210), index, index, bound, bound); /* Borland: 32-bit longs, %ld shows the values as signed */
 		DebugPrintfAtCoordsWait(1, 10, GetGameText(3, 211),
 			LoadedWeaponCount, LoadedAmmoCount, LoadedArmorCount, LoadedMonsterCount, LoadedReadyCount);
 		ReportErrorSubtype(0xe30a, index);

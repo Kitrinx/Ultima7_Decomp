@@ -524,7 +524,7 @@ void Value::appendInt(int16_t n)
 
 void Value::appendChar(int8_t c)
 {
-	Node *p = new Node(c);
+	Node *p = new Node(static_cast<char>(c));
 
 	LinkList_append(this, p);
 }

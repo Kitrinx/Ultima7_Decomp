@@ -455,9 +455,11 @@ void PlaySfx(int16_t number, int16_t volume, int16_t pan, int16_t flags)
 		v = number;
 		if (SfxAlternate[(uint8_t) number] && (flags & 1))
 			v += 0x8000;
-		if (flags & 2)
-			RolandSfxNotes[(uint8_t) number].pitch =
-				GenerateRandomIntegerInRange(5) - GenerateRandomIntegerInRange(5) + 60;
+		if (flags & 2) {
+			/* Borland rolled the left operand first. */
+			int16_t up = GenerateRandomIntegerInRange(5);
+			RolandSfxNotes[(uint8_t) number].pitch = up - GenerateRandomIntegerInRange(5) + 60;
+		}
 		SfxVoices[(uint8_t) number] =
 			StartMidiSfx((uint8_t *)&RolandSfxNotes[(uint8_t) number], 0, volume, pan, v, 0);
 		SfxAlternate[(uint8_t) number] = !SfxAlternate[(uint8_t) number];

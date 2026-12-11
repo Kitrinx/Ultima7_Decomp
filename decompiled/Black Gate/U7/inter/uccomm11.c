@@ -49,7 +49,7 @@ void far UC_DisplayRunes(Value *args, Value *ret)
 		len = strlen(s);
 		strncpy(buf + pos, s, SIGN_TEXT_SIZE - 1 - pos);
 		pos += len + 1;
-		buf[pos - 1] = '\r';
+		buf[pos - 1] = '\r'; /* Borland: a long line can put the separator past the 60-byte buffer */
 		if (pos >= SIGN_TEXT_SIZE) {
 			pos = SIGN_TEXT_SIZE - 1;
 			break;

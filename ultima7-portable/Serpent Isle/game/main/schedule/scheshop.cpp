@@ -46,13 +46,17 @@ void RunTendShopSchedule(NPCRef *npc)
 		else if (RollChance(2)) {
 			NPC(npc)->scheduleValue = 0;
 			CUR_SCHED(npc).state = 10;
-		} else if (StartPath(*npc,
-			GenerateRandomIntegerInRange(17) + Npc_getScheduleVariable0(npc) - 8,
-			GenerateRandomIntegerInRange(17) + Npc_getScheduleVariable1(npc) - 8,
-			0, 15, DiscardedPathLength, 0) == 0)
-			CUR_SCHED(npc).state++;
-		else
-			NPC(npc)->scheduleValue++;
+		} else {
+			/* Borland evaluated arguments right to left: the y roll comes first. */
+			int16_t pathY = GenerateRandomIntegerInRange(17) + Npc_getScheduleVariable1(npc) - 8;
+			if (StartPath(*npc,
+				GenerateRandomIntegerInRange(17) + Npc_getScheduleVariable0(npc) - 8,
+				pathY,
+				0, 15, DiscardedPathLength, 0) == 0)
+				CUR_SCHED(npc).state++;
+			else
+				NPC(npc)->scheduleValue++;
+		}
 		break;
 	case 3:
 		ContinueScheduleWalk(npc);

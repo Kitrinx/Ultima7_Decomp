@@ -37,11 +37,14 @@ void RunFarmSchedule(objref *npc)
 		NPC(npc)->scheduleValue = 0;
 		CUR_SCHED(npc).state++;
 		break;
-	case 3:
+	case 3: {
+		/* Borland drew the left roll first. */
+		int16_t crop = GenerateRandomIntegerInRange(8) * 4;
 		Npc_pushSchedule(npc, WORK_GOTO_ITEM,
 			MakeTypeFrame(423 /* crops */,
-				GenerateRandomIntegerInRange(8) * 4 + GenerateRandomIntegerInRange(3)), -1, 0);
+				crop + GenerateRandomIntegerInRange(3)), -1, 0);
 		break;
+	}
 	case 4:
 		if (IsBlocked(npc)) {
 			/* "Whew!  'Tis hot!", "Work...work...work..." or "We need rain..." */

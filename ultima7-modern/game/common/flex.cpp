@@ -117,7 +117,9 @@ int32_t Flex::getFileLength()
 
 void Flex::fatalError(FlexEntry *entry, int16_t code)
 {
-	FatalError("Flex error, \"%s\"\nat %ld, len %ld\n%04x", name, entry->offset, entry->size, code);
+	/* Borland's %ld took 32-bit longs and %x printed 16 bits. */
+	FatalError("Flex error, \"%s\"\nat %ld, len %ld\n%04x", name, (long) entry->offset, (long) entry->size,
+		(uint16_t) code);
 }
 
 void Flex::setCount(int16_t entries)
@@ -160,7 +162,7 @@ void Flex::printError(FlexEntry *entry)
 	char text[160];
 
 	snprintf(text, sizeof text, "Flex error, \"%s\" at %ld, len %ld,  #%04X\n", name, (long) entry->offset,
-		(long) entry->size, getError(1));
+		(long) entry->size, (uint16_t) getError(1));  /* Borland's %X printed 16 bits. */
 	plat_log(text);
 }
 

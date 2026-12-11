@@ -477,7 +477,7 @@ void U7ShapeManager::getFrameSize(int *w, int *h, int shape, int f)
 
 void U7ShapeManager::saveUnderShape(View *v, int h, int x, int y, int shape, int f)
 {
-	SaveUnderFrame(v, get(h), x, y, frame(shape, f), f, 0x101);
+	SaveUnderFrame(v, get(h), x, y, frame(shape, f), f, 0x101); /* Borland: args right to left, frame() loads the shape before get(h) */
 }
 
 void U7ShapeManager::saveUnderRect(int v, int h, int n)
@@ -487,7 +487,7 @@ void U7ShapeManager::saveUnderRect(int v, int h, int n)
 
 void U7ShapeManager::restoreUnderShape(View *v, int h, int x, int y, int shape, int f)
 {
-	RestoreUnderFrame(v, get(h), x, y, frame(shape, f), f, 0x101);
+	RestoreUnderFrame(v, get(h), x, y, frame(shape, f), f, 0x101); /* Borland: args right to left, frame() loads the shape before get(h) */
 }
 
 void U7ShapeManager::restoreUnderRect(int v, int h, int n)

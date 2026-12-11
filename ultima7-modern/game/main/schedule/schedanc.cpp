@@ -98,15 +98,16 @@ void RunDanceSchedule(objref *npc)
 			SCRIPT_LOOP, 0, GenerateRandomIntegerInRange(4) + 1, SCRIPT_END));
 		CUR_SCHED(npc).state = 8;
 		break;
-	case 7:
-		if (StartPath(*npc,
-			GenerateRandomIntegerInRange(7) + Npc_getScheduleVariable0(npc) - 3,
-			GenerateRandomIntegerInRange(7) + Npc_getScheduleVariable1(npc) - 3,
-			0, 10, DiscardedPathLength, 0) == 0)
+	case 7: {
+		/* Borland evaluated arguments right to left: y's roll came first. */
+		int16_t pathY = GenerateRandomIntegerInRange(7) + Npc_getScheduleVariable1(npc) - 3;
+		int16_t pathX = GenerateRandomIntegerInRange(7) + Npc_getScheduleVariable0(npc) - 3;
+		if (StartPath(*npc, pathX, pathY, 0, 10, DiscardedPathLength, 0) == 0)
 			CUR_SCHED(npc).state++;
 		else
 			CUR_SCHED(npc).state = 9;
 		break;
+	}
 	case 8:
 		ContinueScheduleWalk(npc);
 		break;

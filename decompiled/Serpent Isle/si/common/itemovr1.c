@@ -89,7 +89,7 @@ unsigned char far CloneItem(objref *source)
 		CreateNpc(&copy, TypeFrame(ITEM(source->off)->typeFrame), 0, 0, 0);
 		npc = Item_getNpcNumber(&copy);
 		saved = GetCachedNpcBuffer(&NpcPool, npc)->nextFree;
-		MoveFarMemory(GetCachedNpcBuffer(&NpcPool, npc),
+		MoveFarMemory(GetCachedNpcBuffer(&NpcPool, npc), /* The Pascal call fetches the destination NPC buffer first. */
 			GetCachedNpcBuffer(&NpcPool, NPCRef(*source).number()), sizeof(struct NpcBuffer));
 		GetCachedNpcBuffer(&NpcPool, npc)->nextFree = saved;
 		NpcItemRefs[npc] = copy.off;

@@ -46,7 +46,7 @@ void far DoWorkHound(objref *npc)
 		/* quality flag bit 0: the avatar is invisible */
 		if (FLAG(Item_getQualityFlags(&AvatarRef), QUALITY_INVISIBLE)
 			&& !(unsigned char) MonsterRecords.get(monster)->seeInvisible) {
-			if (StartPath(*npc,
+			if (StartPath(*npc, /* Borland: args right to left, y roll before x roll */
 				Coord(GenerateRandomIntegerInRange(21) + Item_getX(*npc).value - 10),
 				Coord(GenerateRandomIntegerInRange(21) + Item_getY(*npc).value - 10),
 				Item_getZ(npc), 30, DiscardedPathLength, 0) == 0) {
@@ -64,7 +64,7 @@ void far DoWorkHound(objref *npc)
 		else if (RollChance(100) && !IsOnOutermostSchedule(npc))
 			Npc_popSchedule(npc, 0);
 		else if (RollChance(10)) {
-			if (StartPath(*npc,
+			if (StartPath(*npc, /* Borland: args right to left, y roll before x roll */
 				Coord(GenerateRandomIntegerInRange(11) + Item_getX(AvatarRef).value - 5),
 				Coord(GenerateRandomIntegerInRange(11) + Item_getY(AvatarRef).value - 5),
 				Item_getZ(&AvatarRef), 30, DiscardedPathLength, 0) == 0)

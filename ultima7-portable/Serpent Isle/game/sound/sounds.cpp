@@ -206,8 +206,12 @@ void PlayAmbientSounds()
 		return;
 	if (MusicDevice != 0) {
 		if (!InDungeon && (uint8_t)(GameTime.getHour() < 5 || GameTime.getHour() > 20)) {
-			if (GenerateRandomIntegerInRange(100) < 20)
-				PlaySfx(22, GenerateRandomIntegerInRange(100) + 25, GenerateRandomIntegerInRange(64) + 32);
+			if (GenerateRandomIntegerInRange(100) < 20) {
+				/* Borland evaluated arguments right to left. */
+				int16_t pan = GenerateRandomIntegerInRange(64) + 32;
+				int16_t volume = GenerateRandomIntegerInRange(100) + 25;
+				PlaySfx(22, volume, pan);
+			}
 		}
 		UpdateContinuousSounds();
 		int16_t status = AIL_sequence_status(MusicDriver, MusicSequence);

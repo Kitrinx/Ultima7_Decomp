@@ -760,6 +760,9 @@ uint8_t ReadAudioOptions(char *filename, AudioOptions *settings)
 			break;
 		line[length] = 0;
 		setting = NextToken(line, OptionDelimiters, &save);
+		/* A blank line's null token read as the empty string at the start of the DOS data segment. */
+		if (setting == 0)
+			continue;
 		if (stricmp(setting, MusicKeyword) == 0) {
 			settings->music = AUDIO_ON;
 			while ((value = NextToken(0, OptionDelimiters, &save)) != 0) {

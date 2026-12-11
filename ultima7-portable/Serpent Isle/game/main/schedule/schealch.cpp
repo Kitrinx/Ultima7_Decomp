@@ -50,10 +50,13 @@ void RunLabSchedule(objref *npc)
 				SCRIPT_END));
 			if (RollChance(2)) {
 				FindNearestItem(&cauldron, Item_getX(*npc), Item_getY(*npc), 1, 0, 995 /* cauldron */, 0xff, 0xff);
-				if (cauldron.found())
+				if (cauldron.found()) {
+					/* Borland evaluated arguments right to left. */
+					int16_t wait = GenerateRandomIntegerInRange(91) + 40;
 					PostScriptToItem(&cauldron.current, MakeScript(SCRIPT_WAIT, 6,
 						SCRIPT_FRAME, GenerateRandomIntegerInRange(4) + 1,
-						SCRIPT_WAIT, GenerateRandomIntegerInRange(91) + 40, SCRIPT_FRAME, 0, SCRIPT_END));
+						SCRIPT_WAIT, wait, SCRIPT_FRAME, 0, SCRIPT_END));
+				}
 			}
 		}
 		break;

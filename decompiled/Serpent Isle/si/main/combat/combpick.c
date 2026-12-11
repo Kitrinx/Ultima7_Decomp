@@ -72,9 +72,9 @@ void far RallyProtectors(NPCRef &self)
 	for (i = 0, count = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&npc, i);
 		if (npc.valid() && CanVisit(&npc) && !IsNpcUnconscious(&npc) &&
-			GetAlignment(&npc) == GetAlignment(&self) && IsSentient(npc) &&
+			GetAlignment(&npc) == GetAlignment(&self) && IsSentient(npc) && /* Borland: npc's buffer before self's (miss rolls random) */
 			!IsInMode(&npc, ATTACK_FLEE) && !IsInMode(&npc, ATTACK_BERSERK) &&
-			ProtectChance[GetAlignment(&self)] > GenerateRandomIntegerInRange(100) &&
+			ProtectChance[GetAlignment(&self)] > GenerateRandomIntegerInRange(100) && /* Borland: GetAlignment(&self) before random(100) */
 			!(unsigned char)Item_isAvatar(&npc) && (!IsInParty(&npc) || IsAvatarInCombat()) &&
 			(HasLineOfFire(self, npc) || Item_greatestDeltaToItem(self, npc) <= 25)) {
 			SetAttackMode(npc, ATTACK_PROTECT);
@@ -121,7 +121,7 @@ unsigned char far FindGroupCentre(objref *self, Coord *x, Coord *y, unsigned cha
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&other, i);
 		if (other.valid() && CanVisit(&other) &&
-			(hostile && AreEnemies(self, other) || !hostile && GetAlignment(&other) == GetAlignment(self))) {
+			(hostile && AreEnemies(self, other) || !hostile && GetAlignment(&other) == GetAlignment(self))) { /* Borland: other's buffer loaded before self's (miss rolls random) */
 			sumX += Item_getX(other);
 			sumY += Item_getY(other);
 			count++;

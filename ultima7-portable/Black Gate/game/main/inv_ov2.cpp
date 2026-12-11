@@ -219,7 +219,7 @@ void StatsGump::draw(View *target)
 				break;
 			case 4:
 				textY = 92;
-				sprintf(text, "%6ld", experience);
+				sprintf(text, "%6ld", (long)experience);	/* Borland's long was 32 bits. */
 				break;
 			case 5:
 				textY = 101;

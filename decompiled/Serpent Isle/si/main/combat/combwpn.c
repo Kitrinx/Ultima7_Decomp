@@ -216,7 +216,7 @@ static void far ApplyHit(objref attacker, int weaponNumber, int ammoNumber)
 			} else if (damage == 0) {
 				result = -1;
 				resist = intelligence;
-			} else if (!effect7)
+			} else if (!effect7) /* Borland: result unset if effect7 and damage != 0; stale [bp-14] */
 				result = DealDamage(strength, damage, damageType, HitTargetItem, self);
 			if (HitTargetItem.isNpc() && result != 0) {
 				if (HitTargetItem.multipart()) {

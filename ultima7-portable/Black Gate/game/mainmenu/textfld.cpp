@@ -136,7 +136,10 @@ char TextField::update()
 				reject();
 			else if (locked == 0) {
 				text[cursor++] = key;
-				text[++length] = 0;
+				if (cursor > length) {
+					length = cursor;
+					text[length] = 0;
+				}
 			}
 			break;
 		}

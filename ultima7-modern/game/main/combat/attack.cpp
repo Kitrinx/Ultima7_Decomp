@@ -83,10 +83,12 @@ void StopFlanking(objref *npc)
 {
 	NPCRef other;
 	int16_t i;
+	int8_t firstAlign;
 
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&other, i);
-		if (other.valid() && ALIGNMENT(NPC(&other)) == ALIGNMENT(NPC(npc))
+		/* Borland loaded other's buffer before npc's. */
+		if (other.valid() && (firstAlign = ALIGNMENT(NPC(&other)), firstAlign == ALIGNMENT(NPC(npc)))
 			&& IS_ATTACK_MODE(&other, ATTACK_FLANK) && !HAS_IVR(NPC(&other)))
 			SetAttackMode(other, ATTACK_DEFEND);
 	}
@@ -156,6 +158,7 @@ void UpdateCombatNPCs()
 	uint8_t chosen, stayNear, otherSide, steep, fleeing;
 	int16_t targetNum;
 	int16_t k, dy;
+	int8_t firstAlign;
 
 	otherSide = 0;
 	ScheduleUpdateCount++;
@@ -283,7 +286,9 @@ void UpdateCombatNPCs()
 						if (NPC(&actor)->face == (fleeing ? 100 : 30)) {
 							NPC(&actor)->face = 0;
 							GetNpcIbo(&oppressor, NPC(&actor)->oppressor);
-							if (ALIGNMENT(NPC(&oppressor)) == ALIGNMENT(NPC(&actor))) {
+							/* Borland loaded the oppressor's buffer before actor's. */
+							firstAlign = ALIGNMENT(NPC(&oppressor));
+							if (firstAlign == ALIGNMENT(NPC(&actor))) {
 								NPC(&actor)->oppressor = -1;
 								if (!(Item_getQualityFlags(&actor) & QUALITY_BUSY))
 									ActionQueue.add(actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
@@ -437,7 +442,8 @@ void UpdateCombatNPCs()
 					}
 					for (n = 0; n < NPC_COUNT; n++) {
 						GetNpcIbo(&other, n);
-						if (other.valid() && ALIGNMENT(NPC(&other)) == ALIGNMENT(NPC(&actor))
+						/* Borland loaded other's buffer before actor's. */
+						if (other.valid() && (firstAlign = ALIGNMENT(NPC(&other)), firstAlign == ALIGNMENT(NPC(&actor)))
 							&& IS_ATTACK_MODE(&other, ATTACK_FLANK) && !HAS_IVR(NPC(&other))) {
 							if (otherSide) {
 								if ((uint8_t) (Item_getX(other) != nearAX)

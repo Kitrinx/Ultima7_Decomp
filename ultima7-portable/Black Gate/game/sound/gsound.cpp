@@ -59,7 +59,8 @@ void SoundConfig::readConfig(char *name)
 		return;
 	buf[n] = 0;
 	p = NextToken(buf, "\r\n ", &save);
-	switch (*p) {
+	/* A blank line gives no token; Borland then read the 0 at DS:0. */
+	switch (p ? *p : 0) {
 	case 'S':
 	case 's':
 		device = 's';

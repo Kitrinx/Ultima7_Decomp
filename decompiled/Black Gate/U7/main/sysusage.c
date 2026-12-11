@@ -35,12 +35,12 @@ void LogMemoryUsage(char *fmt, ...)
 	farFree = GetFarHeapFree(0);
 	voodooFree = VoodooXmsBlock.free;
 	if (LastFarFree == -1) {
-		DebugPrintf("Starting Memory\n%5un %7ldf %7ldv\n", nearFree, farFree, voodooFree);
+		DebugPrintf("Starting Memory\n%5un %7ldf %7ldv\n", nearFree, farFree, voodooFree); /* Borland: %ld takes the 32-bit long */
 		LastNearFree = nearFree;
 		LastFarFree = farFree;
 		LastVoodooFree = voodooFree;
 	}
-	DebugPrintf("%5un %7ldf %7ldv\n%s:\n", LastNearFree - nearFree, LastFarFree - farFree,
+	DebugPrintf("%5un %7ldf %7ldv\n%s:\n", LastNearFree - nearFree, LastFarFree - farFree, /* Borland: %ld takes the 32-bit long */
 		LastVoodooFree - voodooFree, label);
 	LastNearFree = nearFree;
 	LastFarFree = farFree;

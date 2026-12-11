@@ -945,7 +945,7 @@ void ShowDebugMenu(void)
 					NPC(&who)->dexterity,
 					NPC(&who)->mana,
 					NPC(&who)->food);
-				PrintInLeftPanel(1, 3, "(x,y,z)=(%d,%d,%d) TP=%d Xp=%ld",
+				PrintInLeftPanel(1, 3, "(x,y,z)=(%d,%d,%d) TP=%d Xp=%ld", /* Borland: experience is a 32-bit long, as %ld expects */
 					(int)Item_getX(who), (int)Item_getY(who), Item_getZ(&who),
 					NPC(&who)->training, NPC(&who)->experience);
 				PrintInLeftPanel(1, 4, "Acty=%s FL=%c WA=%c SW=%c ET=%c",

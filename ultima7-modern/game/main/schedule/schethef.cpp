@@ -66,10 +66,11 @@ void RunThiefSchedule(objref *npc)
 		NPC(npc)->scheduleValue = 0;
 		CUR_SCHED(npc).state++;
 		break;
-	case 4:
-		if (StartPath(*npc,
-			Coord(GenerateRandomIntegerInRange(17) + Item_getX(AvatarRef).value - 8),
-			Coord(GenerateRandomIntegerInRange(17) + Item_getY(AvatarRef).value - 8),
+	case 4: {
+		/* Borland evaluated arguments right to left: y's roll came first. */
+		int16_t pathY = GenerateRandomIntegerInRange(17) + Item_getY(AvatarRef).value - 8;
+		int16_t pathX = GenerateRandomIntegerInRange(17) + Item_getX(AvatarRef).value - 8;
+		if (StartPath(*npc, Coord(pathX), Coord(pathY),
 			Item_getZ(&AvatarRef), 100, DiscardedPathLength, 0) == 0)
 			CUR_SCHED(npc).state++;
 		else if (NPC(npc)->scheduleValue > 3)
@@ -77,6 +78,7 @@ void RunThiefSchedule(objref *npc)
 		else
 			NPC(npc)->scheduleValue++;
 		break;
+	}
 	case 5:
 		ContinueScheduleWalk(npc);
 		if (Item_greatestDeltaToItem(*npc, AvatarRef) > 8) {

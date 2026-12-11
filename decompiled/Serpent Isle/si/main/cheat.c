@@ -1144,7 +1144,7 @@ void ShowDebugMenu(void)
 					GetFootprintX(*(TypeFrame far *)&who.ptr()->typeFrame) + 1,
 					GetFootprintY(*(TypeFrame far *)&who.ptr()->typeFrame) + 1,
 					gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].height);
-				PrintInLeftPanel(1, 7, GetGameText(3, 146),
+				PrintInLeftPanel(1, 7, GetGameText(3, 146), /* Borland: args right to left, format last; 4 texts can wrap 6 buffers */
 					NPC(&who)->workType == WORK_COMBAT ? GetGameText(5, Item_getQuality(&who) + 47) : "None     ",
 					GetGameText(5, NPC(&who)->defaultAttackMode + 47),
 					GetGameText(5, GetAlignment(&who) + 58));
@@ -1428,7 +1428,7 @@ char PromptForUsecodeEvent(char *event, int *index)
 		RestoreGameScreen();
 		return 0;
 	}
-	*event = atoi(event);
+	*event = atoi(event); /* Borland: atoi reads into z's low byte (never a digit): one digit */
 	ClearLeftPanel();
 	PrintInLeftPanel(1, 1, GetGameText(3, 95), GetGameText(5, 199));
 	PrintInLeftPanel(1, 2, GetGameText(3, 95), GetGameText(5, 200));

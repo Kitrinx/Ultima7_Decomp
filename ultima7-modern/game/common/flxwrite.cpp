@@ -190,7 +190,7 @@ void FlexWriter::compact(void *buffer, int32_t size)
 			previous = current;
 		}
 		if (size < current.size)
-			FatalError("Fbuf %ld<%ld", size, current.size / 1024);
+			FatalError("Fbuf %ld<%ld", (long) size, (long)(current.size / 1024));  /* Borland's %ld took 32-bit longs. */
 		if (used + current.size > size || pending >= 99) {
 			used = 0;
 			for (i = 0; i < pending; i++) {

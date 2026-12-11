@@ -939,7 +939,7 @@ void ShowDebugMenu(void)
 					NPC(&who)->food);
 				PrintInLeftPanel(1, 3, "(x,y,z)=(%d,%d,%d) TP=%d Xp=%ld",
 					(int16_t)Item_getX(who), (int16_t)Item_getY(who), Item_getZ(&who),
-					NPC(&who)->training, NPC(&who)->experience);
+					NPC(&who)->training, (long)NPC(&who)->experience);	/* Borland's long was 32 bits. */
 				PrintInLeftPanel(1, 4, "Acty=%s FL=%c WA=%c SW=%c ET=%c",
 					GetGameText(3, NPC(&who)->workType),
 					YN((uint8_t)(NPC(&who)->typeFlags & NPC_FLY)),

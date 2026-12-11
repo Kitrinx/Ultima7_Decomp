@@ -90,8 +90,9 @@ uint8_t CloneItem(objref *source)
 		CreateNpc(&copy, TypeFrame(ITEM(source->off)->typeFrame), 0, 0, 0);
 		npc = Item_getNpcNumber(&copy);
 		saved = GetCachedNpcBuffer(&NpcPool, npc)->nextFree;
-		MoveFarMemory(GetCachedNpcBuffer(&NpcPool, npc),
-			GetCachedNpcBuffer(&NpcPool, NPCRef(*source).number()), sizeof(struct NpcBuffer));
+		/* The Pascal call fetched the clone's slot before the source lookup could evict it. */
+		struct NpcBuffer *destination = GetCachedNpcBuffer(&NpcPool, npc);
+		MoveFarMemory(destination, GetCachedNpcBuffer(&NpcPool, NPCRef(*source).number()), sizeof(struct NpcBuffer));
 		GetCachedNpcBuffer(&NpcPool, npc)->nextFree = saved;
 		NpcItemRefs[npc] = copy.off;
 		if (!Item_detach(&copy)) {

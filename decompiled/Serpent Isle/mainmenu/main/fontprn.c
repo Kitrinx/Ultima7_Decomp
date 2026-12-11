@@ -80,7 +80,7 @@ void FontTextPrinter::printFormatted(int px, int py, char *format, ...)
 
 	if (format != GetWorkString(&WorkString)) {
 		va_start(args, format);
-		vsprintf(GetWorkString(&WorkString), format, args);
+		vsprintf(GetWorkString(&WorkString), format, args); /* Borland: format may be a typed name; codes other than %% print stack words */
 	}
 	print(px, py, GetWorkString(&WorkString));
 }

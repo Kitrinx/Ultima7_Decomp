@@ -183,7 +183,7 @@ void far UC_CountObjects(Value *args, Value *ret)
 		quality = 255;
 	if (frame == UC_ALL)
 		frame = 255;
-	int party;
+	int party; /* Borland: party left unset (stack garbage) unless scope is UC_PARTY */
 	if (scope == UC_PARTY)
 		party = 1;
 	count = CountHeldItems(party, ref, type, quality, frame);

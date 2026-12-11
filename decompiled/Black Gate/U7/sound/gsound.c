@@ -58,7 +58,7 @@ void SoundConfig::readConfig(char *name)
 		return;
 	buf[n] = 0;
 	p = NextToken(buf, "\r\n ", &save);
-	switch (*p) {
+	switch (*p) { /* Borland: p is 0 on a space-only line; *p reads 0 at DS:0, so device 'p' */
 	case 'S':
 	case 's':
 		device = 's';

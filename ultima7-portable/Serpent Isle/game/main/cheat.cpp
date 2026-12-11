@@ -1136,10 +1136,14 @@ void ShowDebugMenu(void)
 					GetFootprintX(*(TypeFrame *)&who.ptr()->typeFrame) + 1,
 					GetFootprintY(*(TypeFrame *)&who.ptr()->typeFrame) + 1,
 					gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].height);
-				PrintInLeftPanel(1, 7, GetGameText(3, 146),
-					NPC(&who)->workType == WORK_COMBAT ? GetGameText(5, Item_getQuality(&who) + 47) : "None     ",
-					GetGameText(5, NPC(&who)->defaultAttackMode + 47),
-					GetGameText(5, GetAlignment(&who) + 58));
+				{
+					/* Borland evaluated arguments right to left; the texts share 6 rotating buffers. */
+					char *alignment = GetGameText(5, GetAlignment(&who) + 58);
+					char *mode = GetGameText(5, NPC(&who)->defaultAttackMode + 47);
+					const char *attack = NPC(&who)->workType == WORK_COMBAT
+						? GetGameText(5, Item_getQuality(&who) + 47) : "None     ";
+					PrintInLeftPanel(1, 7, GetGameText(3, 146), attack, mode, alignment);
+				}
 				PrintInLeftPanel(1, 8, GetGameText(3, 148),
 					NPC(&who)->primaryTarget,
 					NPC(&who)->secondaryTarget,
@@ -1420,7 +1424,7 @@ int8_t PromptForUsecodeEvent(char *event, int16_t *index)
 		RestoreGameScreen();
 		return 0;
 	}
-	*event = atoi(event);
+	*event = *event - '0';  /* Borland's atoi read one digit: the next byte in its frame was never a digit. */
 	ClearLeftPanel();
 	PrintInLeftPanel(1, 1, GetGameText(3, 95), GetGameText(5, 199));
 	PrintInLeftPanel(1, 2, GetGameText(3, 95), GetGameText(5, 200));

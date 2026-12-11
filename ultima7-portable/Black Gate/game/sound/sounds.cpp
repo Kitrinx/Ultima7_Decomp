@@ -228,8 +228,11 @@ void PlayAmbientSounds()
 		return;
 	if (MusicDevice != 0) {
 		if (!InDungeon && (uint8_t)(GameTime.getHour() < 5 || GameTime.getHour() > 20)) {
-			if (GenerateRandomIntegerInRange(100) < 20)
-				PlaySfx(61, GenerateRandomIntegerInRange(100) + 25, GenerateRandomIntegerInRange(64) + 32, 0);
+			if (GenerateRandomIntegerInRange(100) < 20) {
+				/* Borland evaluated arguments right to left. */
+				int16_t pan = GenerateRandomIntegerInRange(64) + 32;
+				PlaySfx(61, GenerateRandomIntegerInRange(100) + 25, pan, 0);
+			}
 		}
 		UpdateContinuousSounds();
 		if ((SongStopped != 0 && CurrentMusic != MUSIC_NONE) || BackgroundMusicDue) {

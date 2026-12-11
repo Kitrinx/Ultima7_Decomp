@@ -19,7 +19,9 @@ void CheckMojoBounds(uint32_t bound, uint32_t index)
 	if (index >= bound) {
 		DebugPrintfAtCoords(1, 6, "%s\n", GetGameText(3, 208));
 		DebugPrintfAtCoords(1, 8, GetGameText(3, 209));
-		DebugPrintfAtCoords(1, 9, GetGameText(3, 210), index, index, bound, bound);
+		/* Borland passed 32-bit longs: %ld printed them signed. */
+		DebugPrintfAtCoords(1, 9, GetGameText(3, 210), (long)(int32_t)index, (long)index,
+			(long)(int32_t)bound, (long)bound);
 		DebugPrintfAtCoordsWait(1, 10, GetGameText(3, 211),
 			LoadedWeaponCount, LoadedAmmoCount, LoadedArmorCount, LoadedMonsterCount, LoadedReadyCount);
 		ReportErrorSubtype(0xe30a, index);

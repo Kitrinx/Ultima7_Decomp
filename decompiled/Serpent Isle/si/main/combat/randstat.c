@@ -49,7 +49,7 @@ void far RandomizeCreature(objref ref, TypeFrame far &appearance)
 	MonsterRecord record;
 	MonsterRecords.read(index, &record);
 
-	NPC(&ref)->strength =
+	NPC(&ref)->strength = /* Borland: both strength rolls precede the NPC() lookup */
 		(unsigned char)(NPC(&ref)->strength & 0xe0) |
 		(unsigned char)(record.strength < 8
 		? GenerateRandomIntegerInRange(record.strength) + GenerateRandomIntegerInRange(record.strength) + 1

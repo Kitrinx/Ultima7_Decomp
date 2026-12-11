@@ -97,7 +97,7 @@ void far RunDanceSchedule(objref *npc)
 		CUR_SCHED(npc).state = 8;
 		break;
 	case 7:
-		if (StartPath(*npc,
+		if (StartPath(*npc, /* Borland: args right to left, y roll before x roll */
 			GenerateRandomIntegerInRange(7) + Npc_getScheduleVariable0(npc) - 3,
 			GenerateRandomIntegerInRange(7) + Npc_getScheduleVariable1(npc) - 3,
 			0, 10, DiscardedPathLength, 0) == 0)

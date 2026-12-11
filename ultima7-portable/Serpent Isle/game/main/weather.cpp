@@ -192,8 +192,10 @@ void Weather_update(Weather *p, uint8_t type, uint8_t advance)
 	}
 	if (p->delay != 0) {
 		if ((uint8_t)(GenerateRandomIntegerInRange(chance) == 0)) {
+			/* Borland evaluated arguments right to left. */
+			int16_t edgeFrame = GenerateRandomIntegerInRange(3);
 			SpriteManager_playEdgeSprite(&gSpriteManager, p->direction, RollRandom(3) + 1, 1026,
-				GenerateRandomIntegerInRange(3), -2, 5);
+				edgeFrame, -2, 5);
 			p->bursts++;
 		}
 	}
@@ -204,8 +206,9 @@ void Weather_start(Weather *p, int16_t storm, int16_t maximum, uint8_t speed, in
 {
 	Weather_clearParticles(p);
 	p->targetCount = 1;
-	p->direction = ((uint8_t)((uint8_t)(GetNpcBufferForIbo(&AvatarRef)->status & 7) + 3) +
-		RollRandom(3)) % 8;
+	/* Borland looked up the avatar's buffer, which can roll an eviction, before RollRandom. */
+	uint8_t facing = (uint8_t)(GetNpcBufferForIbo(&AvatarRef)->status & 7);
+	p->direction = ((uint8_t)(facing + 3) + RollRandom(3)) % 8;
 	p->bursts = 0;
 	p->delay = (storm * 25) / 2;
 	p->maxCount = maximum;

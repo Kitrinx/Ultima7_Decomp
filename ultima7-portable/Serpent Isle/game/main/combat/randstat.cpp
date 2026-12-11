@@ -50,11 +50,11 @@ void RandomizeCreature(objref ref, TypeFrame &appearance)
 	MonsterRecord record;
 	MonsterRecords.read(index, &record);
 
-	NPC(&ref)->strength =
-		(uint8_t)(NPC(&ref)->strength & 0xe0) |
-		(uint8_t)(record.strength < 8
+	/* A full-cache miss draws after both strength rolls. */
+	uint8_t strength = (uint8_t)(record.strength < 8
 		? GenerateRandomIntegerInRange(record.strength) + GenerateRandomIntegerInRange(record.strength) + 1
 		: record.strength + GenerateRandomIntegerInRange(5) + GenerateRandomIntegerInRange(5) - 4);
+	NPC(&ref)->strength = (uint8_t)(NPC(&ref)->strength & 0xe0) | strength;
 	NPC(&ref)->dexterity = record.dexterity < 8
 		? GenerateRandomIntegerInRange(record.dexterity) + GenerateRandomIntegerInRange(record.dexterity) + 1
 		: record.dexterity + GenerateRandomIntegerInRange(5) + GenerateRandomIntegerInRange(5) - 4;

@@ -35,7 +35,7 @@ void far RunGrazeSchedule(objref *npc)
 	case 2:
 		if (NPC(npc)->scheduleValue > 2)
 			CUR_SCHED(npc).state = 4;
-		else if (StartPath(*npc,
+		else if (StartPath(*npc, /* Borland: args right to left, y roll before x roll */
 			GenerateRandomIntegerInRange(15) + NPC(npc)->sVr[0] - 7,
 			GenerateRandomIntegerInRange(15) + NPC(npc)->sVr[1] - 7,
 			Item_getZ(npc), 25, DiscardedPathLength, 0) == 0)
@@ -57,7 +57,7 @@ void far RunGrazeSchedule(objref *npc)
 		if (npc->type() == 509 /* fish */)
 			CUR_SCHED(npc).state = 2;
 		else
-			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, GenerateRandomIntegerInRange(4) + 2,
+			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, GenerateRandomIntegerInRange(4) + 2, /* Borland: args right to left, loop count rolled first, stand wait last */
 				SCRIPT_UP_FRAME, SCRIPT_WAIT, GenerateRandomIntegerInRange(4) + 2, SCRIPT_OUT_FRAME, SCRIPT_WAIT,
 				GenerateRandomIntegerInRange(4) + 2, SCRIPT_LOOP, -6, GenerateRandomIntegerInRange(4) + 2,
 				SCRIPT_END));

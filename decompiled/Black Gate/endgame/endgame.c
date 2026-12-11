@@ -364,7 +364,7 @@ int main(int argc, char *argv[])
 		if (speaker)
 			speaker->play(-1);
 		if (speech) {
-			while (!speaker->isDone() || score->isPlaying(song + 1)) {
+			while (!speaker->isDone() || score->isPlaying(song + 1)) { /* Borland: score is 0 without music; isPlaying reads DS:0, gives 0 */
 				for (int i = 0; i < frames; i++) {
 					timer.set(FRAME_TICKS);
 					speaker->service();
@@ -377,7 +377,7 @@ int main(int argc, char *argv[])
 			}
 		} else {
 			hold.set(1200);
-			while (!hold.hasFinished() || score->isPlaying(song + 1)) {
+			while (!hold.hasFinished() || score->isPlaying(song + 1)) { /* Borland: score is 0 without music; isPlaying reads DS:0, gives 0 */
 				for (int i = 0; i < frames; i++) {
 					timer.set(FRAME_TICKS);
 					flic.nextFrame();

@@ -46,7 +46,7 @@ void far RunTendShopSchedule(NPCRef *npc)
 		else if (RollChance(2)) {
 			NPC(npc)->scheduleValue = 0;
 			CUR_SCHED(npc).state = 10;
-		} else if (StartPath(*npc,
+		} else if (StartPath(*npc, /* Borland: args right to left, y roll before x roll */
 			GenerateRandomIntegerInRange(17) + NPC(npc)->sVr[0] - 8,
 			GenerateRandomIntegerInRange(17) + NPC(npc)->sVr[1] - 8,
 			0, 15, DiscardedPathLength, 0) == 0)

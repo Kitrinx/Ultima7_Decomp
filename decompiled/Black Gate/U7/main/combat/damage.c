@@ -337,11 +337,11 @@ int far ReduceHealth(objref target, int damage, int type, objref attacker)
 			y = Item_getY(target) - depth - size + 2 + GenerateRandomIntegerInRange(size * 2 + depth - 2);
 			if (!Item_getZ(&target)) {
 				if (!Find(&items, x, y, 0, 912 /* blood */, 0xff, 0xff)) {
-					if (CreateItem(&blood, TypeFrame(912 | GenerateRandomIntegerInRange(4) << 10 & 0x7c00 |
+					if (CreateItem(&blood, TypeFrame(912 | GenerateRandomIntegerInRange(4) << 10 & 0x7c00 | /* Borland: left operand first, random(4) frame then random(2) flip */
 														((char)GenerateRandomIntegerInRange(2) ? 0x8000 : 0)), x, y, 0))
 						Item_setTemporary(&blood);
 				} else {
-					items.current.ptr()->asTypeFrame().setFlipFrame(GenerateRandomIntegerInRange(4) +
+					items.current.ptr()->asTypeFrame().setFlipFrame(GenerateRandomIntegerInRange(4) + /* Borland: existing blood rolls random(2) for flip, then random(4) for frame */
 						(GenerateRandomIntegerInRange(2) ? 0x8000 : 0));
 				}
 			}

@@ -174,7 +174,7 @@ char TextField::update()
 				reject();
 			else if (locked == 0) {
 				text[cursor++] = key;
-				text[++length] = 0;
+				text[++length] = 0; /* Borland: overwrites grow length too; above size the terminator falls past the buffer */
 			}
 			break;
 		}

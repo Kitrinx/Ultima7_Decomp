@@ -116,7 +116,7 @@ long Flex::getFileLength()
 
 void Flex::fatalError(FlexEntry *entry, int code)
 {
-	FatalError("Flex error, \"%s\"\nat %ld, len %ld\n%04x", name, entry->offset, entry->size, code);
+	FatalError("Flex error, \"%s\"\nat %ld, len %ld\n%04x", name, entry->offset, entry->size, code); /* Borland: %ld takes the 32-bit long; %x prints a 16-bit int */
 }
 
 void Flex::setCount(int entries)
@@ -156,7 +156,7 @@ int Flex::getError(unsigned char clear)
 
 void Flex::printError(FlexEntry *entry)
 {
-	printf("Flex error, \"%s\" at %ld, len %ld,  #%04X\n", name, entry->offset, entry->size, getError(1));
+	printf("Flex error, \"%s\" at %ld, len %ld,  #%04X\n", name, entry->offset, entry->size, getError(1)); /* Borland: %ld takes the 32-bit long; %x prints a 16-bit int */
 }
 
 unsigned char Flex::open(char *path)

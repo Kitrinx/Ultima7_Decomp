@@ -67,7 +67,7 @@ void far RunLoiterSchedule(NPCRef *npc)
 				range = 8;
 			else
 				range = 15;
-			if (StartPath(*npc, Npc_getScheduleVariable0(npc) + RandomInRange(-range, range),
+			if (StartPath(*npc, Npc_getScheduleVariable0(npc) + RandomInRange(-range, range), /* Borland: args right to left, y roll before x roll */
 				Npc_getScheduleVariable1(npc) + RandomInRange(-range, range), Item_getZ(npc),
 				workType == WORK_COMBAT || workType == WORK_PATROL ? 15 : 30, DiscardedPathLength, 0) == 0)
 				CUR_SCHED(npc).state++;

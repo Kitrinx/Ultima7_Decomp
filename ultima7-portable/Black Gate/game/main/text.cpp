@@ -24,15 +24,14 @@ static char *const TextFileName = "text.flx";
 static TextCache GameTextCache;
 /* Shown for an entry out of range. */
 static char *const MissingText = "NA";
-/* The first entry of each section. */
-static const uint16_t TextSectionStart[7] = { 0, 1024, 1280, 1536, 1792, 2048, 2304 };
+/* The last bound is the little-endian "te" from the adjacent filename in U7.EXE. */
+static const uint16_t TextSectionStart[] = { 0, 1024, 1280, 1536, 1792, 2048, 2304, 0x6574 };
 
 char *TextCache::text(uint16_t section, uint16_t n)
 {
 	char *s;
 
 	if (section >= 0 && section <= 6) {
-		/* section 6 reads its end from past the table */
 		if (n < 0 || n >= (uint16_t)(TextSectionStart[section + 1] - TextSectionStart[section]))
 			s = MissingText;
 		else

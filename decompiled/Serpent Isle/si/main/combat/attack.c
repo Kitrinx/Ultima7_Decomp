@@ -83,7 +83,7 @@ void far StopFlanking(objref *npc)
 
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&other, i);
-		if (other.valid() && ALIGNMENT(NPC(&other)) == ALIGNMENT(NPC(npc))
+		if (other.valid() && ALIGNMENT(NPC(&other)) == ALIGNMENT(NPC(npc)) /* Borland: left side first; an NPC buffer miss rolls random(32) */
 			&& IS_ATTACK_MODE(&other, ATTACK_FLANK) && !HAS_IVR(NPC(&other)))
 			SetAttackMode(other, ATTACK_DEFEND);
 	}
@@ -191,7 +191,7 @@ void far UpdateCombatNPCs()
 									targetNum = ChooseStrongestTarget(&actor, 1, 0, 10);
 									break;
 								}
-								if (targetNum != -1) {
+								if (targetNum != -1) { /* Borland: unset for other modes, stale stack value */
 									Npc_setTarget(&actor, targetNum, 1);
 									KillNpcMode = 0;
 								}
@@ -267,7 +267,7 @@ void far UpdateCombatNPCs()
 						if (NPC(&actor)->face == (fleeing ? 100 : 30)) {
 							NPC(&actor)->face = 0;
 							GetNpcIbo(&oppressor, NPC(&actor)->oppressor);
-							if (ALIGNMENT(NPC(&oppressor)) == ALIGNMENT(NPC(&actor))) {
+							if (ALIGNMENT(NPC(&oppressor)) == ALIGNMENT(NPC(&actor))) { /* Borland: oppressor's buffer loaded before actor's (miss rolls random) */
 								NPC(&actor)->oppressor = -1;
 								if (!(Item_getQualityFlags(&actor) & QUALITY_BUSY))
 									ActionQueue.add(actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
@@ -421,7 +421,7 @@ void far UpdateCombatNPCs()
 					}
 					for (n = 0; n < NPC_COUNT; n++) {
 						GetNpcIbo(&other, n);
-						if (other.valid() && ALIGNMENT(NPC(&other)) == ALIGNMENT(NPC(&actor))
+						if (other.valid() && ALIGNMENT(NPC(&other)) == ALIGNMENT(NPC(&actor)) /* Borland: other's buffer loaded before actor's (miss rolls random) */
 							&& IS_ATTACK_MODE(&other, ATTACK_FLANK) && !HAS_IVR(NPC(&other))) {
 							if (otherSide) {
 								if ((unsigned char) (Item_getX(other) != nearAX)

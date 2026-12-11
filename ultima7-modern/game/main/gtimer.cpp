@@ -26,7 +26,8 @@ void GameTimer::init(int16_t hour, int16_t step)
 
 uint32_t GameTimer::getElapsed()
 {
-	return (days * TICKS_PER_DAY + ticks) / rate;
+	/* The DOS clock wraps to one word before division. */
+	return (uint16_t)(days * TICKS_PER_DAY + ticks) / rate;
 }
 
 uint16_t GameTimer::getTicks()

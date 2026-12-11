@@ -24,7 +24,7 @@ void GameTimer::init(int hour, int step)
 
 unsigned long GameTimer::getElapsed()
 {
-	return (days * TICKS_PER_DAY + ticks) / rate;
+	return (days * TICKS_PER_DAY + ticks) / rate; /* The elapsed tick count wraps to 16 bits before division. */
 }
 
 unsigned GameTimer::getTicks()

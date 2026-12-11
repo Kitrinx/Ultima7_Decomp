@@ -84,7 +84,7 @@ uint16_t DataCache::discard()
 	if (used != 0) {
 		n = ((RecordHeader *)buf)->len + sizeof(RecordHeader);
 		used -= n;
-		memcpy(buf, buf + n, used);
+		memmove(buf, buf + n, used);  /* Borland's memcpy copied forward, which made this overlap safe. */
 	}
 	return n;
 }

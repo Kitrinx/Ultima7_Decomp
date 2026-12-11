@@ -67,9 +67,11 @@ void DoWorkHound(objref *npc)
 		/* quality flag bit 0: the quarry is invisible */
 		if (FLAG(Item_getQualityFlags(&quarry), QUALITY_INVISIBLE)
 			&& !(uint8_t) MonsterRecords.get(monster)->seeInvisible) {
+			/* Borland evaluated arguments right to left: the y roll comes first. */
+			int16_t pathY = GenerateRandomIntegerInRange(21) + Item_getY(*npc).value - 10;
 			if (StartPath(*npc,
 				Coord(GenerateRandomIntegerInRange(21) + Item_getX(*npc).value - 10),
-				Coord(GenerateRandomIntegerInRange(21) + Item_getY(*npc).value - 10),
+				Coord(pathY),
 				Item_getZ(npc), 30, DiscardedPathLength, 0) == 0) {
 				CUR_SCHED(npc).state++;
 				CUR_SCHED(npc).counter = 1;
@@ -85,9 +87,11 @@ void DoWorkHound(objref *npc)
 		else if (RollChance(100) && !IsOnOutermostSchedule(npc))
 			Npc_popSchedule(npc, 0);
 		else if (RollChance(10)) {
+			/* Borland evaluated arguments right to left: the y roll comes first. */
+			int16_t pathY = GenerateRandomIntegerInRange(11) + Item_getY(quarry).value - 5;
 			if (StartPath(*npc,
 				Coord(GenerateRandomIntegerInRange(11) + Item_getX(quarry).value - 5),
-				Coord(GenerateRandomIntegerInRange(11) + Item_getY(quarry).value - 5),
+				Coord(pathY),
 				Item_getZ(&quarry), 30, DiscardedPathLength, 0) == 0)
 				CUR_SCHED(npc).state++;
 		}

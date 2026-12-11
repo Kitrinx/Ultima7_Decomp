@@ -36,7 +36,6 @@ void BeginConversation(int16_t type);
 /* 0x3e: show the lines of text in the second argument, 59 characters at most */
 void UC_DisplayRunes(Value *args, Value *ret)
 {
-	int16_t len;
 	char *s;
 	int16_t type;
 	int16_t count;
@@ -45,18 +44,14 @@ void UC_DisplayRunes(Value *args, Value *ret)
 	int16_t i;
 
 	type = ARG(args - 1, 1);
-	memset(buf, 0, SIGN_TEXT_SIZE);
 	count = LinkList_count(args - 2);
 	for (i = 0; i < count; i++) {
 		s = GetListNode(args - 2, i + 1)->text.str;
-		len = strlen(s);
-		strncpy(buf + pos, s, SIGN_TEXT_SIZE - 1 - pos);
-		pos += len + 1;
-		buf[pos - 1] = '\r';
-		if (pos >= SIGN_TEXT_SIZE) {
-			pos = SIGN_TEXT_SIZE - 1;
+		while (pos < SIGN_TEXT_SIZE - 1 && *s)
+			buf[pos++] = *s++;
+		if (pos == SIGN_TEXT_SIZE - 1)
 			break;
-		}
+		buf[pos++] = '\r';
 	}
 	buf[pos] = 0;
 	ShowSign(type, buf);

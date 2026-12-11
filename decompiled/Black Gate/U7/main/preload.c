@@ -166,7 +166,7 @@ extern "C" void far ParseCommandLine(int argc, char **argv)
 					SpeechOn = 1;
 					break;
 				case 'C':
-					ShapePoolSize = (long)atoi(value) << 10;
+					ShapePoolSize = (long)atoi(value) << 10; /* atoi returns the signed low word of the decimal value. */
 					break;
 				case 'B':
 					PlainErrors = 1;
@@ -175,13 +175,13 @@ extern "C" void far ParseCommandLine(int argc, char **argv)
 				case 'A':
 					MusicDevice = 2;
 					if (*value >= '0' && *value <= '9') {
-						AdlibPort = atoi(value);
+						AdlibPort = atoi(value); /* Decimal ports wrap to a signed 16-bit value. */
 					}
 					break;
 				case 'R':
 					MusicDevice = 1;
 					if (*value >= '0' && *value <= '9') {
-						RolandArgument = atoi(value);
+						RolandArgument = atoi(value); /* Decimal arguments wrap to a signed 16-bit value. */
 					}
 					break;
 				case 'P':   /* passed by the ULTIMA7 launcher */
@@ -337,8 +337,8 @@ unsigned char far ReadAudioOptions(char *filename, AudioOptions *settings)
 		if (length == 0)
 			break;
 		line[length] = 0;
-		setting = NextToken(line, OptionDelimiters, &save);
-		if (stricmp(setting, MusicKeyword) == 0) {
+		setting = NextToken(line, OptionDelimiters, &save); /* Borland: a blank line gives setting 0, read as "" at DS:0 */
+		if (stricmp(setting, MusicKeyword) == 0) { /* Borland: setting 0 reads "" at DS:0, so nothing matches */
 			settings->music = AUDIO_ON;
 			while ((value = NextToken(0, OptionDelimiters, &save)) != 0) {
 				if (stricmp(value, OnKeyword) == 0) {

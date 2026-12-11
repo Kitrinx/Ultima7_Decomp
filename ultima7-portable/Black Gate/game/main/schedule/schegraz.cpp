@@ -36,13 +36,17 @@ void RunGrazeSchedule(objref *npc)
 	case 2:
 		if (NPC(npc)->scheduleValue > 2)
 			CUR_SCHED(npc).state = 4;
-		else if (StartPath(*npc,
-			GenerateRandomIntegerInRange(15) + NPC(npc)->sVr[0] - 7,
-			GenerateRandomIntegerInRange(15) + NPC(npc)->sVr[1] - 7,
-			Item_getZ(npc), 25, DiscardedPathLength, 0) == 0)
-			CUR_SCHED(npc).state++;
-		else
-			NPC(npc)->scheduleValue++;
+		else {
+			/* Borland evaluated arguments right to left: the y roll comes first. */
+			int16_t dy = GenerateRandomIntegerInRange(15);
+			if (StartPath(*npc,
+				GenerateRandomIntegerInRange(15) + NPC(npc)->sVr[0] - 7,
+				dy + NPC(npc)->sVr[1] - 7,
+				Item_getZ(npc), 25, DiscardedPathLength, 0) == 0)
+				CUR_SCHED(npc).state++;
+			else
+				NPC(npc)->scheduleValue++;
+		}
 		break;
 	case 3:
 		if (npc->type() == 509 /* fish */) {
@@ -57,11 +61,16 @@ void RunGrazeSchedule(objref *npc)
 		NPC(npc)->scheduleValue = 0;
 		if (npc->type() == 509 /* fish */)
 			CUR_SCHED(npc).state = 2;
-		else
+		else {
+			/* Borland evaluated arguments right to left: the last roll comes first. */
+			int16_t loops = GenerateRandomIntegerInRange(4) + 2;
+			int16_t outWait = GenerateRandomIntegerInRange(4) + 2;
+			int16_t upWait = GenerateRandomIntegerInRange(4) + 2;
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, GenerateRandomIntegerInRange(4) + 2,
-				SCRIPT_UP_FRAME, SCRIPT_WAIT, GenerateRandomIntegerInRange(4) + 2, SCRIPT_OUT_FRAME, SCRIPT_WAIT,
-				GenerateRandomIntegerInRange(4) + 2, SCRIPT_LOOP, -6, GenerateRandomIntegerInRange(4) + 2,
+				SCRIPT_UP_FRAME, SCRIPT_WAIT, upWait, SCRIPT_OUT_FRAME, SCRIPT_WAIT,
+				outWait, SCRIPT_LOOP, -6, loops,
 				SCRIPT_END));
+		}
 		break;
 	case 5:
 		CUR_SCHED(npc).state = 2;

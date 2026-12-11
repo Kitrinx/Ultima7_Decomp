@@ -106,23 +106,19 @@ void Spellbook::paint(View *target)
 		int16_t x, y, spell;
 		uint16_t count;
 		int16_t circle = spells[0]->getFrame();
-		char text[20];
+		char text[21];
 		int16_t width;
 		/* Black Gate's Linear page has no title and no counts */
 		uint8_t linear = HasLinearCircle() && circle == 0;
 		if (!linear) {
 			y = bounds.y + 24;
-			strncpy(text, GetGameText(2, circle + TextNumber(TEXT_CIRCLE_NAMES)), 20);
-			if (strlen(text) > 20)
-				text[20] = 0;
+			snprintf(text, sizeof(text), "%s", GetGameText(2, circle + TextNumber(TEXT_CIRCLE_NAMES)));
 			width = SpellbookTextPrinter.textWidth(text);
 			x = bounds.x - (width >> 1) + 60;
 			SpellbookTextPrinter.x = x;
 			SpellbookTextPrinter.y = y;
 			SpellbookTextPrinter.printString(text);
-			strncpy(text, GetGameText(2, TextNumber(TEXT_CIRCLE)), 20);
-			if (strlen(text) > 20)
-				text[20] = 0;
+			snprintf(text, sizeof(text), "%s", GetGameText(2, TextNumber(TEXT_CIRCLE)));
 			width = SpellbookTextPrinter.textWidth(text);
 			x = bounds.x - (width >> 1) + 115;
 			SpellbookTextPrinter.x = x;
@@ -136,13 +132,13 @@ void Spellbook::paint(View *target)
 			if (SpellRef(displayed).hasSpell(spell)) {
 				count = spell != 0 ? SpellCastCounts[spell - 1] : SpellCastCountPad;
 				if (count != 0 && !HasReagentRing()) {
-					sprintf(text, GetGameText(3, 245), count);
+					snprintf(text, sizeof(text), GetGameText(3, 245), count);
 					SpellbookTextPrinter.x = x;
 					SpellbookTextPrinter.y = y;
 					SpellbookTextPrinter.printString(text);
 				}
 				if (HasReagentRing()) {
-					sprintf(text, " #");
+					strcpy(text, " #");
 					SpellbookTextPrinter.x = x;
 					SpellbookTextPrinter.y = y;
 					SpellbookTextPrinter.printString(text);

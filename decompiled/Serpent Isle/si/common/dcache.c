@@ -83,7 +83,7 @@ unsigned DataCache::discard()
 	if (used != 0) {
 		n = ((RecordHeader *)buf)->len + sizeof(RecordHeader);
 		used -= n;
-		memcpy(buf, buf + n, used);
+		memcpy(buf, buf + n, used); /* Borland: memcpy copies forward, so this overlap is safe */
 	}
 	return n;
 }

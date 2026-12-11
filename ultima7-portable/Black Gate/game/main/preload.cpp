@@ -146,6 +146,22 @@ extern "C" void InitGameSystems()
 	SaveLoadActive = 0;
 }
 
+/* DOS atoi kept the low 16 bits even when the decimal string overflowed a long. */
+static int16_t ParseDecimal16(const char *value)
+{
+	while (*value == ' ' || (*value >= '\t' && *value <= '\r'))
+		++value;
+	bool negative = *value == '-';
+	if (negative || *value == '+')
+		++value;
+	uint16_t number = 0;
+	while (*value >= '0' && *value <= '9') {
+		number = (uint16_t)(number * 10 + (*value - '0'));
+		++value;
+	}
+	return (int16_t)(negative ? -number : number);
+}
+
 extern "C" void ParseCommandLine(int16_t argc, char **argv)
 {
 	int16_t i;
@@ -168,7 +184,7 @@ extern "C" void ParseCommandLine(int16_t argc, char **argv)
 					SpeechOn = 1;
 					break;
 				case 'C':
-					ShapePoolSize = (int32_t)atoi(value) << 10;
+					ShapePoolSize = (int32_t)ParseDecimal16(value) * 1024;
 					break;
 				case 'B':
 					PlainErrors = 1;
@@ -177,13 +193,13 @@ extern "C" void ParseCommandLine(int16_t argc, char **argv)
 				case 'A':
 					MusicDevice = 2;
 					if (*value >= '0' && *value <= '9') {
-						AdlibPort = atoi(value);
+						AdlibPort = ParseDecimal16(value);
 					}
 					break;
 				case 'R':
 					MusicDevice = 1;
 					if (*value >= '0' && *value <= '9') {
-						RolandArgument = atoi(value);
+						RolandArgument = ParseDecimal16(value);
 					}
 					break;
 				case 'P':   /* passed by the ULTIMA7 launcher */
@@ -340,6 +356,9 @@ uint8_t ReadAudioOptions(char *filename, AudioOptions *settings)
 			break;
 		line[length] = 0;
 		setting = NextToken(line, OptionDelimiters, &save);
+		/* Borland read a blank line's null token as the empty string at DS:0, which matched nothing. */
+		if (setting == 0)
+			continue;
 		if (stricmp(setting, MusicKeyword) == 0) {
 			settings->music = AUDIO_ON;
 			while ((value = NextToken(0, OptionDelimiters, &save)) != 0) {

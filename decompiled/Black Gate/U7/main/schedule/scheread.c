@@ -37,7 +37,7 @@ void far DoWorkRead(objref *npc)
 			Npc_popSchedule(npc, -1);
 		else {
 			do {
-				FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
+				FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]), /* Borland: dir + 7 reads past DirDeltaX/Y into the next tables */
 					WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
 					0, 642 /* book */, 0xff, 0xff);
 				i++;
@@ -52,7 +52,7 @@ void far DoWorkRead(objref *npc)
 		PostScheduleScript(npc, MakeScript(SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 			SCRIPT_END));
 		do {
-			FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
+			FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]), /* Borland: dir + 7 reads past DirDeltaX/Y into the next tables */
 				WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
 				0, 642 /* book */, 0xff, 0xff);
 			i++;

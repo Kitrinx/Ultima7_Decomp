@@ -78,17 +78,18 @@ void Cache_dump(RecordCache *cache)
 	if (file >= 0) {
 		DumpLine(file, "Start List:\n");
 		while (entry != 0) {
+			/* Borland's %ld printed these 32-bit values signed. */
 			DumpLine(file, "%p #%4d @%6ld, %6ld bytes\n", entry,
-				entry->id, entry->address - cache->first->address, entry->size);
+				entry->id, (long)(int32_t)(entry->address - cache->first->address), (long)(int32_t) entry->size);
 			DumpLine(file, entry->next == 0 || entry->next->previous == entry
 				? "  |\n" : "  *           parity error!\n");
 			entry = entry->next;
 		}
-		DumpLine(file, "End List. [%ld]\n\n", cache->capacity);
+		DumpLine(file, "End List. [%ld]\n\n", (long)(int32_t) cache->capacity);
 		DumpLine(file, "Start MRU:\n");
 		entry = cache->mru;
 		while (entry != 0) {
-			DumpLine(file, "%p  @%ld\n", entry, entry->address - cache->first->address);
+			DumpLine(file, "%p  @%ld\n", entry, (long)(int32_t)(entry->address - cache->first->address));
 			DumpLine(file, entry->newer->older != entry
 				? "  *           parity error!\n" : "  |\n");
 			entry = entry->newer;
@@ -110,7 +111,7 @@ void Cache_reportFormatted(RecordCache *cache, char *format, ...)
 		vsprintf(WorkString, format, args);
 		va_end(args);
 	}
-	sprintf(message, "%s\nspace used=%ld\nshapes=%d\n", WorkString, cache->used, cache->count);
+	sprintf(message, "%s\nspace used=%ld\nshapes=%d\n", WorkString, (long)(int32_t) cache->used, cache->count);
 	Cache_dump(cache);
 	FatalError(message);
 }
@@ -119,7 +120,7 @@ void Cache_reportError(RecordCache *cache, int16_t code, char *where)
 {
 	char message[70];
 
-	sprintf(message, "Cache error #%04x", code);
+	sprintf(message, "Cache error #%04x", (uint16_t) code);  /* Borland's %x printed 16 bits. */
 	if (where != 0) {
 		strcat(message, " at ");
 		strcat(message, where);
@@ -129,7 +130,7 @@ void Cache_reportError(RecordCache *cache, int16_t code, char *where)
 
 void Cache_reportSizeError(RecordCache *cache, int16_t code, int16_t kilobytes)
 {
-	Cache_reportFormatted(cache, "At %04x, size=%dK", code, kilobytes);
+	Cache_reportFormatted(cache, "At %04x, size=%dK", (uint16_t) code, kilobytes);  /* Borland's %x printed 16 bits. */
 }
 
 CacheEntry * Cache_getOldestEntry(RecordCache *cache)
@@ -343,8 +344,9 @@ CacheEntry * Cache_compact(RecordCache *cache, uint32_t needed)
 		count++;
 		if (entry == cache->mru->older) {
 			gap = entry->previous;
-			Cache_reportFormatted(cache, "Garbage %d needs %ld, has %ld", count, needed,
-				gap->next->address - (gap->address + gap->size));
+			/* Borland's %ld printed these 32-bit values signed. */
+			Cache_reportFormatted(cache, "Garbage %d needs %ld, has %ld", count, (long)(int32_t) needed,
+				(long)(int32_t)(gap->next->address - (gap->address + gap->size)));
 		}
 		MoveLinearFlat(before->address + before->size, entry->address, entry->size);
 		entry->address = before->address + before->size;

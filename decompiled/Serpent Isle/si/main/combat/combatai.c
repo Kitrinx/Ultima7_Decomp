@@ -242,7 +242,7 @@ extern "C" void far HandleNpcHit(objref attacker, objref victim, char hp)
 				CallForHelp(victim);
 		}
 	}
-	if (IsNpcUnconscious(&victim) && !survived)
+	if (IsNpcUnconscious(&victim) && !survived) /* Borland: unset without NPC attacker, stale stack byte */
 		RemoveFromCombat(victim);
 }
 
@@ -308,8 +308,8 @@ void far CallForHelp(NPCRef &self)
 	for (i = 0, count = 0; i < NPC_COUNT && count < 2; i++) {
 		GetNpcIbo(&other, i);
 		if (other.valid() && CanVisit(&other) && !IsNpcUnconscious(&other)
-			&& GetAlignment(&other) == GetAlignment(&self) && !HasSecondary(&other)
-			&& NPC(&other)->primaryTarget != NPC(&self)->oppressor && IsSentient(other)
+			&& GetAlignment(&other) == GetAlignment(&self) && !HasSecondary(&other) /* Borland: other's buffer loaded before self's (miss rolls random) */
+			&& NPC(&other)->primaryTarget != NPC(&self)->oppressor && IsSentient(other) /* Borland: other's buffer read before self's (miss rolls random) */
 			&& !IsInMode(&other, ATTACK_FLEE) && !IsInMode(&other, ATTACK_PROTECT)
 			&& (!IsInParty(&other) || IsAvatarInCombat())
 			&& (HasLineOfFire(self, other) || Item_greatestDeltaToItem(self, other) <= 25)
@@ -693,7 +693,7 @@ void far TakeCombatTurn(NPCRef *npc)
 	skill = Npc_getIntelligence(npc);
 	GetNpcIbo(&target, GetCombatTarget(npc));
 	fleeing = (unsigned char)Item_getQuality(npc) == ATTACK_FLEE;
-	if (IN_PARTY(NPC(npc)) && fleeing && ALIGNMENT(NPC(npc)) == ALIGNMENT(NPC(&target))) {
+	if (IN_PARTY(NPC(npc)) && fleeing && ALIGNMENT(NPC(npc)) == ALIGNMENT(NPC(&target))) { /* Borland: npc's buffer read before target's (miss rolls random) */
 		NPC(npc)->oppressor = -1;
 		SpendAttackPoints(npc);
 		return;
@@ -756,7 +756,7 @@ void far TakeCombatTurn(NPCRef *npc)
 				dz = -1;
 		}
 		newZ = z + dz;
-		if (newZ + height <= 15 && newZ >= 0) {
+		if (newZ + height <= 15 && newZ >= 0) { /* Borland: height unset on random-dz path, stale stack */
 			if (CanFlyAt(Item_getX(*npc), Item_getY(*npc), newZ, TYPE(ITEM(npc->off)))) {
 				StepItem(*npc, 8, dz, 1);
 				SpendAttackPoints(npc);
@@ -783,7 +783,7 @@ void far TakeCombatTurn(NPCRef *npc)
 			else {
 				if (NPC(&target)->workType == WORK_SLEEP)
 					WakeUpNpc(&target);
-				if (ALIGNMENT(NPC(&target)) != ALIGNMENT(NPC(npc))) {
+				if (ALIGNMENT(NPC(&target)) != ALIGNMENT(NPC(npc))) { /* Borland: target's buffer read before npc's (miss rolls random) */
 					if (NPC(&target)->workType != WORK_COMBAT && ALIGNMENT(NPC(&target)) == 0
 						&& NPCNUM(&target) < 256 && IN_PARTY(NPC(npc)))
 {

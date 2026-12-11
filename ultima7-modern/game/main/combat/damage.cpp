@@ -345,12 +345,15 @@ int16_t ReduceHealth(objref target, int16_t damage, int16_t type, objref attacke
 			y = Item_getY(target) - depth - size + 2 + GenerateRandomIntegerInRange(size * 2 + depth - 2);
 			if (!Item_getZ(&target)) {
 				if (!Find(&items, x, y, 0, 912 /* blood */, 0xff, 0xff)) {
-					if (CreateItem(&blood, TypeFrame(912 | GenerateRandomIntegerInRange(4) << 10 & 0x7c00 |
-														((int8_t)GenerateRandomIntegerInRange(2) ? 0x8000 : 0)), x, y, 0))
+					/* Borland rolled the frame before the flip. */
+					int16_t frame = GenerateRandomIntegerInRange(4);
+					int8_t flip = (int8_t)GenerateRandomIntegerInRange(2);
+					if (CreateItem(&blood, TypeFrame(912 | frame << 10 & 0x7c00 | (flip ? 0x8000 : 0)), x, y, 0))
 						Item_setTemporary(&blood);
 				} else {
-					Item_setFlipFrame(items.current, GenerateRandomIntegerInRange(4) +
-						(GenerateRandomIntegerInRange(2) ? 0x8000 : 0));
+					/* An existing blood splat rolls its flip before its frame. */
+					uint16_t flip = GenerateRandomIntegerInRange(2) ? 0x8000 : 0;
+					Item_setFlipFrame(items.current, GenerateRandomIntegerInRange(4) + flip);
 				}
 			}
 		}

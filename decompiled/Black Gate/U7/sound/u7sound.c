@@ -444,7 +444,7 @@ extern "C" void far PlaySfx(int number, int volume, int pan, int flags)
 			v += 0x8000;
 		if (flags & 2)
 			RolandSfxNotes[(unsigned char) number].pitch =
-				GenerateRandomIntegerInRange(5) - GenerateRandomIntegerInRange(5) + 60;
+				GenerateRandomIntegerInRange(5) - GenerateRandomIntegerInRange(5) + 60; /* Borland: left random(5) rolled first */
 		SfxVoices[(unsigned char) number] =
 			StartMidiSfx((unsigned char far *)&RolandSfxNotes[(unsigned char) number], 0, volume, pan, v, 0);
 		SfxAlternate[(unsigned char) number] = !SfxAlternate[(unsigned char) number];

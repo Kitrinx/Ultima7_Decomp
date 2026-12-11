@@ -98,7 +98,7 @@ void far UC_OnBarge(Value *, Value *ret)
 void far UC_GetMusicTrack(Value *, Value *ret)
 {
 	/* The current track in the low byte, the deferred one above it. */
-	ret->appendInt(*(int *)&CurrentMusic);
+	ret->appendInt(*(int *)&CurrentMusic); /* Borland: high byte is DeferredMusic, the next data byte */
 }
 
 /* 0x2e: play a track, with a sprite over the item given */

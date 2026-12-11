@@ -760,6 +760,9 @@ uint8_t ReadAudioOptions(char *filename, AudioOptions *settings)
 			break;
 		line[length] = 0;
 		setting = NextToken(line, OptionDelimiters, &save);
+		/* Borland read a blank line's null token as "" at DS:0 and matched nothing. */
+		if (setting == 0)
+			continue;
 		if (stricmp(setting, MusicKeyword) == 0) {
 			settings->music = AUDIO_ON;
 			while ((value = NextToken(0, OptionDelimiters, &save)) != 0) {

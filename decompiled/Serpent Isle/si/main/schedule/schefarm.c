@@ -37,7 +37,7 @@ void far RunFarmSchedule(objref *npc)
 	case 3:
 		Npc_pushSchedule(npc, WORK_GOTO_ITEM,
 			MakeTypeFrame(423 /* crops */,
-				GenerateRandomIntegerInRange(8) * 4 + GenerateRandomIntegerInRange(3)), -1, 0);
+				GenerateRandomIntegerInRange(8) * 4 + GenerateRandomIntegerInRange(3)), -1, 0); /* Borland: left call first, random(8) before random(3) */
 		break;
 	case 4:
 		if (IsBlocked(npc)) {

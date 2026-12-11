@@ -80,9 +80,9 @@ void SyncTrack::add(unsigned time, unsigned char value)
 SyncCue *SyncTrack::next(unsigned time)
 {
 	current++;
-	while (current <= count && cues[current].time <= time)
+	while (current <= count && cues[current].time <= time) /* Borland: reads cues[count], past the array, once the track runs out */
 		current++;
 	if (current <= count)
-		return &cues[current];
+		return &cues[current]; /* Borland: can return &cues[count], past the array */
 	return &NoCue;
 }

@@ -51,8 +51,8 @@ unsigned char AudioOptions::load(char *name)
 		if (n == 0)
 			break;
 		line[n] = 0;
-		key = NextToken(line, Separators, &save);
-		if (stricmp(key, MusicKey) == 0) {
+		key = NextToken(line, Separators, &save); /* Borland: a separator-only line gives key 0, read as "" at DS:0 */
+		if (stricmp(key, MusicKey) == 0) { /* Borland: key 0 reads "" at DS:0, so nothing matches */
 			music = OPTION_ON;
 			while ((value = NextToken(0, Separators, &save)) != 0) {
 				if (stricmp(value, OnValue) == 0)

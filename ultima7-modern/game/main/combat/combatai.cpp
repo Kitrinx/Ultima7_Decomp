@@ -311,12 +311,15 @@ void CallForHelp(NPCRef &self)
 	int16_t i;
 	int16_t count;
 	NPCRef other;
+	uint8_t otherAlign;
+	int16_t otherTarget;
 
 	for (i = 0, count = 0; i < NPC_COUNT && count < 2; i++) {
 		GetNpcIbo(&other, i);
+		/* Borland loaded other's buffer before self's. */
 		if (other.valid() && CanVisit(&other) && !IsNpcUnconscious(&other)
-			&& GetAlignment(&other) == GetAlignment(&self) && !HasSecondary(&other)
-			&& NPC(&other)->primaryTarget != NPC(&self)->oppressor && IsSentient(other)
+			&& (otherAlign = GetAlignment(&other), otherAlign == GetAlignment(&self)) && !HasSecondary(&other)
+			&& (otherTarget = NPC(&other)->primaryTarget, otherTarget != NPC(&self)->oppressor) && IsSentient(other)
 			&& !IsInMode(&other, ATTACK_FLEE) && !IsInMode(&other, ATTACK_PROTECT)
 			&& (!IsInParty(&other) || IsAvatarInCombat())
 			&& (HasLineOfFire(self, other) || Item_greatestDeltaToItem(self, other) <= 25)
@@ -670,11 +673,13 @@ void TakeCombatTurn(NPCRef *npc)
 	int8_t casting = 0;
 	int8_t fleeing;
 	objref item;
+	uint8_t firstAlign;
 
 	skill = Npc_getIntelligence(npc);
 	GetNpcIbo(&target, GetCombatTarget(npc));
 	fleeing = (uint8_t)Item_getQuality(npc) == ATTACK_FLEE;
-	if (IN_PARTY(NPC(npc)) && fleeing && ALIGNMENT(NPC(npc)) == ALIGNMENT(NPC(&target))) {
+	/* Borland read npc's alignment before loading target's buffer. */
+	if (IN_PARTY(NPC(npc)) && fleeing && (firstAlign = ALIGNMENT(NPC(npc)), firstAlign == ALIGNMENT(NPC(&target)))) {
 		NPC(npc)->oppressor = -1;
 		SpendAttackPoints(npc);
 		return;
@@ -765,7 +770,9 @@ void TakeCombatTurn(NPCRef *npc)
 			else {
 				if (NPC(&target)->workType == WORK_SLEEP)
 					WakeUpNpc(&target);
-				if (ALIGNMENT(NPC(&target)) != ALIGNMENT(NPC(npc))) {
+				/* Borland read target's alignment before npc's. */
+				firstAlign = ALIGNMENT(NPC(&target));
+				if (firstAlign != ALIGNMENT(NPC(npc))) {
 					if (NPC(&target)->workType != WORK_COMBAT && ALIGNMENT(NPC(&target)) == 0
 						&& NPCNUM(&target) < 256 && IN_PARTY(NPC(npc)))
 						PostUsecodeHook(*npc, HOOK_SCOLD);

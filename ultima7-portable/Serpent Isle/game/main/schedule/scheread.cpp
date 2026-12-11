@@ -13,6 +13,10 @@
 #include "script.h"
 #include "search.h"
 
+/* Borland's DirDeltaX and DirDeltaY ran on into the next tables, which dir + 7 reads. */
+static const int16_t ReadDeltaX[15] = { 0, 1, 1, 1, 0, -1, -1, -1, 0, -1, -1, 0, 1, 1, 1 };
+static const int16_t ReadDeltaY[15] = { -1, -1, 0, 1, 1, 1, 0, -1, 0, 0, 1, 0, -1, 0, -1 };
+
 #define NPC(p) GetNpcBufferForIbo(p)
 #define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
@@ -37,8 +41,8 @@ void DoWorkRead(objref *npc)
 			Npc_popSchedule(npc, -1);
 		else {
 			do {
-				FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
-					WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
+				FindItemInArea(&book, WrapCoord(x + ReadDeltaX[dir + (i & 7)]), WrapCoord(y + ReadDeltaY[dir + (i & 7)]),
+					WrapCoord(x + ReadDeltaX[dir + (i & 7)]), WrapCoord(y + ReadDeltaY[dir + (i & 7)]),
 					0, 642 /* book */, 0xff, 0xff);
 				i++;
 			} while (!book.found() && i <= 9);
@@ -52,8 +56,8 @@ void DoWorkRead(objref *npc)
 		PostScheduleScript(npc, MakeScript(SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 			SCRIPT_END));
 		do {
-			FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
-				WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
+			FindItemInArea(&book, WrapCoord(x + ReadDeltaX[dir + (i & 7)]), WrapCoord(y + ReadDeltaY[dir + (i & 7)]),
+				WrapCoord(x + ReadDeltaX[dir + (i & 7)]), WrapCoord(y + ReadDeltaY[dir + (i & 7)]),
 				0, 642 /* book */, 0xff, 0xff);
 			i++;
 		} while (!book.found() && i <= 9);

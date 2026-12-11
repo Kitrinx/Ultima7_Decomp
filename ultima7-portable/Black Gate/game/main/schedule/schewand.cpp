@@ -39,13 +39,17 @@ void RunWanderSchedule(NPCRef *npc)
 			Npc_pushSchedule(npc, WORK_CHECK_AREA, -1, -1);
 		} else if (NPC(npc)->scheduleValue > 2)
 			CUR_SCHED(npc).state = 4;
-		else if (StartPath(*npc,
-			Coord(GenerateRandomIntegerInRange(31) + Item_getX(*npc).value - 15),
-			Coord(GenerateRandomIntegerInRange(31) + Item_getY(*npc).value - 15),
-			Item_getZ(npc), 45, DiscardedPathLength, 0) == 0)
-			CUR_SCHED(npc).state++;
-		else
-			NPC(npc)->scheduleValue++;
+		else {
+			/* Borland evaluated arguments right to left: the y roll comes first. */
+			int16_t dy = GenerateRandomIntegerInRange(31);
+			if (StartPath(*npc,
+				Coord(GenerateRandomIntegerInRange(31) + Item_getX(*npc).value - 15),
+				Coord(dy + Item_getY(*npc).value - 15),
+				Item_getZ(npc), 45, DiscardedPathLength, 0) == 0)
+				CUR_SCHED(npc).state++;
+			else
+				NPC(npc)->scheduleValue++;
+		}
 		break;
 	case 3:
 		ContinueScheduleWalk(npc);

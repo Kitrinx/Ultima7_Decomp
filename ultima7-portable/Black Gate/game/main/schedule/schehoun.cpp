@@ -47,9 +47,11 @@ void DoWorkHound(objref *npc)
 		/* quality flag bit 0: the avatar is invisible */
 		if (FLAG(Item_getQualityFlags(&AvatarRef), QUALITY_INVISIBLE)
 			&& !(uint8_t) MonsterRecords.get(monster)->seeInvisible) {
+			/* Borland evaluated arguments right to left: the y roll comes first. */
+			int16_t dy = GenerateRandomIntegerInRange(21);
 			if (StartPath(*npc,
 				Coord(GenerateRandomIntegerInRange(21) + Item_getX(*npc).value - 10),
-				Coord(GenerateRandomIntegerInRange(21) + Item_getY(*npc).value - 10),
+				Coord(dy + Item_getY(*npc).value - 10),
 				Item_getZ(npc), 30, DiscardedPathLength, 0) == 0) {
 				CUR_SCHED(npc).state++;
 				CUR_SCHED(npc).counter = 1;
@@ -65,9 +67,11 @@ void DoWorkHound(objref *npc)
 		else if (RollChance(100) && !IsOnOutermostSchedule(npc))
 			Npc_popSchedule(npc, 0);
 		else if (RollChance(10)) {
+			/* Borland evaluated arguments right to left: the y roll comes first. */
+			int16_t dy = GenerateRandomIntegerInRange(11);
 			if (StartPath(*npc,
 				Coord(GenerateRandomIntegerInRange(11) + Item_getX(AvatarRef).value - 5),
-				Coord(GenerateRandomIntegerInRange(11) + Item_getY(AvatarRef).value - 5),
+				Coord(dy + Item_getY(AvatarRef).value - 5),
 				Item_getZ(&AvatarRef), 30, DiscardedPathLength, 0) == 0)
 				CUR_SCHED(npc).state++;
 		}
