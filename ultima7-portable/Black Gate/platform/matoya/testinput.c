@@ -63,7 +63,9 @@ static int test_clock_kind(void)
 
 		if (script != NULL && sscanf(script, " %7[a-z]", word) == 1)
 			chosen = word;
-		clock_kind = script == NULL || chosen == NULL ? CLOCK_WALL
+		if (tas_active())
+			chosen = "frames";
+		clock_kind = chosen == NULL || (script == NULL && !tas_active()) ? CLOCK_WALL
 			: strcmp(chosen, "frames") == 0 ? CLOCK_FRAMES
 			: strcmp(chosen, "fixed") == 0 ? CLOCK_FIXED : CLOCK_WALL;
 	}
@@ -84,7 +86,9 @@ void backend_sleep(uint32_t milliseconds)
 {
 	if (test_clock_fixed())
 		MTY_Atomic64Add(&fixed_us, (int64_t) milliseconds * 1000);
-	MTY_Sleep(milliseconds);
+	/* A scripted run has no one watching, so it need not take the time. */
+	if (!tas_active())
+		MTY_Sleep(milliseconds);
 }
 
 static MTY_Key named_key(const char *name)
@@ -123,7 +127,7 @@ static void parse(void)
 	char buffer[4096], *part, *cursor;
 
 	step_count = 0;
-	if (text == NULL)
+	if (text == NULL || tas_active())
 		return;
 	strncpy(buffer, text, sizeof buffer - 1);
 	buffer[sizeof buffer - 1] = 0;
@@ -178,7 +182,7 @@ static void parse(void)
 
 bool test_input_active(void)
 {
-	return getenv("U7_TEST_INPUT") != NULL;
+	return getenv("U7_TEST_INPUT") != NULL || tas_active();
 }
 
 /* Runs the steps that are due, or only those up to the first that is not a shot. */
@@ -223,6 +227,7 @@ void test_input_poll(void)
 		frame_shown_us += IDLE_FRAME_US;
 	}
 	run_due_steps(false);
+	tas_pump(frames_shown);
 }
 
 void test_input_frame(void)
@@ -231,4 +236,5 @@ void test_input_frame(void)
 	frame_shown_us = test_clock_us();
 	if (test_clock_kind() == CLOCK_FRAMES)
 		run_due_steps(true);
+	tas_pump(frames_shown);
 }

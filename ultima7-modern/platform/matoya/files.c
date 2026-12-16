@@ -436,6 +436,75 @@ int16_t plat_game_file_open(int16_t game, const char *name)
 	return add_handle(fopen(path, "rb"));
 }
 
+#define MAX_PATCHES 256
+#define MAX_PATCH_BYTES 0x1000000
+
+/* names that differ only in case still get one order */
+static int compare_names(const void *a, const void *b)
+{
+	const char *one = *(const char *const *) a, *two = *(const char *const *) b;
+	int order = strcasecmp(one, two);
+
+	return order != 0 ? order : strcmp(one, two);
+}
+
+static void patch_failure(const char *text, const char *path)
+{
+	char message[PATH_SIZE + 128];
+
+	snprintf(message, sizeof message, text, path);
+	plat_fatal(message);
+}
+
+uint8_t *plat_usecode_patch(int16_t game, int16_t index, int32_t *size, const char **name)
+{
+	static char found[NAME_SIZE];
+	const char *names[MAX_PATCHES];
+	char dir[PATH_SIZE], path[PATH_SIZE];
+	uint32_t count = 0;
+	uint8_t *data = NULL;
+
+	if (game > 1 || !plat_setting(game == 0 ? "bg_usecode_patches" : "si_usecode_patches"))
+		return NULL;
+	snprintf(dir, sizeof dir, "%s/Usecode Patches/%s", settings_data_dir(), game == 0 ? "Black Gate" : "Serpent Isle");
+	MTY_FileList *list = MTY_GetFileList(dir, NULL);
+	for (uint32_t i = 0; list != NULL && i < list->len; i++) {
+		const char *dot = strrchr(list->files[i].name, '.');
+
+		if (list->files[i].dir || dot == NULL || strcasecmp(dot, ".ucp") != 0)
+			continue;
+		if (count == MAX_PATCHES)
+			patch_failure("More than 256 usecode patches are in %s.", dir);
+		names[count++] = list->files[i].name;
+	}
+	qsort(names, count, sizeof *names, compare_names);
+	if (index >= 0 && (uint32_t) index < count && join(path, sizeof path, dir, names[index])) {
+		FILE *file = fopen(path, "rb");
+		long length = -1;
+
+		if (file != NULL && fseek(file, 0, SEEK_END) == 0)
+			length = ftell(file);
+		if (length > MAX_PATCH_BYTES)
+			patch_failure("The usecode patch %s is too large.", path);
+		if (length >= 0 && fseek(file, 0, SEEK_SET) == 0) {
+			data = malloc((size_t) length + 1);
+			if (data != NULL && fread(data, 1, (size_t) length, file) != (size_t) length) {
+				free(data);
+				data = NULL;
+			}
+		}
+		if (file != NULL)
+			fclose(file);
+		if (data == NULL)
+			patch_failure("Could not read the usecode patch %s.", path);
+		snprintf(found, sizeof found, "%s", names[index]);
+		*size = (int32_t) length;
+		*name = found;
+	}
+	MTY_FreeFileList(&list);
+	return data;
+}
+
 int16_t plat_file_create(const char *name)
 {
 	char path[PATH_SIZE];
@@ -702,6 +771,11 @@ static void add_matches(find_list *list, const char *dir, const char *dir_dos, c
 #endif
 }
 
+static int by_name(const void *a, const void *b)
+{
+	return strcmp(((const found_file *) a)->name, ((const found_file *) b)->name);
+}
+
 /* Every file in the pattern's directory, in the saves folder and the game's, whose 8.3 name
  * matches, listed up front so deleting files during the listing is safe. */
 static find_list *list_matches(const char *dos_pattern)
@@ -723,6 +797,10 @@ static find_list *list_matches(const char *dos_pattern)
 		add_matches(list, saves, NULL, want);
 	if (in_game)
 		add_matches(list, game, dir_dos, want);
+	/* The host lists in no fixed order, and the order shows in saved games (DOS left the end
+	 * of a longer name after a shorter one); a scripted run must not depend on it. */
+	if (tas_active())
+		qsort(list->files, list->count, sizeof *list->files, by_name);
 	return list;
 }
 
@@ -756,6 +834,10 @@ int16_t plat_find_next(plat_find *find)
 
 int16_t plat_find_first(const char *pattern, plat_find *find)
 {
+	/* What lies past a name's end goes into saved games; in a scripted run it must not be
+	 * whatever the caller's stack held. */
+	if (tas_active())
+		memset(find->name, 0, sizeof find->name);
 	find->state = list_matches(pattern);
 	return plat_find_next(find);
 }

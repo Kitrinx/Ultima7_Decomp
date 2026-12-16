@@ -203,7 +203,7 @@ static void run_without_window(void)
 		}
 		MTY_Sleep(16);
 	}
-	end_process(MTY_Atomic32Get(&exit_code));
+	end_process(tas_exit_code(MTY_Atomic32Get(&exit_code)));
 }
 
 static bool on_frame(void *opaque)
@@ -348,6 +348,9 @@ static void show_help(void)
 		"  --aspect <0|1|2>    screen shape for this run: 4:3, 16:10 or 16:9\n"
 		"  --program <name>    run one program alone: si or u7 (add p), startmenu, mainmenu,\n"
 		"                      intro, endgame; BG helpers: bg-mainmenu, bg-intro, bg-endgame\n"
+		"  --tas <script>      play the script headless at full speed (see tas.c)\n"
+		"  --tas-out <dir>     its run folder (default: the script's name with .run)\n"
+		"  --tas-saves <dir>   start it from a copy of these saves\n"
 		"  --help              this list\n"
 		"\n"
 		"Settings and saves are kept beside the program when both game folders are there, else in\n"
@@ -410,11 +413,30 @@ static void take_switches(int argc, char **argv, const char **data, const char *
 			settings_override("aspect", (int16_t) atoi(argv[++i]));
 		else if (has_value && strcmp(argv[i], "--program") == 0)
 			program_name = argv[++i];
+		else if (has_value && (strcmp(argv[i], "--tas") == 0 || strcmp(argv[i], "--tas-out") == 0
+			|| strcmp(argv[i], "--tas-saves") == 0))
+			i++;
 		else if (i > 0 && strcmp(argv[i], "--help") == 0)
 			show_help();
 		else
 			game_argv[game_argc++] = argv[i];
 	}
+}
+
+/* A script's "program NAME ARGS" runs that program with those arguments after the switches. */
+static void take_script_program(void)
+{
+	char **words;
+	int count;
+	const char *name = tas_program(&count, &words);
+
+	if (name == NULL)
+		return;
+	program_name = name;
+	game_argv = realloc(game_argv, (size_t) (game_argc + count + 1) * sizeof *game_argv);
+	for (int i = 0; i < count; i++)
+		game_argv[game_argc++] = words[i];
+	game_argv[game_argc] = NULL;
 }
 
 #ifdef _WIN32
@@ -536,6 +558,8 @@ int main(int argc, char **argv)
 {
 	MTY_Frame frame;
 	char problem[4096] = "", message[2048], dirs[2][1024], local[1024];
+	const char *setting_name;
+	int16_t setting_value;
 	const char *data = getenv("U7_DATA"), *bg_data = NULL, *si_data = NULL, *saves = NULL;
 
 	use_parent_console();
@@ -544,8 +568,19 @@ int main(int argc, char **argv)
 	reset_check_startup();
 #endif
 	start_time = MTY_GetTime();
-	settings_load(program_holds_games(local, sizeof local) ? local : NULL);
+	tas_configure(argc, argv);
+	if (tas_active())
+		settings_load(tas_run_dir());
+	else
+		settings_load(program_holds_games(local, sizeof local) ? local : NULL);
 	take_switches(argc, argv, &data, &bg_data, &si_data, &saves);
+	if (tas_game() >= 0) {
+		played_game = (int16_t) tas_game();
+		game_named = true;
+	}
+	take_script_program();
+	for (int i = 0; tas_active() && tas_setting(i, &setting_name, &setting_value); i++)
+		settings_override(setting_name, setting_value);
 	if (data != NULL && data[0] == '\0')
 		data = NULL;
 	if (data != NULL)

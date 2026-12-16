@@ -1,6 +1,11 @@
 /* The game's DOS files, found in the data directory whatever their letter case.
  *
  * "STATIC\\u7ifix00." becomes <data>/static/U7IFIX00 when those are the names on disk.
+ *
+ * A scripted run (--tas) sets a writes folder, and the data folder is then only read: writes
+ * go to the writes folder under the same names, reads look there first, and the game in
+ * progress (GAMEDAT), saved games, gameargs.dat and temporary files come from there alone. A
+ * file of the data folder opened for writing is copied there when first written.
  */
 #include <ctype.h>
 #include <stdio.h>
@@ -13,6 +18,8 @@
 #include <io.h>
 #include <windows.h>
 #define strcasecmp _stricmp
+#define strncasecmp _strnicmp
+#define strdup _strdup
 #define mkdir(path, mode) _mkdir(path)
 #define rmdir _rmdir
 #else
@@ -33,6 +40,9 @@ enum { LAST_NONE, LAST_READ, LAST_WRITE };
 typedef struct {
 	FILE *file;
 	int last;
+	/* A data folder file open for writing: the DOS name to copy into the writes folder at
+	 * the first write. */
+	char *copy;
 } handle;
 
 typedef struct {
@@ -47,6 +57,7 @@ typedef struct {
 } find_list;
 
 static char root[PATH_SIZE] = ".";
+static char writes[PATH_SIZE];
 static handle handles[MAX_HANDLES + 1];
 
 const char *files_root(void)
@@ -62,6 +73,11 @@ void files_set_root(const char *dir)
 	n = strlen(root);
 	while (n > 1 && (root[n - 1] == '/' || root[n - 1] == '\\'))
 		root[--n] = '\0';
+}
+
+void files_set_writes(const char *dir)
+{
+	snprintf(writes, sizeof writes, "%s", dir);
 }
 
 static bool is_separator(char c)
@@ -122,15 +138,19 @@ static bool real_name(const char *dir, const char *name, char *real)
 	return found;
 }
 
-/* Turns a DOS name into a host path. With create set, a missing last part is allowed and
- * spelt in upper case. */
-static bool resolve(const char *dos, bool create, char *path)
+enum { FIND, MAKE_LAST, MAKE_ALL };
+
+/* Turns a DOS name into a host path under base. With MAKE_LAST a missing last part is allowed
+ * and spelt in upper case; MAKE_ALL also makes missing folders on the way. */
+static bool resolve_in(const char *base, const char *dos, int make, char *path)
 {
 	const char *p = dos;
 	char part[NAME_SIZE];
 	char real[NAME_SIZE];
 
-	snprintf(path, PATH_SIZE, "%s", root);
+	if (make == FIND && !is_dir(base))
+		return false;
+	snprintf(path, PATH_SIZE, "%s", base);
 	if (isalpha((unsigned char) p[0]) && p[1] == ':')
 		p += 2;
 	for (;;) {
@@ -164,7 +184,7 @@ static bool resolve(const char *dos, bool create, char *path)
 				continue;
 		}
 		if (!real_name(path, part, real)) {
-			if (!create || !last)
+			if (make == FIND || (make == MAKE_LAST && !last))
 				return false;
 			for (size_t i = 0; i <= n; i++)
 				real[i] = (char) toupper((unsigned char) part[i]);
@@ -173,7 +193,105 @@ static bool resolve(const char *dos, bool create, char *path)
 			return false;
 		strcat(path, "/");
 		strcat(path, real);
+		if (make == MAKE_ALL && !last && !is_dir(path) && mkdir(path, 0777) != 0)
+			return false;
 	}
+}
+
+/* Makes the folder and any missing ones above it. */
+static void make_dirs(const char *dir)
+{
+	char path[PATH_SIZE];
+
+	snprintf(path, sizeof path, "%s", dir);
+	for (char *p = path + 1; *p != '\0'; p++) {
+		if (is_separator(*p) && !is_separator(p[-1]) && p[-1] != ':') {
+			char separator = *p;
+
+			*p = '\0';
+			if (!is_dir(path))
+				mkdir(path, 0777);
+			*p = separator;
+		}
+	}
+	if (!is_dir(path))
+		mkdir(path, 0777);
+}
+
+static const char *last_part(const char *dos)
+{
+	const char *last = dos;
+
+	for (const char *p = dos; *p != '\0'; p++) {
+		if (is_separator(*p))
+			last = p + 1;
+	}
+	return last;
+}
+
+/* What the game keeps for itself: GAMEDAT and what is in it, saved games (GAMEnn.U7),
+ * gameargs.dat and temporary files (*.$$$). With a writes folder, never read from the data. */
+static bool saves_only(const char *dos)
+{
+	const char *p = dos, *name = last_part(dos), *dot = strrchr(name, '.');
+
+	if (isalpha((unsigned char) p[0]) && p[1] == ':')
+		p += 2;
+	while (is_separator(p[0]) || (p[0] == '.' && (is_separator(p[1]) || p[1] == '\0')))
+		p++;
+	if (strncasecmp(p, "GAMEDAT", 7) == 0 && (p[7] == '\0' || is_separator(p[7])))
+		return true;
+	if (dot != NULL && strcmp(dot, ".$$$") == 0)
+		return true;
+	if (name != p)
+		return false;
+	return strcasecmp(name, "gameargs.dat") == 0 || (strlen(name) == 9 && strncasecmp(name, "GAME", 4) == 0
+		&& isdigit((unsigned char) name[4]) && isdigit((unsigned char) name[5]) && strcasecmp(name + 6, ".U7") == 0);
+}
+
+/* Where a read finds the name, or with create set where a new file goes: in the writes folder
+ * when there is one, making the folders the data folder has. */
+static bool resolve(const char *dos, bool create, char *path)
+{
+	char dir_dos[PATH_SIZE], data_dir[PATH_SIZE];
+	const char *last = last_part(dos);
+
+	if (writes[0] == '\0')
+		return resolve_in(root, dos, create ? MAKE_LAST : FIND, path);
+	if (!create)
+		return resolve_in(writes, dos, FIND, path) || (!saves_only(dos) && resolve_in(root, dos, FIND, path));
+	make_dirs(writes);
+	snprintf(dir_dos, sizeof dir_dos, "%.*s", (int) (last - dos), dos);
+	if (!saves_only(dos) && resolve_in(root, dir_dos, FIND, data_dir) && is_dir(data_dir))
+		return resolve_in(writes, dos, MAKE_ALL, path);
+	return resolve_in(writes, dos, MAKE_LAST, path);
+}
+
+/* A name the game may change, remove or rename: with a writes folder, only there. */
+static bool resolve_own(const char *dos, char *path)
+{
+	return resolve_in(writes[0] != '\0' ? writes : root, dos, FIND, path);
+}
+
+/* Copies a data folder file into the writes folder, so it can be opened for writing there. */
+static bool copy_in(const char *dos, char *path)
+{
+	char from[PATH_SIZE], buffer[65536];
+	FILE *in, *out;
+	size_t n;
+	bool ok = true;
+
+	if (saves_only(dos) || !resolve_in(root, dos, FIND, from) || !is_file(from) || !resolve(dos, true, path))
+		return false;
+	in = fopen(from, "rb");
+	out = in != NULL ? fopen(path, "wb") : NULL;
+	while (out != NULL && (n = fread(buffer, 1, sizeof buffer, in)) > 0)
+		ok = ok && fwrite(buffer, 1, n, out) == n;
+	if (in != NULL)
+		fclose(in);
+	if (out == NULL || fclose(out) != 0)
+		ok = false;
+	return ok;
 }
 
 /* ---- Handles ---- */
@@ -184,7 +302,9 @@ void files_reset(void)
 	for (int i = 1; i <= MAX_HANDLES; i++) {
 		if (handles[i].file != NULL)
 			fclose(handles[i].file);
+		free(handles[i].copy);
 		handles[i].file = NULL;
+		handles[i].copy = NULL;
 		handles[i].last = LAST_NONE;
 	}
 }
@@ -197,6 +317,7 @@ static int16_t add_handle(FILE *file)
 		if (handles[i].file == NULL) {
 			handles[i].file = file;
 			handles[i].last = LAST_NONE;
+			handles[i].copy = NULL;
 			return i;
 		}
 	}
@@ -259,11 +380,19 @@ int16_t plat_file_open(const char *name, int16_t mode)
 {
 	char path[PATH_SIZE];
 	FILE *config;
+	int16_t file;
 
 	if (is_sound_config(name) && (config = open_sound_config(name)) != NULL)
 		return add_handle(config);
 	if (!resolve(name, false, path) || !is_file(path))
 		return -1;
+	if ((mode & PLAT_FILE_WRITE) && writes[0] != '\0' && !(resolve_own(name, path) && is_file(path))) {
+		resolve(name, false, path);
+		file = add_handle(fopen(path, "rb"));
+		if (file > 0)
+			handles[file].copy = strdup(name);
+		return file;
+	}
 	return add_handle(fopen(path, (mode & PLAT_FILE_WRITE) ? "r+b" : "rb"));
 }
 
@@ -282,7 +411,9 @@ void plat_file_close(int16_t file)
 
 	if (f != NULL) {
 		fclose(f);
+		free(handles[file].copy);
 		handles[file].file = NULL;
+		handles[file].copy = NULL;
 	}
 }
 
@@ -300,10 +431,22 @@ int32_t plat_file_read(int16_t file, void *buffer, int32_t count)
 int32_t plat_file_write(int16_t file, const void *buffer, int32_t count)
 {
 	FILE *f = use_handle(file, LAST_WRITE);
+	char path[PATH_SIZE];
 	size_t n;
+	long at;
 
 	if (f == NULL || count < 0)
 		return -1;
+	if (handles[file].copy != NULL) {
+		at = ftell(f);
+		fclose(f);
+		f = copy_in(handles[file].copy, path) ? fopen(path, "r+b") : NULL;
+		free(handles[file].copy);
+		handles[file].copy = NULL;
+		handles[file].file = f;
+		if (f == NULL || fseek(f, at, SEEK_SET) != 0)
+			return -1;
+	}
 	n = fwrite(buffer, 1, (size_t) count, f);
 	return n == 0 && count > 0 ? -1 : (int32_t) n;
 }
@@ -366,7 +509,8 @@ int16_t plat_dir_create(const char *name)
 {
 	char path[PATH_SIZE];
 
-	if (!resolve(name, true, path) || stat_path(path, &(struct stat) {0}))
+	if ((writes[0] != '\0' && resolve(name, false, path)) || !resolve(name, true, path)
+		|| stat_path(path, &(struct stat) {0}))
 		return 0;
 	return mkdir(path, 0777) == 0;
 }
@@ -375,14 +519,14 @@ int16_t plat_dir_remove(const char *name)
 {
 	char path[PATH_SIZE];
 
-	return resolve(name, false, path) && is_dir(path) && rmdir(path) == 0;
+	return resolve_own(name, path) && is_dir(path) && rmdir(path) == 0;
 }
 
 int16_t plat_file_remove(const char *name)
 {
 	char path[PATH_SIZE];
 
-	return resolve(name, false, path) && is_file(path) && remove(path) == 0;
+	return resolve_own(name, path) && is_file(path) && remove(path) == 0;
 }
 
 int16_t plat_file_rename(const char *from, const char *to)
@@ -391,7 +535,7 @@ int16_t plat_file_rename(const char *from, const char *to)
 	char to_path[PATH_SIZE];
 
 	/* DOS refused to rename over an existing file. */
-	if (!resolve(from, false, from_path) || !resolve(to, true, to_path)
+	if (!resolve_own(from, from_path) || !resolve(to, true, to_path)
 		|| stat_path(to_path, &(struct stat) {0}))
 		return 0;
 	return rename(from_path, to_path) == 0;
@@ -399,7 +543,11 @@ int16_t plat_file_rename(const char *from, const char *to)
 
 uint32_t plat_disk_free(void)
 {
+	const char *root = writes[0] != '\0' ? writes : files_root();
 	uint64_t bytes = 0;
+
+	if (writes[0] != '\0')
+		make_dirs(writes);
 
 #ifdef _WIN32
 	ULARGE_INTEGER available;
@@ -471,35 +619,32 @@ static void dos_name(const char fields[11], char out[13])
 	out[n] = '\0';
 }
 
-static void add_found(find_list *list, const char fields[11], uint64_t size)
+/* Adds a file unless the writes folder already listed one by its name. From the data folder
+ * (dir_dos set) under a writes folder, what the game keeps for itself is left out. */
+static void add_found(find_list *list, const char *dir_dos, const char fields[11], uint64_t size)
 {
+	char name[13], dos[PATH_SIZE];
 	found_file *f;
 
+	dos_name(fields, name);
+	snprintf(dos, sizeof dos, "%s%s", dir_dos != NULL ? dir_dos : "", name);
+	if (dir_dos != NULL && saves_only(dos))
+		return;
+	for (uint32_t i = 0; i < list->count; i++) {
+		if (strcmp(list->files[i].name, name) == 0)
+			return;
+	}
 	list->files = realloc(list->files, (list->count + 1) * sizeof *list->files);
 	f = &list->files[list->count++];
 	dos_name(fields, f->name);
 	f->size = size > UINT32_MAX ? UINT32_MAX : (uint32_t) size;
 }
 
-/* Every file in the pattern's directory whose 8.3 name matches, listed up front so
- * deleting files during the listing is safe. */
-static find_list *list_matches(const char *dos_pattern)
+/* Adds every file in dir whose 8.3 name matches; dir_dos as add_found takes it. */
+static void add_matches(find_list *list, const char *dir, const char *dir_dos, const char want[11])
 {
-	char dir_dos[PATH_SIZE];
-	char dir[PATH_SIZE];
-	char want[11], have[11];
-	const char *wild = dos_pattern;
-	find_list *list;
+	char have[11];
 
-	for (const char *p = dos_pattern; *p != '\0'; p++) {
-		if (is_separator(*p))
-			wild = p + 1;
-	}
-	snprintf(dir_dos, sizeof dir_dos, "%.*s", (int) (wild - dos_pattern), dos_pattern);
-	if (!resolve(dir_dos, false, dir) || !is_dir(dir) || !dos_fields(wild, true, want))
-		return NULL;
-
-	list = calloc(1, sizeof *list);
 #ifdef _WIN32
 	char glob[PATH_SIZE];
 	WIN32_FIND_DATAA data;
@@ -511,7 +656,7 @@ static find_list *list_matches(const char *dos_pattern)
 		do {
 			if (!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 				&& dos_fields(data.cFileName, false, have) && fields_match(want, have))
-				add_found(list, have, (uint64_t) data.nFileSizeHigh << 32 | data.nFileSizeLow);
+				add_found(list, dir_dos, have, (uint64_t) data.nFileSizeHigh << 32 | data.nFileSizeLow);
 		} while (FindNextFileA(h, &data));
 		FindClose(h);
 	}
@@ -527,11 +672,44 @@ static find_list *list_matches(const char *dos_pattern)
 			continue;
 		if (join(path, sizeof path, dir, entry->d_name) && stat_path(path, &st)
 			&& (st.st_mode & S_IFMT) == S_IFREG)
-			add_found(list, have, (uint64_t) st.st_size);
+			add_found(list, dir_dos, have, (uint64_t) st.st_size);
 	}
 	if (d != NULL)
 		closedir(d);
 #endif
+}
+
+static int by_name(const void *a, const void *b)
+{
+	return strcmp(((const found_file *) a)->name, ((const found_file *) b)->name);
+}
+
+/* Every file in the pattern's directory whose 8.3 name matches, in the writes folder and the
+ * data folder, listed up front so deleting files during the listing is safe. */
+static find_list *list_matches(const char *dos_pattern)
+{
+	const char *wild = last_part(dos_pattern);
+	char dir_dos[PATH_SIZE], own[PATH_SIZE], data[PATH_SIZE];
+	bool in_own, in_data;
+	char want[11];
+	find_list *list;
+
+	snprintf(dir_dos, sizeof dir_dos, "%.*s", (int) (wild - dos_pattern), dos_pattern);
+	in_own = writes[0] != '\0' && resolve_in(writes, dir_dos, FIND, own) && is_dir(own);
+	in_data = !(writes[0] != '\0' && saves_only(dos_pattern)) && resolve_in(root, dir_dos, FIND, data)
+		&& is_dir(data);
+	if ((!in_own && !in_data) || !dos_fields(wild, true, want))
+		return NULL;
+
+	list = calloc(1, sizeof *list);
+	if (in_own)
+		add_matches(list, own, NULL, want);
+	if (in_data)
+		add_matches(list, data, writes[0] != '\0' ? dir_dos : NULL, want);
+	/* The host lists in no fixed order, and the order shows in saved games (DOS left the end
+	 * of a longer name after a shorter one); a scripted run must not depend on it. */
+	if (tas_active())
+		qsort(list->files, list->count, sizeof *list->files, by_name);
 	return list;
 }
 
@@ -565,6 +743,10 @@ int16_t plat_find_next(plat_find *find)
 
 int16_t plat_find_first(const char *pattern, plat_find *find)
 {
+	/* What lies past a name's end goes into saved games; in a scripted run it must not be
+	 * whatever the caller's stack held. */
+	if (tas_active())
+		memset(find->name, 0, sizeof find->name);
 	find->state = list_matches(pattern);
 	return plat_find_next(find);
 }

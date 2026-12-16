@@ -936,7 +936,8 @@ uint8_t RespondToAttack(NPCRef &self, int16_t attacker, int8_t hp)
 		if (IN_PARTY(NPC(&target)) && (align == 2 || align == 3) && !CombatGroups.partyAttacked) {
 			CombatGroups.partyAttacked = 1;
 			CombatGroups.partyHealth = CombatGroups.sumGroupHealth(1);
-			CombatGroups.enemyHealth = CombatGroups.sumGroupHealth(2) + CombatGroups.sumGroupHealth(3) + (hp - health);
+			int16_t enemies = CombatGroups.sumGroupHealth(2);  /* Borland summed group 2 before group 3. */
+			CombatGroups.enemyHealth = enemies + CombatGroups.sumGroupHealth(3) + (hp - health);
 		}
 		if (!IsInCombat(&self)) {
 			if (IN_PARTY(NPC(&self)) || NPCNUM(&self) == 150 && NPC(&self)->workType == WORK_SLEEP)
@@ -1054,6 +1055,7 @@ uint8_t FleeStep(objref *npc, int8_t panic, int8_t spend, int8_t mayTeleport)
 	uint8_t step;
 	uint16_t collision;
 	int16_t stride;
+	int16_t roll;
 	objref blood;
 	objref item;
 	objref next;
@@ -1063,8 +1065,9 @@ uint8_t FleeStep(objref *npc, int8_t panic, int8_t spend, int8_t mayTeleport)
 	if (spend && CombatGroups.movePoints[NPCNUM(npc)] < (panic == 1 ? 12 : 16))
 		return 1;
 	stride = GetMoveStride(npc);
+	/* Borland rolled before reading intelligence. */
 	if (stride == 1 && panic && spend && mayTeleport && CanTeleport(npc) && CanAffordAttack(npc)
-		&& GenerateRandomIntegerInRange(100) < Npc_getIntelligence(npc) && TeleportInCombat(npc, 1)) {
+		&& (roll = GenerateRandomIntegerInRange(100), roll < Npc_getIntelligence(npc)) && TeleportInCombat(npc, 1)) {
 		SpendAttackPoints(npc);
 		CombatGroups.someoneActed = 1;
 		return 1;

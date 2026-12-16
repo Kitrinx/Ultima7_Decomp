@@ -67,6 +67,7 @@ void WaitForFrameTime(void)
 
 void RunGameStep(void)
 {
+	plat_tas_mark(PLAT_TAS_STEP);
 	FlushKeyboard();
 	SetPointerZ(Item_getZ(&AvatarRef));
 	if (ShowAvatarLocation)

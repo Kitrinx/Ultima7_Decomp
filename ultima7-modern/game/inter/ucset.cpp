@@ -1,9 +1,12 @@
 #include "u7port.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "plat.h"
 #include "dosio.h"
 #include "easyfile.h"
+#include "debug.h"
+#include "routine.h"
 #include "oops.h"
 #include "rules.h"
 #include "ucvalue.h"
@@ -13,6 +16,7 @@
 #include "uccomm12.h"
 #include "script.h"
 #include "ucset.h"
+#include "uclinks.h"
 
 /* engine calls whose numbers differ between the sets */
 void UC_Post(Value *args, Value *ret);
@@ -42,11 +46,12 @@ void UC_PathfindNPC(Value *args, Value *ret);
 /* 0: the played game's set; otherwise another game's, plus one */
 static uint8_t RunningSetTag = 0;
 
-/* another game's USECODE, LINKDEP1 and LINKDEP2, whole */
-static uint8_t *OtherUsecode[MAX_GAMES];
-static uint8_t *OtherLinkdep1[MAX_GAMES];
-static uint8_t *OtherLinkdep2[MAX_GAMES];
-static uint16_t OtherLinkCount[MAX_GAMES];
+/* a set's USECODE, LINKDEP1 and LINKDEP2, whole: another game's always, the played game's when
+ * it has patches */
+static uint8_t *HeldUsecode[MAX_GAMES];
+static uint8_t *HeldLinkdep1[MAX_GAMES];
+static uint8_t *HeldLinkdep2[MAX_GAMES];
+static uint16_t HeldLinkCount[MAX_GAMES];
 
 #define OTHER_FLAG_COUNT    1024
 static uint8_t OtherFlagBits[MAX_GAMES][OTHER_FLAG_COUNT / 8];
@@ -90,13 +95,10 @@ enum GameType FunctionSet(uint16_t *func)
 	return (enum GameType) (tag - 1);
 }
 
-static uint8_t *ReadOtherFile(enum GameType game, const char *name, int32_t *size)
+static uint8_t *ReadWhole(int16_t fd, int32_t *size)
 {
-	int16_t fd = plat_game_file_open(game, name);
 	uint8_t *data;
 
-	if (fd < 0)
-		ReportError(0xeb05);
 	*size = DosSeek(fd, 0, 2);
 	data = (uint8_t *) malloc(*size);
 	if (data == 0)
@@ -106,24 +108,118 @@ static uint8_t *ReadOtherFile(enum GameType game, const char *name, int32_t *siz
 	return data;
 }
 
-void LoadOtherUsecode(enum GameType game)
+static uint8_t *ReadOtherFile(enum GameType game, const char *name, int32_t *size)
 {
-	int32_t size;
+	int16_t fd = plat_game_file_open(game, name);
 
-	OtherUsecode[game] = ReadOtherFile(game, "STATIC\\USECODE", &size);
-	OtherLinkdep2[game] = ReadOtherFile(game, "STATIC\\LINKDEP2", &size);
-	OtherLinkdep1[game] = ReadOtherFile(game, "STATIC\\LINKDEP1", &size);
-	OtherLinkCount[game] = (uint16_t) (size / 4 - 1);
+	if (fd < 0)
+		ReportError(0xeb05);
+	return ReadWhole(fd, size);
 }
 
-/* as LookupLinkdep1 for another set: its first linkdep2 entry, how many, and their size */
-uint8_t OtherLinks(enum GameType set, uint16_t id, uint16_t *first, uint16_t *count, uint16_t *offset)
+/* ---- Patches: USECODE records that replace or add functions, stacked in file order ---- */
+
+static void PatchFailure(enum GameType game, const char *name, const char *problem, uint16_t id)
+{
+	char message[512];
+
+	snprintf(message, sizeof message, "Usecode patch%s%s: %s (function %04X).\n\n"
+		"Turn off %s UCode Patches in the settings to play without patches.",
+		name ? " " : "es", name ? name : "", problem, id, game == GAME_BG ? "BG" : "SI");
+	plat_fatal(message);
+}
+
+/* all of a game's patches together */
+#define MAX_PATCHES_BYTES   0x4000000
+
+/* The game's patch files one after another, or 0 when it has none. */
+static uint8_t *ReadPatches(enum GameType game, int32_t *size)
+{
+	uint8_t *all = 0;
+	int32_t length;
+	const char *name;
+	uint8_t *data;
+	uint16_t id;
+
+	*size = 0;
+	for (int16_t i = 0; (data = plat_usecode_patch(game, i, &length, &name)) != 0; i++) {
+		const char *problem = RecordsProblem(data, length, &id);
+
+		if (problem)
+			PatchFailure(game, name, problem, id);
+		if (*size + length > MAX_PATCHES_BYTES)
+			PatchFailure(game, name, "the patches are too large together", id);
+		all = (uint8_t *) realloc(all, *size + length + 1);
+		if (all == 0)
+			ReportOutOfNearMemory();
+		memcpy(all + *size, data, length);
+		*size += length;
+		free(data);
+	}
+	return all;
+}
+
+/* usecode with the patches after it, held with links built for both */
+static void HoldPatched(enum GameType game, uint8_t *usecode, int32_t size, uint8_t *patches, int32_t patchSize)
+{
+	LinkTables tables;
+	uint16_t id;
+
+	usecode = (uint8_t *) realloc(usecode, size + patchSize);
+	if (usecode == 0)
+		ReportOutOfNearMemory();
+	memcpy(usecode + size, patches, patchSize);
+	free(patches);
+	const char *problem = BuildLinkTables(usecode, size + patchSize, size, &tables, &id);
+	if (problem)
+		PatchFailure(game, 0, problem, id);
+	HeldUsecode[game] = usecode;
+	HeldLinkdep1[game] = tables.linkdep1;
+	HeldLinkdep2[game] = tables.linkdep2;
+	HeldLinkCount[game] = tables.count;
+}
+
+uint8_t UsecodeHeld(enum GameType set)
+{
+	return HeldLinkdep1[set] != 0;
+}
+
+uint8_t LoadPatchedUsecode(void)
+{
+	int32_t size, patchSize;
+	uint8_t *patches = ReadPatches(PlayedGame(), &patchSize);
+
+	if (patches == 0)
+		return 0;
+	uint8_t *usecode = ReadWhole(OpenFileOrFail(BuildPath(StaticPath, (char *)UsecodeFileName, 0)), &size);
+	HoldPatched(PlayedGame(), usecode, size, patches, patchSize);
+	return 1;
+}
+
+void LoadOtherUsecode(enum GameType game)
+{
+	int32_t size, patchSize;
+	uint8_t *patches = ReadPatches(game, &patchSize);
+	uint8_t *usecode = ReadOtherFile(game, "STATIC\\USECODE", &size);
+
+	if (patches != 0) {
+		HoldPatched(game, usecode, size, patches, patchSize);
+		return;
+	}
+	HeldUsecode[game] = usecode;
+	HeldLinkdep2[game] = ReadOtherFile(game, "STATIC\\LINKDEP2", &size);
+	HeldLinkdep1[game] = ReadOtherFile(game, "STATIC\\LINKDEP1", &size);
+	HeldLinkCount[game] = (uint16_t) (size / 4 - 1);
+}
+
+/* as LookupLinkdep1 for a held set: its first linkdep2 entry, how many, and their size */
+uint8_t HeldLinks(enum GameType set, uint16_t id, uint16_t *first, uint16_t *count, uint16_t *offset)
 {
 	const uint8_t *record;
 
-	if (OtherLinkdep1[set] == 0 || id >= OtherLinkCount[set])
+	if (HeldLinkdep1[set] == 0 || id >= HeldLinkCount[set])
 		return 0;
-	record = OtherLinkdep1[set] + id * 4;
+	record = HeldLinkdep1[set] + id * 4;
 	*first = Word(record);
 	*offset = Word(record + 2);
 	*count = Word(record + 4) - *first;
@@ -131,11 +227,11 @@ uint8_t OtherLinks(enum GameType set, uint16_t id, uint16_t *first, uint16_t *co
 }
 
 /* the function record linkdep2 entry points at: id, size, then the code */
-const uint8_t *OtherRecord(enum GameType set, uint16_t entry)
+const uint8_t *HeldRecord(enum GameType set, uint16_t entry)
 {
-	const uint8_t *at = OtherLinkdep2[set] + entry * 4;
+	const uint8_t *at = HeldLinkdep2[set] + entry * 4;
 
-	return OtherUsecode[set] + (at[0] | at[1] << 8 | at[2] << 16 | (uint32_t) at[3] << 24);
+	return HeldUsecode[set] + (at[0] | at[1] << 8 | at[2] << 16 | (uint32_t) at[3] << 24);
 }
 
 /* Shapes the running set calls the same thing as one of the played game's keep its number. */
@@ -285,14 +381,14 @@ void RemoveOtherFlagFiles(char *dir)
 extern "C" void ResetUcsetGlobals(void)
 {
 	for (int16_t game = 0; game < MAX_GAMES; game++) {
-		free(OtherUsecode[game]);
-		free(OtherLinkdep1[game]);
-		free(OtherLinkdep2[game]);
+		free(HeldUsecode[game]);
+		free(HeldLinkdep1[game]);
+		free(HeldLinkdep2[game]);
 	}
 	RunningSetTag = 0;
-	memset(OtherUsecode, 0, sizeof OtherUsecode);
-	memset(OtherLinkdep1, 0, sizeof OtherLinkdep1);
-	memset(OtherLinkdep2, 0, sizeof OtherLinkdep2);
-	memset(OtherLinkCount, 0, sizeof OtherLinkCount);
+	memset(HeldUsecode, 0, sizeof HeldUsecode);
+	memset(HeldLinkdep1, 0, sizeof HeldLinkdep1);
+	memset(HeldLinkdep2, 0, sizeof HeldLinkdep2);
+	memset(HeldLinkCount, 0, sizeof HeldLinkCount);
 	memset(OtherFlagBits, 0, sizeof OtherFlagBits);
 }

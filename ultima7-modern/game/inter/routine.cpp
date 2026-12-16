@@ -112,6 +112,8 @@ int16_t UsecodeRoutine::available(uint16_t id)
 {
 	uint16_t first, count, offset;
 
+	if (UsecodeHeld(UsecodeSet()))
+		return HeldLinks(UsecodeSet(), id, &first, &count, &offset) && offset != NO_ROUTINE;
 	LookupLinkdep1(id, &first, &count, &offset);
 	return offset != NO_ROUTINE;
 }
@@ -122,8 +124,8 @@ uint8_t UsecodeRoutine::load(uint16_t id)
 {
 	uint16_t first, count, offset;
 
-	if (RunningOtherSet())
-		return loadOther(id);
+	if (RunningOtherSet() || UsecodeHeld(PlayedGame()))
+		return loadHeld(id);
 	LookupLinkdep1(id, &first, &count, &offset);
 	if (offset == NO_ROUTINE)
 		return 0;
@@ -161,13 +163,13 @@ uint8_t UsecodeRoutine::load(uint16_t id)
 	}
 }
 
-/* As load, for another game's set: from its usecode in memory, cached under the set's number. */
-uint8_t UsecodeRoutine::loadOther(uint16_t id)
+/* As load, for a set held in memory: cached under the set's number. */
+uint8_t UsecodeRoutine::loadHeld(uint16_t id)
 {
 	enum GameType set = UsecodeSet();
 	uint16_t first, count, offset;
 
-	if (!OtherLinks(set, id, &first, &count, &offset) || offset == NO_ROUTINE)
+	if (!HeldLinks(set, id, &first, &count, &offset) || offset == NO_ROUTINE)
 		return 0;
 	handle = gShapeManager.reclaimBlock(SetFunction(set, id));
 	if (handle != 0) {
@@ -182,7 +184,7 @@ uint8_t UsecodeRoutine::loadOther(uint16_t id)
 	for (uint16_t i = first; i < first + count; i++) {
 		if (n >= LINKED_ROUTINE_COUNT)
 			ReportErrorSubtype(0x6305, id);
-		const uint8_t *record = OtherRecord(set, i);
+		const uint8_t *record = HeldRecord(set, i);
 		uint16_t routineId = record[0] | record[1] << 8;
 		uint16_t bytes = record[2] | record[3] << 8;
 		LinkedRoutines[n].id = routineId;
@@ -235,7 +237,11 @@ int32_t UsecodeRoutine::text(uint16_t offset, uint16_t index)
 	return gShapeManager.get(handle) + offset + index + 2;
 }
 
-void InitUsecodeIndex() { LoadLinkdep(); }
+void InitUsecodeIndex()
+{
+	if (!LoadPatchedUsecode())
+		LoadLinkdep();
+}
 
 extern "C" void ResetRoutineGlobals(void)
 {

@@ -188,7 +188,7 @@ static void run_without_window(void)
 		}
 		MTY_Sleep(16);
 	}
-	end_process(MTY_Atomic32Get(&exit_code));
+	end_process(tas_exit_code(MTY_Atomic32Get(&exit_code)));
 }
 
 static bool on_frame(void *opaque)
@@ -276,6 +276,9 @@ static void show_help(void)
 		"  --data <dir>        the game folder (default: U7_DATA, else the current folder if it\n"
 		"                      has STATIC, else the folder Ultima7 is in)\n"
 		"  --program <name>    run one program alone: u7 (add -p), mainmenu, intro, endgame\n"
+		"  --tas <script>      play the script headless at full speed (see tas.c)\n"
+		"  --tas-out <dir>     its run folder (default: the script's name with .run)\n"
+		"  --tas-saves <dir>   start it from a copy of these saves\n"
 		"  --help              this list\n"
 		"\n"
 		"The game's own options:\n"
@@ -307,6 +310,9 @@ static const char *take_data_dir(int argc, char **argv)
 			dir = argv[++i];
 		else if (i > 0 && strcmp(argv[i], "--program") == 0 && i + 1 < argc)
 			program_name = argv[++i];
+		else if (i > 0 && (strcmp(argv[i], "--tas") == 0 || strcmp(argv[i], "--tas-out") == 0
+			|| strcmp(argv[i], "--tas-saves") == 0) && i + 1 < argc)
+			i++;
 		else if (i > 0 && strcmp(argv[i], "--help") == 0)
 			show_help();
 		else {
@@ -319,6 +325,35 @@ static const char *take_data_dir(int argc, char **argv)
 		}
 	}
 	return dir != NULL && dir[0] != '\0' ? dir : NULL;
+}
+
+/* A script runs with its writes in the run folder; it names this game, if any, and no
+ * settings, which this port does not have. "program NAME ARGS" runs that program alone. */
+static void take_script(char *writes, size_t size)
+{
+	const char *name, *setting;
+	char **words;
+	int16_t value;
+	int count;
+
+	if (tas_game() >= 0 && tas_game() != 0) {
+		fprintf(stderr, "tas: the script is for the other game\n");
+		exit(2);
+	}
+	if (tas_setting(0, &setting, &value)) {
+		fprintf(stderr, "tas: this game has no setting %s\n", setting);
+		exit(2);
+	}
+	snprintf(writes, size, "%s/Saves/Black Gate", tas_run_dir());
+	files_set_writes(writes);
+	name = tas_program(&count, &words);
+	if (name == NULL)
+		return;
+	program_name = name;
+	game_argv = realloc(game_argv, (size_t) (game_argc + count + 1) * sizeof *game_argv);
+	for (int i = 0; i < count; i++)
+		game_argv[game_argc++] = words[i];
+	game_argv[game_argc] = NULL;
 }
 
 #ifdef _WIN32
@@ -417,7 +452,10 @@ int main(int argc, char **argv)
 	reset_check_startup();
 #endif
 	start_time = MTY_GetTime();
+	tas_configure(argc, argv);
 	data_dir = take_data_dir(argc, argv);
+	if (tas_active())
+		take_script(problem, sizeof problem);
 	files_set_root(data_dir != NULL ? data_dir : ".");
 	/* With no folder named: the current one, the program's own (a double-click does not always
 	 * start in the game's folder), then Documents/Ultima7. Documents comes last because macOS

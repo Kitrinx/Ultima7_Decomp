@@ -139,6 +139,14 @@ Settings in the start menu:
   Townsfolk pace   Original, or Relaxed (townsfolk at half speed)
   Runic writing    Original runes, or Translated
   Cheats           Off or On (the original cheat keys)
+  BG UCode Patches Yes or No: load Black Gate's usecode patches
+  SI UCode Patches Yes or No: load Serpent Isle's usecode patches
+
+Usecode patches change single game scripts, such as bug fixes, without
+replacing the game's files. Put .ucp files in the user data folder (see
+SAVED GAMES), under "Usecode Patches/Black Gate" or "Usecode Patches/Serpent
+Isle". They load in name order; where two change the same script, the later
+name wins. The settings take effect when a game starts.
 
 
 SAVED GAMES

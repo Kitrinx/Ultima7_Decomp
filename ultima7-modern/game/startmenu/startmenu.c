@@ -311,6 +311,8 @@ static const struct {
 	{"npc_pace", "Townsfolk pace", 0, 2, {"Original", "Relaxed"}},
 	{"runes", "Runic writing", 0, 2, {"Original", "Translated"}},
 	{"cheats", "Cheats", 0, 2, {"Off", "On"}},
+	{"bg_usecode_patches", "BG UCode Patches", 0, 2, {"No", "Yes"}},
+	{"si_usecode_patches", "SI UCode Patches", 0, 2, {"No", "Yes"}},
 };
 
 #define SETTING_COUNT ((int16_t) (sizeof Settings / sizeof Settings[0]))

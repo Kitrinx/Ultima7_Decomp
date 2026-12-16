@@ -58,16 +58,15 @@ void RandomizeCreature(objref ref, TypeFrame &appearance)
 	NPC(&ref)->dexterity = record.dexterity < 8
 		? GenerateRandomIntegerInRange(record.dexterity) + GenerateRandomIntegerInRange(record.dexterity) + 1
 		: record.dexterity + GenerateRandomIntegerInRange(5) + GenerateRandomIntegerInRange(5) - 4;
-	NPC(&ref)->intelligence =
-		(uint8_t)(record.intelligence < 8
+	/* Here too both rolls come before the buffer read. */
+	uint8_t intelligence = (uint8_t)(record.intelligence < 8
 		? GenerateRandomIntegerInRange(record.intelligence) + GenerateRandomIntegerInRange(record.intelligence) + 1
-		: record.intelligence + GenerateRandomIntegerInRange(5) + GenerateRandomIntegerInRange(5) - 4) |
-		(uint8_t)(NPC(&ref)->intelligence & 0xe0);
-	NPC(&ref)->combat =
-		(uint8_t)(record.combat < 8
+		: record.intelligence + GenerateRandomIntegerInRange(5) + GenerateRandomIntegerInRange(5) - 4);
+	NPC(&ref)->intelligence = intelligence | (uint8_t)(NPC(&ref)->intelligence & 0xe0);
+	uint8_t combat = (uint8_t)(record.combat < 8
 		? GenerateRandomIntegerInRange(record.combat) + GenerateRandomIntegerInRange(record.combat) + 1
-		: record.combat + GenerateRandomIntegerInRange(5) + GenerateRandomIntegerInRange(5) - 4) |
-		(uint8_t)(NPC(&ref)->combat & 0xe0);
+		: record.combat + GenerateRandomIntegerInRange(5) + GenerateRandomIntegerInRange(5) - 4);
+	NPC(&ref)->combat = combat | (uint8_t)(NPC(&ref)->combat & 0xe0);
 	NPC(&ref)->hitPoints = NPC(&ref)->strength & 0x1f;
 	Npc_clearMetFlag(&ref);
 	Npc_clearNoCastFlag(&ref);

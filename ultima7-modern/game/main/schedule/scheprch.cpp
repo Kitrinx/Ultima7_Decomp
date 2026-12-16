@@ -43,8 +43,10 @@ void RunPreachSchedule(objref *npc)
 		}
 		if (NPC(npc)->scheduleToggle)
 			CUR_SCHED(npc).state = 10;
-		else
-			CUR_SCHED(npc).state = (GenerateRandomIntegerInRange(3) + 1) * 10;
+		else {
+			ScheduleSlot &slot = CUR_SCHED(npc);    /* Borland found the slot before rolling. */
+			slot.state = (GenerateRandomIntegerInRange(3) + 1) * 10;
+		}
 		NPC(npc)->scheduleToggle = !NPC(npc)->scheduleToggle;
 		break;
 	case 10:

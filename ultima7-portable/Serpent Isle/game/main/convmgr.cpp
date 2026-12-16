@@ -534,6 +534,7 @@ void WaitForAnswer(void)
 	ConversationAnswers->options.layout();
 	RepaintConversation();
 	GameInput.enableKeyboardMouse();
+	plat_tas_mark(PLAT_TAS_ANSWER_WAIT);
 	/* only the return below ends the loop */
 	while (!done) {
 		PlayAmbientSounds();
@@ -543,6 +544,7 @@ void WaitForAnswer(void)
 		if (m.clicked() && ConversationAnswers->handle(&m)) {
 			ConversationAnswers->hide();
 			AvatarFace->hide();
+			plat_tas_mark(PLAT_TAS_WAIT_DONE);
 			return;
 		}
 	}
@@ -554,11 +556,13 @@ void WaitForTextClick(void)
 	GameInput.enableKeyboardMouse();
 	RepaintConversation();
 	SkipToMouseRelease();
+	plat_tas_mark(PLAT_TAS_CLICK_WAIT);
 	while (!UpdateAndGetMouseState()->clicked() || PollKeyToGlobalDiscarding()) {
 		PlayAmbientSounds();
 		CyclePalette();
 		plat_yield();
 	}
+	plat_tas_mark(PLAT_TAS_WAIT_DONE);
 }
 
 void ClearSpeakerText(void)

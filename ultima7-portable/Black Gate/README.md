@@ -161,6 +161,46 @@ Other environment variables:
 | `U7_AUDIO_DUMP` | write the mixed audio to this file (raw 16-bit stereo, 48 kHz) |
 | `U7_TEST_INPUT` | scripted input for testing, e.g. `"4000 key i; 6000 shot frame.ppm; 7000 quit"` (see `platform/matoya/testinput.c`); the window stays hidden and no sound plays |
 
+## Scripted runs
+
+`--tas <script>` plays a script with no window or sound, as fast as the machine allows. Every run
+of one build takes the same path, so two builds can be compared run for run. Everything the run
+writes goes in its run folder (the script's name with `.run`, or `--tas-out <dir>`), which must be
+new or empty; the game folder is only read. `saves <dir>` in the script, or `--tas-saves <dir>`,
+starts from a copy of saved games, so a long playthrough can be split into segments.
+
+```
+game bg
+wait 20
+key esc
+wait 1200t
+click 160 147
+wait 300t
+type Avatar
+key enter
+wait 60t
+click 88 183
+until conversation within 20000
+skip
+until conversation within 1500
+skip
+until conversation within 1500
+skip
+answer Yes
+skip
+answer No
+skip
+until ready within 3000
+checkpoint trinsic
+quit
+```
+
+`checkpoint` writes a screenshot and a state dump, with their digests in `trace.txt`; `dump`
+writes the flags, the NPCs or the game's memory. A failed `until` or `expect` ends the run with exit
+code 2 and `fail.ppm`. The commands are listed at the top of `platform/matoya/tas.c`.
+
+A run plays the AdLib music path whatever this machine has.
+
 ## Dependencies
 
 The libraries are vendored as plain source at fixed versions (see `../third_party/README.md`), so

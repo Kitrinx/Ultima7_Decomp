@@ -17,7 +17,7 @@ ALL_CFLAGS = -std=c17 $(WARNINGS) -Iinclude $(CFLAGS)
 LIB = $(BUILD)/libu7usecode.a
 LIB_OBJECTS = $(patsubst src/%.c,$(BUILD)/obj/%.o,$(wildcard src/*.c))
 
-TOOLS = u7ucproj u7uccomp u7uclink u7ucdec u7ucdis u7ucverify u7ucround u7ucflow u7ucsym
+TOOLS = u7ucproj u7uccomp u7uclink u7ucpatch u7ucdec u7ucdis u7ucverify u7ucround u7ucflow u7ucsym
 TESTS = test_normalize test_stack_flow test_expression test_emit test_lower \
 	test_parse test_generate test_sha256 test_compile
 

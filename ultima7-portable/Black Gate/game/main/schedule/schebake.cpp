@@ -50,8 +50,10 @@ void RunBakeSchedule(objref *npc)
 	case 1:
 		if (RollChance(4))
 			RunUsable(0, *npc, -1);
-		else
-			CUR_SCHED(npc).state = (GenerateRandomIntegerInRange(6) + 1) * 10;
+		else {
+			ScheduleSlot &slot = CUR_SCHED(npc);    /* Borland found the slot before rolling. */
+			slot.state = (GenerateRandomIntegerInRange(6) + 1) * 10;
+		}
 		break;
 	case 10:
 		frames = ShapeManager_getFrameCount(&gShapeManager, 863 /* kitchen items */);

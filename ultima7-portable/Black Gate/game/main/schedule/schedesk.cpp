@@ -33,9 +33,11 @@ void RunDeskWorkSchedule(objref *npc)
 	case 0:
 		Npc_pushSchedule(npc, WORK_GOTO_SCH_D, -1, -1);
 		break;
-	case 1:
-		CUR_SCHED(npc).state = (GenerateRandomIntegerInRange(3) + 1) * 10;
+	case 1: {
+		ScheduleSlot &slot = CUR_SCHED(npc);    /* Borland found the slot before rolling. */
+		slot.state = (GenerateRandomIntegerInRange(3) + 1) * 10;
 		break;
+	}
 	case 10:
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);

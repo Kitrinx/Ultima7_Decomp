@@ -37,12 +37,12 @@ void RunGrazeSchedule(objref *npc)
 		if (NPC(npc)->scheduleValue > 2)
 			CUR_SCHED(npc).state = 4;
 		else {
-			/* Borland evaluated arguments right to left: the y roll comes first. */
-			int16_t dy = GenerateRandomIntegerInRange(15);
-			if (StartPath(*npc,
-				GenerateRandomIntegerInRange(15) + NPC(npc)->sVr[0] - 7,
-				dy + NPC(npc)->sVr[1] - 7,
-				Item_getZ(npc), 25, DiscardedPathLength, 0) == 0)
+			/* Borland worked out all of y, roll first, before x. */
+			int16_t pathY = GenerateRandomIntegerInRange(15);
+			pathY += NPC(npc)->sVr[1] - 7;
+			int16_t pathX = GenerateRandomIntegerInRange(15);
+			pathX += NPC(npc)->sVr[0] - 7;
+			if (StartPath(*npc, pathX, pathY, Item_getZ(npc), 25, DiscardedPathLength, 0) == 0)
 				CUR_SCHED(npc).state++;
 			else
 				NPC(npc)->scheduleValue++;

@@ -24,6 +24,8 @@ static const struct {
 	{"sound", 0},           /* 0 best available, 1 Adlib, 2 MT32, 3 OPL3 */
 	{"filter", 0},          /* 0 fill the window, 1 pixel-exact */
 	{"cheats", 0},          /* the cheat keys */
+	{"bg_usecode_patches", 1},  /* 1 load Usecode Patches/Black Gate */
+	{"si_usecode_patches", 1},  /* 1 load Usecode Patches/Serpent Isle */
 };
 #define SETTING_COUNT (sizeof defaults / sizeof *defaults)
 
@@ -52,7 +54,7 @@ static void find_data_dir(const char *local)
 {
 	const char *dir = getenv("U7_USER_DATA");
 
-	if (dir != NULL && dir[0] != '\0') {
+	if (dir != NULL && dir[0] != '\0' && !tas_active()) {
 		snprintf(data_dir, sizeof data_dir, "%s", dir);
 		return;
 	}

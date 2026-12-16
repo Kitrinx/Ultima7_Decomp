@@ -37,7 +37,7 @@ if(U7USECODE_SANITIZE)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
-foreach(tool u7ucverify u7ucsym u7ucflow u7ucdis u7ucdec u7ucround u7uccomp u7uclink u7ucproj)
+foreach(tool u7ucverify u7ucsym u7ucflow u7ucdis u7ucdec u7ucround u7uccomp u7uclink u7ucpatch u7ucproj)
     add_executable(${tool} tools/${tool}.c)
     target_link_libraries(${tool} PRIVATE u7usecode)
     target_compile_options(${tool} PRIVATE

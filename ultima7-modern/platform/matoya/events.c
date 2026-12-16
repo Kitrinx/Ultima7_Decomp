@@ -394,6 +394,16 @@ void events_push(const MTY_Event *event, MTY_Size view)
 	MTY_MutexUnlock(queue_lock);
 }
 
+void events_push_mouse(int16_t x, int16_t y)
+{
+	queued_event e = {.kind = EVENT_MOVE, .x = x, .y = y};
+
+	MTY_MutexLock(queue_lock);
+	if (queue_count < EVENT_QUEUE_SIZE)
+		queue[queue_count++] = e;
+	MTY_MutexUnlock(queue_lock);
+}
+
 /* ---- Pump (game thread) ---- */
 
 static void deliver_mouse(uint16_t events)
@@ -459,6 +469,8 @@ static void run_timers(void)
 			if (due[i] != NULL)
 				due[i]();
 		}
+		if (tas_active())
+			audio_game_tick();
 	}
 }
 

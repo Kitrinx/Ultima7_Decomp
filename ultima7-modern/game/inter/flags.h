@@ -23,6 +23,9 @@ public:
 	uint8_t get(int16_t);
 	void set(int16_t, int8_t);
 	int16_t find(char *, char *, int16_t);
+	/* the highest flag number, and the bits, for scripted runs */
+	int16_t length() { return count; }
+	const char *bytes() { return bits; }
 	void *read(char *, int16_t *);
 	int16_t pick();
 	void edit();

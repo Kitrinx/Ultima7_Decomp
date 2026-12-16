@@ -779,6 +779,30 @@ static void render_block(int16_t *block)
 		fwrite(block, sizeof *block, BLOCK_FRAMES * 2, dump);
 }
 
+/* A scripted run plays nothing: once a game tick, on the game thread, the sound tick runs and
+ * music and speech go by as if played, unless U7_AUDIO_DUMP asks for the sound. */
+void audio_game_tick(void)
+{
+	static int16_t block[BLOCK_FRAMES * 2];
+
+	if (dump != NULL) {
+		render_block(block);
+	} else {
+		plat_sound_lock();
+		if (sound_tick != NULL)
+			sound_tick();
+		plat_sound_unlock();
+		MTY_MutexLock(opl_mutex);
+		opl_count = 0;
+		MTY_MutexUnlock(opl_mutex);
+		memset(block, 0, sizeof block);
+		mix_speech(block);
+	}
+	MTY_MutexLock(midi_mutex);
+	midi_count = 0;
+	MTY_MutexUnlock(midi_mutex);
+}
+
 /* Without an output device, blocks are paced by the clock so the tick still runs. */
 static bool ahead_of_output(int64_t blocks, int64_t start_us)
 {
@@ -829,23 +853,26 @@ void audio_start(void)
 	opl_filter_init();
 	OPL3_Reset(&opl, OPL_RATE);
 	opl3stereo_reset(OPL_RATE);
-	synth = open_synth();
-	MTY_Atomic32Set(&mt32_ready, synth != NULL);
+	/* A scripted run takes the MT-32's path whatever this machine has, and renders none. */
+	synth = tas_active() ? NULL : open_synth();
+	MTY_Atomic32Set(&mt32_ready, synth != NULL || tas_active());
 	audio_choose_music();
 	opl_stereo = plat_opl3_enabled();
 	if (!plat_midi_available())
 		fprintf(stderr, "u7: playing %s music and effects\n", plat_opl3_enabled() ? "OPL3" : "Adlib");
 	/* Playback starts once two blocks are queued. Scripted test runs stay silent. */
-	if (getenv("U7_TEST_INPUT") == NULL)
+	if (!test_input_active())
 		output = MTY_AudioCreate(RATE, 34, 250, 2, NULL, true);
 	else
 		fprintf(stderr, "u7: test input; sound is off\n");
-	if (output == NULL && getenv("U7_TEST_INPUT") == NULL)
+	if (output == NULL && !test_input_active())
 		fprintf(stderr, "u7: no audio output; sound is off\n");
 	/* Raw 16-bit stereo at 48 kHz, for checking what was rendered. */
 	if (dump_path != NULL && dump_path[0] != '\0')
 		dump = fopen(dump_path, "wb");
 	audio_set_volume(plat_setting("volume"));
+	if (tas_active())
+		return;
 	MTY_Atomic32Set(&running, 1);
 	thread = MTY_ThreadCreate(audio_thread, NULL);
 }

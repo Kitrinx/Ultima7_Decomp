@@ -52,8 +52,10 @@ void RunWaiterSchedule(objref *npc)
 		} else {
 			if (RollChance(2))
 				CUR_SCHED(npc).state = 10;
-			else
-				CUR_SCHED(npc).state = (GenerateRandomIntegerInRange(3) + 2) * 10;
+			else {
+				ScheduleSlot &slot = CUR_SCHED(npc);    /* Borland found the slot before rolling. */
+				slot.state = (GenerateRandomIntegerInRange(3) + 2) * 10;
+			}
 			CUR_SCHED(npc).x = 0;
 		}
 		break;
@@ -95,11 +97,15 @@ void RunWaiterSchedule(objref *npc)
 			SCRIPT_END));
 		CUR_SCHED(npc).state = 10;
 		break;
-	case 20:
-		CUR_SCHED(npc).y = types[GenerateRandomIntegerInRange(5)];
-		Npc_pushSchedule(npc, WORK_MOVE_ITEM, CUR_SCHED(npc).y, CUR_SCHED(npc).y == 944 /* pot */ ?
-			places[GenerateRandomIntegerInRange(3)] : tables[GenerateRandomIntegerInRange(2)]);
+	case 20: {
+		/* Borland found the slot before rolling, and rolled the place before reading y again. */
+		ScheduleSlot &slot = CUR_SCHED(npc);
+		slot.y = types[GenerateRandomIntegerInRange(5)];
+		int16_t place = CUR_SCHED(npc).y == 944 /* pot */ ?
+			places[GenerateRandomIntegerInRange(3)] : tables[GenerateRandomIntegerInRange(2)];
+		Npc_pushSchedule(npc, WORK_MOVE_ITEM, CUR_SCHED(npc).y, place);
 		break;
+	}
 	case 21:
 		CUR_SCHED(npc).state = 1;
 		break;
@@ -109,9 +115,10 @@ void RunWaiterSchedule(objref *npc)
 	case 31:
 		if (IsBlocked(npc))
 			CUR_SCHED(npc).state = 1;
-		else
-			PostScheduleScript(npc, MakeScript(SCRIPT_FACE, NPC(npc)->direction + 48, SCRIPT_WAIT,
-				GenerateRandomIntegerInRange(11) + 10, SCRIPT_END));
+		else {
+			int16_t wait = GenerateRandomIntegerInRange(11) + 10;  /* Borland rolled before reading the facing. */
+			PostScheduleScript(npc, MakeScript(SCRIPT_FACE, NPC(npc)->direction + 48, SCRIPT_WAIT, wait, SCRIPT_END));
+		}
 		break;
 	case 32:
 		CUR_SCHED(npc).state = 1;

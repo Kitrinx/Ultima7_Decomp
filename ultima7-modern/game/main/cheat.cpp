@@ -1143,6 +1143,8 @@ void ShowDebugMenu(void)
 					const char *attack = NPC(&who)->workType == WORK_COMBAT ? GetGameText(5, Item_getQuality(&who) + 47) : "None     ";
 					PrintInLeftPanel(1, 7, GetGameText(3, 146), attack, mode, alignment);
 				}
+				/* Borland evaluated arguments right to left: the protectee check comes first. */
+				int8_t protectee = CombatGroups.isProtectee(Item_getNpcNumber(&who));
 				PrintInLeftPanel(1, 8, GetGameText(3, 148),
 					NPC(&who)->primaryTarget,
 					NPC(&who)->secondaryTarget,
@@ -1150,7 +1152,7 @@ void ShowDebugMenu(void)
 					YN((uint8_t)(NPC(&who)->typeFlagsHigh & 1)),
 					YN((uint8_t)(NPC(&who)->typeFlagsHigh & 0x20)),
 					YN(HasStatus(&who, NPC_IN_PARTY)),
-					YN(CombatGroups.isProtectee(Item_getNpcNumber(&who))));
+					YN(protectee));
 				PrintInLeftPanel(1, 9, GetGameText(3, 149),
 					NPC(&who)->iVr[0], NPC(&who)->iVr[1],
 					Npc_getScheduleVariable0(&who), Npc_getScheduleVariable1(&who),
@@ -1163,11 +1165,13 @@ void ShowDebugMenu(void)
 						inRange = 'N';
 				} else
 					inRange = '*';
+				/* Borland evaluated arguments right to left: line of fire before range. */
+				char lineOfFire = target.valid() ? YN(HasLineOfFire(who, target)) : '*';
 				PrintInLeftPanel(1, 10, GetGameText(3, 150),
 					CombatGroups.movePoints[Item_getNpcNumber(&who)],
 					GetAttackRange(&who),
 					inRange,
-					target.valid() ? YN(HasLineOfFire(who, target)) : '*',
+					lineOfFire,
 					YN(CombatGroups.partyAttacked),
 					YN(CombatGroups.battleMusic | AvatarInCombat));
 				ConsoleShowMessage("");

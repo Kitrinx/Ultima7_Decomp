@@ -28,6 +28,8 @@ void backend_request_exit(int code);
 void events_init(void);
 void events_reset(void);
 void events_push(const MTY_Event *event, MTY_Size view);
+/* Moves the pointer to x, y in the game's mouse range (640 by 200). */
+void events_push_mouse(int16_t x, int16_t y);
 bool events_take_warp(MTY_Size view, uint32_t *x, uint32_t *y);
 /* The getch word for a key press (scan code high, ASCII low), or 0 when BIOS gave none. */
 uint16_t keys_bios_word(MTY_Key key, MTY_Mod mod);
@@ -36,6 +38,23 @@ MTY_Key keys_for_char(char c);
 
 /* The window's client size, as the app thread last saw it. */
 MTY_Size backend_view_size(void);
+
+/* tas.c: scripted headless runs, from --tas. */
+/* Reads the script and makes the run folder; does nothing without --tas. */
+void tas_configure(int argc, char **argv);
+bool tas_active(void);
+/* The run folder, which holds what the game writes. */
+const char *tas_run_dir(void);
+/* The game the script names: 0 Black Gate, 1 Serpent Isle, -1 none. */
+int tas_game(void);
+/* The program the script names to run alone, and its arguments; NULL for none. */
+const char *tas_program(int *argc, char ***argv);
+/* The script's settings, in order; false past the last. */
+bool tas_setting(int i, const char **name, int16_t *value);
+/* The exit code to end with: 2 when the game ended before the script did. */
+int tas_exit_code(int code);
+/* Delivers due input and, on a new frame, runs the script. Game thread. */
+void tas_pump(int64_t frames);
 
 /* testinput.c */
 bool test_input_active(void);
@@ -66,6 +85,8 @@ bool video_write_shot(const char *path);
 
 /* files.c */
 void files_set_root(const char *dir);
+/* For a scripted run: where everything the game writes goes; see files.c. */
+void files_set_writes(const char *dir);
 /* The game's folder, as set. */
 const char *files_root(void);
 /* Whether the data folder holds the game's files; if not, says what is wrong in message. */
@@ -87,6 +108,8 @@ void audio_choose_music(char device);
 void audio_start(void);
 /* Stops the sound tick, flushes queued MIDI and speech, and restarts the synth as powered on. */
 void audio_reset(void);
+/* For a scripted run: one game tick of sound, on the game thread. */
+void audio_game_tick(void);
 /* Releases the sound lock if this thread holds it. */
 void audio_drop_lock(void);
 

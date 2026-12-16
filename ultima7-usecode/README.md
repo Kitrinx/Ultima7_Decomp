@@ -69,6 +69,7 @@ build/u7ucdec --project myproject STATIC/USECODE
 | `u7ucdec` | Decompiles `USECODE` into one source file, or a project with `--project` |
 | `u7uccomp` | Compiles one source file into `USECODE` |
 | `u7uclink` | Rebuilds `LINKDEP1` and `LINKDEP2` for a `USECODE` |
+| `u7ucpatch` | Writes the functions a changed `USECODE` replaces or adds as an Ultima VII Modern patch |
 | `u7ucdis` | Disassembles one function |
 | `u7ucverify` | Checks a `USECODE` file's structure |
 | `u7ucround` | Decompiles, recompiles and compares, function by function |

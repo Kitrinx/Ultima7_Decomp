@@ -48,12 +48,12 @@ void RunTendShopSchedule(NPCRef *npc)
 			NPC(npc)->scheduleValue = 0;
 			CUR_SCHED(npc).state = 10;
 		} else {
-			/* Borland evaluated arguments right to left: the y roll comes first. */
-			int16_t dy = GenerateRandomIntegerInRange(17);
-			if (StartPath(*npc,
-				GenerateRandomIntegerInRange(17) + NPC(npc)->sVr[0] - 8,
-				dy + NPC(npc)->sVr[1] - 8,
-				0, 15, DiscardedPathLength, 0) == 0)
+			/* Borland worked out all of y, roll first, before x. */
+			int16_t pathY = GenerateRandomIntegerInRange(17);
+			pathY += NPC(npc)->sVr[1] - 8;
+			int16_t pathX = GenerateRandomIntegerInRange(17);
+			pathX += NPC(npc)->sVr[0] - 8;
+			if (StartPath(*npc, pathX, pathY, 0, 15, DiscardedPathLength, 0) == 0)
 				CUR_SCHED(npc).state++;
 			else
 				NPC(npc)->scheduleValue++;

@@ -243,6 +243,41 @@ uint8_t AnswerPane::handle(MouseState *m)
 	return 0;
 }
 
+extern AnswerGump *ConversationAnswers;
+
+/* For scripted runs: answer i on offer and the middle of the box handle() tests for it. */
+extern "C" int16_t plat_tas_answer(int16_t i, char *text, int16_t size, int16_t *x, int16_t *y)
+{
+	Answer *a = 0;
+	int16_t n = 0;
+
+	if (ConversationAnswers == 0)
+		return 0;
+	while (OfferedAnswers.next(&a)) {
+		if (n++ != i)
+			continue;
+		strncpy(text, a->text, size - 1);
+		text[size - 1] = 0;
+		/* the font is measured only for a click, which measures it too */
+		if (x == 0 || y == 0)
+			return 1;
+		AnswerPane &pane = ConversationAnswers->options;
+		int16_t lh = YellowTextPrinter.charHeight(0);
+		int16_t shown = pane.bounds.height() / lh;
+		AnswerSpot &spot = AnswerSpots[n];
+		if (spot.line < pane.top || spot.line > shown + pane.top) {
+			*x = *y = -1;
+			return 1;
+		}
+		int16_t x0 = pane.bounds.x + spot.x;
+		int16_t y0 = pane.bounds.y + (spot.line - pane.top) * lh - 2;
+		*x = x0 + (YellowTextPrinter.textWidth(a->text) + YellowTextPrinter.charWidth(0x7f)) / 2;
+		*y = y0 + lh / 2;
+		return 1;
+	}
+	return 0;
+}
+
 void AnswerPane::draw(View *target)
 {
 	Answer *a;

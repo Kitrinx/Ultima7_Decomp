@@ -31,7 +31,7 @@ struct UsecodeRoutine {
 	void append(DataFile *, uint16_t);
 	int16_t available(uint16_t);
 	uint8_t load(uint16_t);
-	uint8_t loadOther(uint16_t);
+	uint8_t loadHeld(uint16_t);
 	uint16_t resolve(uint16_t, uint16_t, uint8_t);
 	uint8_t readByte();
 	int16_t readWord();

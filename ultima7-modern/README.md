@@ -57,6 +57,54 @@ the game plays the corresponding original audio through the legacy player.
 48 kHz, 16-bit stereo PCM (WAV format 1). Modern mixes those frames at their native rate and
 uses the usual speech toggle and volume setting.
 
+## Usecode patches
+
+Each game's usecode can be patched function by function. A patch is a `.ucp` file holding
+`USECODE` records, only the functions it replaces or adds, as `u7ucpatch` in `ultima7-usecode`
+writes them. Put patches in `<user data>/Usecode Patches/Black Gate/` or `.../Serpent Isle/`.
+They load in name order over the game's own `USECODE`, and the last record for a function wins.
+The start menu's **BG UCode Patches** and **SI UCode Patches** (default Yes) turn each game's set
+off. A game with patches rebuilds its `LINKDEP` tables in memory; one without reads them as
+before. Patches keep function numbers, so saves carry over either way. A damaged patch, a call
+to a missing function, a load over 35 functions or 65,389 bytes, more than 256 patches, or a
+patch over 16 MB stops the game with a message.
+
+## Scripted runs
+
+`--tas <script>` plays a script with no window or sound, as fast as the machine allows. Every run
+of one build takes the same path, so two builds can be compared run for run. Everything the run
+writes goes in its run folder (the script's name with `.run`, or `--tas-out <dir>`), which must be
+new or empty; the game folder is only read. `saves <dir>` in the script, or `--tas-saves <dir>`,
+starts from a copy of saved games, so a long playthrough can be split into segments.
+
+```
+game si
+wait 20
+key esc
+wait 300t
+click 160 147
+wait 300t
+type Avatar
+key enter
+wait 60t
+click 88 183
+until conversation within 5000
+skip
+until ready within 3000
+talk 1
+answer bye
+walk 408 2487 0
+checkpoint ashore
+quit
+```
+
+`checkpoint` writes a screenshot and a state dump, with their digests in `trace.txt`; `dump`
+writes the flags, the NPCs or the game's memory. A failed `until` or `expect` ends the run with exit
+code 2 and `fail.ppm`. The commands are listed at the top of `platform/matoya/tas.c`.
+
+A run uses the default settings and those the script sets (`set aspect 2`), no usecode patches,
+and plays the MT-32's music path whatever this machine has.
+
 ## Layout
 
 ```text

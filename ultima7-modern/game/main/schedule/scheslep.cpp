@@ -226,9 +226,10 @@ void RunSleepSchedule(objref *npc)
 		else
 			CUR_SCHED(npc).state++;
 		break;
-	case 7:
+	case 7: {
 		/* asleep: now and then, the brighter the more often, wake to chase a visible avatar nearby */
-		if (GenerateRandomIntegerInRange(750) < Npc_getIntelligence(npc) && !IsAvatar(npc) &&
+		int16_t roll = GenerateRandomIntegerInRange(750);  /* Borland rolled before reading intelligence. */
+		if (roll < Npc_getIntelligence(npc) && !IsAvatar(npc) &&
 				!NeverWoken(Item_getNpcNumber(npc)) &&
 				Item_greatestDeltaToItem(*npc, AvatarRef) <= 15 && HasLineOfFire(*npc, AvatarRef)) {
 			monster = GetMonsterNumber(*npc);
@@ -290,6 +291,7 @@ void RunSleepSchedule(objref *npc)
 			}
 		}
 		break;
+	}
 	case 10:
 		/* no bed: sleep on the ground */
 		PostScheduleScript(npc, MakeScript(SCRIPT_LIE_FRAME, SCRIPT_END));

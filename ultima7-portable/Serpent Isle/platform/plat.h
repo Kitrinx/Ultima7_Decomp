@@ -204,6 +204,28 @@ int32_t plat_pcm_queue(const uint8_t *samples, int32_t count);
 int32_t plat_pcm_pending(void);
 void plat_pcm_stop(void);
 
+/* ---- Scripted runs (--tas) ---- */
+
+/* Where the game is, for a script waiting on it: each pass of the main loop, entering the wait
+ * for a conversation answer or for a click on the text, and leaving either wait. */
+enum { PLAT_TAS_STEP, PLAT_TAS_ANSWER_WAIT, PLAT_TAS_CLICK_WAIT, PLAT_TAS_WAIT_DONE };
+void plat_tas_mark(int16_t mark);
+
+/* The rest the game answers, without changing anything (tasgame.cpp). */
+/* A value a script tests, such as "x" or "flag" with its number; *ok is 0 when there is none. */
+int32_t plat_tas_value(const char *name, const int32_t *args, int16_t count, int16_t *ok);
+/* A screen point where a click reaches NPC npc, or world tile x, y at lift z; 0 when there is
+ * none in view. */
+int16_t plat_tas_npc_point(int16_t npc, int16_t *x, int16_t *y);
+int16_t plat_tas_tile_point(int16_t x, int16_t y, int16_t z, int16_t *px, int16_t *py);
+/* Answer i on offer, from 0: its text and, unless x and y are null, the middle of its box; 0
+ * past the last. */
+int16_t plat_tas_answer(int16_t i, char *text, int16_t size, int16_t *x, int16_t *y);
+/* Writes the named state ("state", "flags", "npcs", "arena" with an optional start and length)
+ * through write; 0 when the name is unknown or the game is not loaded. */
+typedef void (*plat_tas_write_fn)(const void *data, uint32_t size);
+int16_t plat_tas_dump(const char *what, const int32_t *args, int16_t count, plat_tas_write_fn write);
+
 #ifdef __cplusplus
 }
 #endif

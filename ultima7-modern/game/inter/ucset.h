@@ -19,10 +19,15 @@ void SetUsecodeSet(enum GameType set);
 uint16_t SetFunction(enum GameType set, uint16_t id);
 enum GameType FunctionSet(uint16_t *func);
 
-/* another game's usecode and its linkdep lists */
+/* A game's usecode is held whole, with its linkdep lists, when it is another game's or has
+ * patches: files of USECODE records in <data>/Usecode Patches/<game>, each replacing or adding a
+ * function, the last loaded winning. The played game's is held only then; LoadPatchedUsecode
+ * returns 0 when it has none. */
 void LoadOtherUsecode(enum GameType game);
-uint8_t OtherLinks(enum GameType set, uint16_t id, uint16_t *first, uint16_t *count, uint16_t *offset);
-const uint8_t *OtherRecord(enum GameType set, uint16_t entry);
+uint8_t LoadPatchedUsecode(void);
+uint8_t UsecodeHeld(enum GameType set);
+uint8_t HeldLinks(enum GameType set, uint16_t id, uint16_t *first, uint16_t *count, uint16_t *offset);
+const uint8_t *HeldRecord(enum GameType set, uint16_t entry);
 
 /* shapes as the running set numbers them: its own 0-1023, the others' from 2048 */
 uint16_t ShapeToSet(enum GameType set, uint16_t shape);

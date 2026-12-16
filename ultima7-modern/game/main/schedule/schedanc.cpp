@@ -99,9 +99,11 @@ void RunDanceSchedule(objref *npc)
 		CUR_SCHED(npc).state = 8;
 		break;
 	case 7: {
-		/* Borland evaluated arguments right to left: y's roll came first. */
-		int16_t pathY = GenerateRandomIntegerInRange(7) + Npc_getScheduleVariable1(npc) - 3;
-		int16_t pathX = GenerateRandomIntegerInRange(7) + Npc_getScheduleVariable0(npc) - 3;
+		/* Borland worked out all of y, roll first, before x. */
+		int16_t pathY = GenerateRandomIntegerInRange(7);
+		pathY += Npc_getScheduleVariable1(npc) - 3;
+		int16_t pathX = GenerateRandomIntegerInRange(7);
+		pathX += Npc_getScheduleVariable0(npc) - 3;
 		if (StartPath(*npc, pathX, pathY, 0, 10, DiscardedPathLength, 0) == 0)
 			CUR_SCHED(npc).state++;
 		else
@@ -114,8 +116,10 @@ void RunDanceSchedule(objref *npc)
 	case 9:
 		if (RollChance(8) && !singing)
 			RunUsable(0, *npc, -1);
-		if (NPC(npc)->workType == 4 /* dance */ || !HasSiDancers())
-			CUR_SCHED(npc).state = GenerateRandomIntegerInRange(6) + 2;
+		if (NPC(npc)->workType == 4 /* dance */ || !HasSiDancers()) {
+			ScheduleSlot &slot = CUR_SCHED(npc);    /* Borland found the slot before rolling. */
+			slot.state = GenerateRandomIntegerInRange(6) + 2;
+		}
 		break;
 	}
 }

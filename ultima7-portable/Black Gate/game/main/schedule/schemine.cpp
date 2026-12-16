@@ -49,10 +49,12 @@ void RunMinerSchedule(objref *npc)
 		CUR_SCHED(npc).x = 0;
 		CUR_SCHED(npc).state++;
 		break;
-	case 3:
-		CUR_SCHED(npc).y = RollChance(2) ? 915 /* chunks of lead */ : 916 /* chunks of iron ore */;
+	case 3: {
+		ScheduleSlot &slot = CUR_SCHED(npc);    /* Borland found the slot before rolling. */
+		slot.y = RollChance(2) ? 915 /* chunks of lead */ : 916 /* chunks of iron ore */;
 		Npc_pushSchedule(npc, WORK_GOTO_ITEM, MakeTypeFrame(CUR_SCHED(npc).y, 0), -1);
 		break;
+	}
 	case 4:
 		if (IsBlocked(npc)) {
 			if (RollChance(5)) {
