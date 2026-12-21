@@ -1,47 +1,35 @@
-# Building INTRO.EXE
+# Building `INTRO.EXE` (Serpent Isle Introduction)
 
 ## Requirements
 
-- Borland C++ 2.0: BCC 2.0, TLINK 4.0, TLIB and MAKE 3.5, with its libraries and headers.
-- Turbo Assembler 2.51, on the `PATH`.
-- DOS, or DOSBox-X with EMS off (BCC hangs when it spills into EMS).
+- **Borland C++ 2.0** (`BCC.EXE` 2.0, `TLINK.EXE` 4.0, `TLIB.EXE` 3.01, and `MAKE.EXE` 3.5)
+- **Turbo Assembler 2.51** (`TASM.EXE` on your DOS `PATH`)
+- **DOS or DOSBox-X** with `decompiled/` (or the repository root) mounted as your build drive so `..\..\3rdparty\miles\` and `..\..\3rdparty\animator\` are reachable. Keep EMS disabled while compiling.
 
-The tree is self-contained: Serpent Isle keeps its own copy of every module. The Borland tools are
-commercial. Supply your own copy; never commit it.
+The Borland toolchain is commercial software and is not included in this repository.
 
-## Build
+## Building
 
+Run Borland `MAKE` directly inside this directory (using `-DBC=` if Borland C++ is not in `C:\BORLANDC`):
+
+```bat
+make
 ```
-make                    compiler in C:\BORLANDC
-make -DBC=C:\BC20       compiler elsewhere
+
+or:
+
+```bat
+make -DBC=C:\BC20
 ```
 
-Run it in this directory, the build directory. Objects, `MODULES.LIB`, `FATALERR.LIB`, `INTRO.EXE` and `INTRO.MAP`
-land here.
+Key build details:
 
-- `MAKEFILE`: every module's compiler options. It is the source of truth.
-- `INTRO.LNK`: TLINK's response file: link order, startup module, `MODULES.LIB`,
-  `CM.LIB`, then `FATALERR.LIB`.
-  `trial_link.py --target si_intro` links in this order too.
-- `INTRO.CFG`: include paths, which MAKE writes.
-- `fatalerr.c` links from a library searched after `CM.LIB`: the shipped file keeps its data
-  after the runtime library's.
-- TLINK runs with `/i`: the shipped file carries its uninitialized data and stack as zeros, which
-  only `/i` writes.
-- `dirdelta.c`, `ds1482.c`, `box.c` and `flatflag.asm` hold data and no code. `flatflag.asm`'s empty
-  word-aligned code segment makes the pad byte before `freexmm.c`.
-
-From the repository root, `uv run python3 agents/tools/build_exe.py --target si_intro` runs this
-makefile in DOSBox-X from a clean copy of the tree, and
-`uv run --with capstone python3 agents/tools/golden_check.py --target si_intro` adds the style check,
-every module's status and a full comparison.
+- `MAKEFILE` and `INTRO.CFG` define all per-module compiler switches and include paths.
+- `MODULES.LIB` (`MODULES.RSP` plus `unlinked\newlist.c`): `TLINK` inspects every member of a `.LIB` archive and places C++ virtual tables in the order it first encounters them. Archiving the tail modules together with `unlinked\newlist.c` ensures `DoubleList`'s virtual table precedes `cachelst.c`'s, matching the shipped binary.
+- `FATALERR.LIB`: `main\mem\fatalerr.c` links from a separate library searched after Borland's `CM.LIB` so its data sits after the C runtime's data in `DGROUP`.
+- `TLINK` runs with `/i` so uninitialized data and stack segments are emitted as explicit zero bytes, matching the shipped executable.
+- `INTRO.LNK`: `TLINK` response file giving the complete link order.
 
 ## Output
 
-`INTRO.EXE` equals the shipped file: 108,528 bytes.
-
-TLINK reads every library member, even one it does not link, and places a virtual table where it
-first meets its name. The shipped order needs DoubleList's names met before `cachelst.c`'s, so the
-modules from `cachelst.c` on link from `MODULES.LIB` (members in link order, from `MODULES.RSP`),
-which also holds `unlinked\newlist.c`: an unused member that uses DoubleList, standing in for one
-of Origin's that is not known.
+The build produces a byte-exact copy of the retail `INTRO.EXE` (**108,528 bytes**, SHA-256 `3d9cdca419ab9e0db8fbdb852256eb6edcf5ed1329f615db155246aa928c9ff2`).

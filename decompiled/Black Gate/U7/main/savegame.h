@@ -1,6 +1,8 @@
 #ifndef SAVEGAME_H
 #define SAVEGAME_H
 
+#include "flex.h"
+
 /* The saved-game files and the game directory. */
 struct GameFiles {
 	int getFreeSaveSpace();
@@ -24,5 +26,22 @@ char MakeNewGame(void);
 
 extern GameFiles SaveGameFiles;
 extern unsigned char SaveLoadActive;
+
+/* A saved game: a Flex file of the files in the game directory. */
+struct SaveGameFile : FlexWriter {
+	int pending, next;
+	int *slots;
+	SaveGameFile();
+	~SaveGameFile();
+	void flush();
+	void add(char *);
+	void addMatching(char *);
+	void save(char *dir, char *name, char *title, int version, int count);
+	void extractPending(char *);
+	void extract(char *name, char *dir);
+};
+
+long GetArchivedFileSize(char *name);
+void ForceDeleteFile(char *name);
 
 #endif

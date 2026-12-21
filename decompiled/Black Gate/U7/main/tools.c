@@ -23,8 +23,8 @@
 #include "party.h"
 #include "mapview.h"
 #include "tools.h"
+#include "npcref.h"
 
-extern objref AvatarRef;
 
 extern unsigned char VerifyItemBuffer(void);
 

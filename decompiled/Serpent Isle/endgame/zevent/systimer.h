@@ -14,7 +14,14 @@ struct Timer {
 	unsigned char hasFinished() { return GetTickCount() >= start + length; }
 };
 
-struct Stopwatch;
+/* A stopwatch that can be stopped and restarted. */
+struct Stopwatch {
+	char running;
+	unsigned long startTime, total;
+	Stopwatch() { total = startTime = 0; }
+	void start() { total = 0; startTime = TickCount; running = 1; }
+	void begin() { startTime = TickCount; running = 1; }
+};
 
 void Stopwatch_stop(Stopwatch *w);
 unsigned long Stopwatch_getElapsed(Stopwatch *w);

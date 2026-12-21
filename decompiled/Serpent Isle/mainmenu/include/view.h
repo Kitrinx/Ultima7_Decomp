@@ -7,6 +7,7 @@
 #define SCREEN_WIDTH    320
 #define SCREEN_HEIGHT   200
 
+#ifdef __cplusplus
 struct Point {
 	int x0, y0;
 	Point() { x0 = 0; y0 = 0; }
@@ -72,15 +73,26 @@ struct View : ViewId, ViewPixels {
 };
 
 void GetShapeBounds(void far *data, Rect *bounds, int flags);
+#else
+struct Rect {
+	int x0, y0, x1, y1;
+};
 
-extern View ScreenView;
-extern View Viewport;
+struct View {
+	int segment;
+	long rowTable;
+	struct Rect clip;
+};
+#endif
+
+extern struct View ScreenView;
+extern struct View Viewport;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-void far DrawLine(View *view, int x0, int y0, int x1, int y1, char color);
-void far FillRectangle(View *view, int x0, int y0, int x1, int y1, char color);
+void far DrawLine(struct View *view, int x0, int y0, int x1, int y1, char color);
+void far FillRectangle(struct View *view, int x0, int y0, int x1, int y1, char color);
 #ifdef __cplusplus
 }
 #endif

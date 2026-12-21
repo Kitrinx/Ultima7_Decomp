@@ -1,23 +1,27 @@
-# Recovered Black Gate routines
+# *Ultima VII: The Black Gate* (`U7.EXE`) Source Code
 
-Each admitted source recompiles under Borland C++ 2.0 to the shipped bytes exactly.
-Land a routine with `agents/tools/land.py`; check the whole corpus with
-`agents/tools/verify_corpus.py`. RELOC means every relocated operand was also checked by name.
-EXACT requires separate evidence for bindings the gate cannot resolve.
-Complete compiled units follow the original source layout; compound and library segments remain qualified.
-The top-level folders are the directories BG paths name (`common/`, `inter/`, `sound/`, `zevent/`,
-`usecode/`), plus `main/` (the build directory), `include/` and `runtime/` (identified library code).
-A file joins a folder by a BG path, an SI link group, a compiler-flag group, or its subsystem; each
-source header and the layout registry say which. The shipped paths name no sub-folder, so
-`main/combat/`, `main/schedule/`, `main/palette/`, `main/overlay/`, `main/xmm/`, `main/dos/`,
-`main/mem/`, `main/video/` and `sound/drv/` are inferred groupings.
-Inferred 8.3 filenames are marked in the layout registry; assembly remains `.asm`.
-Partial units land in `staging/`, unverified ones in `staging/pending/`; both exist only while in use.
-A module's header has its name and sits beside it; `include/` holds only headers for shared types.
+This directory contains the reconstructed C, C++, and x86 assembly source code for `U7.EXE` (*Ultima VII: The Black Gate* with *The Forge of Virtue*). Compiled with Borland C++ 2.0 and Turbo Assembler 2.51, it links into a byte-for-byte match of the original retail executable. See [BUILD.md](BUILD.md) for build instructions.
+
+## Directory Layout
+
+Top-level folders follow the directory names preserved in the game's assertion strings (`__FILE__`):
+
+- `main/` — The primary game engine and build directory. Because DOS assertion paths do not record subfolders below the build directory, large subsystems inside `main/` are grouped into `combat/`, `schedule/`, `palette/`, `overlay/`, `xmm/` (Voodoo extended-memory manager and flat-mode blitters), `dos/`, `mem/`, and `video/` based on link order and compiler flags.
+- `common/` — Core world, item, chunk, map-view, resource-cache, and Flex archive code shared across the engine.
+- `inter/` — The Usecode virtual machine and intrinsic functions (`UC_*`).
+- `sound/` — Music, speech, and sound-effect management, with hardware and MIDI drivers in `sound/drv/`.
+- `zevent/` — Mouse, keyboard, cursor, and system timer event handling.
+- `include/` — Standalone headers for shared engine types (`objref.h`, `itemrec.h`, `view.h`, `dosio.h`, `lowlevel.h`, etc.). Module-specific headers sit directly beside their `.c` files.
+- `usecode/` — Reconstructed Usecode scripts (`.use`) for the game's dialogue, quests, and object interactions.
+
+Borland's VROOMM overlay manager override (`overlay.asm`) lives in [`../../3rdparty/borland/`](../../3rdparty/borland/). Original `.c` extensions are kept even for files compiled in C++ mode (`-P`), matching Origin's convention.
+
+## Module Index
+
+The table below lists every compiled module in `U7.EXE`, its resident or overlay segment number, its byte offset and size in the shipped executable, and the compiler or assembler flags used to build it (`RELOC` indicates all relocated symbol references were verified by name as well as code bytes; `EXACT` indicates exact byte parity).
 
 | file | segment | file offset | bytes | form | flags | status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `runtime/deallocateNearMemory.c` | 0 | 0x0081b5 | 14 | C | `-O` | RELOC |
 | `main/u7.c` | 1 | 0x00928c | 89 | whole segment | `-O -G` | RELOC |
 | `main/action.c` | 2 | 0x0092e5 | 3431 | whole segment | `-O -G -P` | RELOC |
 | `main/actqueue.c` | 3 | 0x00a04c | 3458 | whole segment | `-O -G -P` | EXACT |
@@ -207,7 +211,7 @@ A module's header has its name and sits beside it; `include/` holds only headers
 | `main/video/farptrs.asm` | 188 | 0x04082c | 0 | whole segment | `/mx` | EXACT |
 | `main/video/crtport.asm` | 189 | 0x04082c | 20 | whole segment | `/mx` | RELOC |
 | `main/video/vretrace.asm` | 190 | 0x040840 | 15 | whole segment | `/mx` | RELOC |
-| `runtime/overlay.asm` | 191 | 0x04084f | 2269 | code unit | `/mx` | EXACT |
+| `../../3rdparty/borland/overlay.asm` | 191 | 0x04084f | 2269 | code unit | `/mx` | EXACT |
 | `main/actitem.c` | 206 | 0x04eec0 | 6294 | whole segment | `-O -G -P` | RELOC |
 | `main/actmove.c` | 207 | 0x0508f0 | 4318 | whole segment | `-O -G -P` | RELOC |
 | `main/actutil.c` | 208 | 0x051af0 | 3219 | whole segment | `-O -G -P` | RELOC |

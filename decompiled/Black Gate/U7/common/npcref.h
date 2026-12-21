@@ -27,7 +27,7 @@ unsigned char far Npc_isMale(objref *ref);
 
 void far Npc_freeNumber(objref *ref);
 void far Npc_freeMonsterNumber(objref *ref);
-int far Item_isAvatar(objref *ref);
+unsigned char far Item_isAvatar(objref *ref);
 int far Item_getNpcNumber(objref *ref);
 unsigned char far IsNpcUnconscious(objref *ref);
 void far Npc_changeFood(objref *ref, char amount);

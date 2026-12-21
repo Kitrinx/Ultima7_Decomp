@@ -1,41 +1,49 @@
-# Building U7.EXE
+# Building `U7.EXE` (The Black Gate)
 
 ## Requirements
 
-- Borland C++ 2.0: BCC 2.0, TLINK 4.0 and MAKE 3.5, with its libraries and headers.
-- Turbo Assembler 2.51, on the `PATH`.
-- DOS, or DOSBox-X with EMS off (BCC hangs when it spills into EMS).
+- **Borland C++ 2.0** (`BCC.EXE` 2.0, `TLINK.EXE` 4.0, and `MAKE.EXE` 3.5, along with the standard headers and medium-model libraries)
+- **Turbo Assembler 2.51** (`TASM.EXE` on your DOS `PATH`)
+- **DOS or DOSBox-X** with `decompiled/` (or the repository root) mounted as a drive so `..\..\..\3rdparty\borland\overlay.asm` is reachable. Keep EMS disabled while compiling C++ files—Borland C++ 2.0 can hang if its symbol tables spill into expanded memory.
 
-The Borland tools are commercial. Supply your own copy; never commit it.
+The Borland toolchain is commercial software and is not included in this repository.
 
-## Build
+## Building
 
-```
+Change into `main/` (the directory Origin compiled and linked from) and run Borland `MAKE`. If Borland C++ 2.0 is installed in `C:\BORLANDC`:
+
+```bat
 cd main
-make                    compiler in C:\BORLANDC
-make -DBC=C:\BC20       compiler elsewhere
+make
 ```
 
-`main` is the build directory. The other source directories sit beside it and compile as
-`..\common\chunk.c`, as `__FILE__` in the shipped game shows. Objects, `U7.EXE` and `U7.MAP` land
-in `main`.
+If Borland C++ is installed in a different directory, pass its path via `BC`:
 
-- `main/MAKEFILE`: every module's compiler options. It is the source of truth.
-- `main/U7.LNK`: TLINK's response file: link order, overlays (`/o`), startup module, libraries.
-- `U7.CFG`: options every C module shares. MAKE writes it.
+```bat
+cd main
+make -DBC=C:\BC20
+```
 
-Each source also names its options in its header.
+Running from `main/` matters because `__FILE__` strings baked into the original game record sibling folders as relative paths like `..\common\chunk.c` and `..\zevent\mouse.c`. All `.OBJ` files, `U7.EXE`, and the linker map are written into `main/`.
 
-## Output
+Key build files in `main/`:
 
-`U7.EXE` equals the shipped file: 689,248 bytes, SHA-256
-`4d588b12c775927c77c221531be4910eaf413864a8e2ec3f6f0d7a9c302b6e54`, provided the link is run as
-Origin ran it:
+- `MAKEFILE`: Compiler and assembler flags for every module.
+- `U7.CFG`: Shared compiler switches and `-I` include paths generated automatically by `MAKE`.
+- `U7.LNK`: `TLINK` response file specifying the exact module link order, overlay segments (`/o`), startup object (`C0M.OBJ`), and Borland libraries.
 
-- The output is named `U7.EXE` and the map `objfile.map`. TLINK leaves the output name and the
-  map name's first letters in the overlay header.
-- The date is 06/02/1992, which TLINK stores as the link date.
-- EMS is available. Without it TLINK swaps to disk and leaves stale memory in the padding after
-  overlays.
+## Reproducing the Exact Retail Binary
 
-So compile without EMS, then set that date, turn EMS on and rerun the makefile's TLINK command.
+The build produces a `U7.EXE` that matches the retail *Forge of Virtue* executable byte for byte (**689,248 bytes**, SHA-256 `4d588b12c775927c77c221531be4910eaf413864a8e2ec3f6f0d7a9c302b6e54`) when the final link step runs under the same environment Origin used:
+
+1. **Output and map names**: `U7.LNK` names the executable `u7.exe` and the map file `objfile.map`. `TLINK` embeds the output filename and the first few characters of the map filename inside the FBOV overlay header.
+2. **System date**: Set the DOS date to `06/02/1992` before linking (`TLINK` writes the link date into the overlay header).
+3. **Expanded memory (EMS)**: Enable EMS for the `TLINK` step. Without EMS, `TLINK` swaps to disk and leaves uninitialized scratch bytes in the padding between overlays; with EMS enabled, that padding is cleanly zeroed.
+
+In short: run `make` with EMS off to compile everything safely, then restart or reconfigure DOS with EMS enabled and re-link (adjusting `C:\BORLANDC` if your compiler lives elsewhere):
+
+```bat
+cd main
+date 06/02/1992
+C:\BORLANDC\tlink /m /s /c /d /LC:\BORLANDC\lib @U7.LNK
+```

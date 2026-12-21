@@ -13,6 +13,7 @@
 #include "item.h"
 #include "mapview.h"
 #include "sprite.h"
+#include "bltshape.h"
 
 /* One bark, effect or projectile: drawn at a world spot, or offset from an item. */
 struct Bark {
@@ -26,15 +27,14 @@ struct Bark {
 	Coord x, y;
 	int dx, dy;
 	unsigned char flags;
+	unsigned char active() { return shape != -1; }
+	unsigned char isText() { return textHeight != 0; }
 };
-
-extern void far ShapeManager_drawInViewport(ShapeManager *, int, int, int, int, char, int);
-extern int far ShapeManager_getFrameCount(ShapeManager *shapes, int shape);
 
 void far Sprite_update(Bark *s, char advance)
 {
 	int x, y;
-	if ((char)(s->shape != -1) == 0) {
+	if (s->active() == 0) {
 		return;
 	}
 	if (s->item != 0 && (char)(GetItemKind(&objref(s->item)) >= LOCATION_CONTAINED)) {

@@ -25,18 +25,15 @@
 #include "camera.h"
 #include "type.h"
 #include "combatai.h"
+#include "npcref.h"
+#include "movepath.h"
+#include "sche.h"
 
 /* the two kinds of bed */
 #define TYPE_BED        1011
 #define TYPE_BED_2      696
 
-extern objref AvatarRef;
-extern int DiscardedPathLength[2];
 /* the bed usecode sends the avatar to */
-extern int NapBed;
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 /* the type of bed the sleeper has chosen */
 #define BED_TYPE(p) NPC(p)->scheduleValue
 

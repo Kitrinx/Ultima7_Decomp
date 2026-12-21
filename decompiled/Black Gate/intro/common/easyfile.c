@@ -13,11 +13,8 @@
 
 #define NPATHS      6
 #define PATHSIZE    50
-#define BUFSIZE     10240L
 
 char PathBuffers[NPATHS][PATHSIZE];
-
-extern "C" char *FormatWorkstring(char *, ...);
 
 /* the transfer buffer between files and far blocks, made on first use */
 void far *FileTransferBuffer = 0;

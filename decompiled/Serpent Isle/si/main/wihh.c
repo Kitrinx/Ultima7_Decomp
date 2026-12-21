@@ -26,6 +26,8 @@
 #include "equip.h"
 #include "wihh.h"
 #include "init.h"
+#include "npcref.h"
+#include "view.h"
 
 #define NUM_EQUIP_SLOTS 18
 #define EQUIP_SLOT(npc, slot) (EquipList + (npc) * (NUM_EQUIP_SLOTS * 2) + (slot) * 2)
@@ -42,11 +44,7 @@ struct Hotspot {
 	unsigned char x, y;
 };
 
-extern objref AvatarRef;
-#define NPC(p) GetNpcBufferForIbo(p)
 #define FLAG(p, m) ((unsigned char) ((NPC(p)->status & (m)) != 0))
-
-extern View Viewport;
 
 int CastingFramesLeft = 0;
 /* WIHH.DAT: per type, the offset of its frames' hotspots. */

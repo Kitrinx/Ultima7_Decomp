@@ -2,6 +2,7 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
+#include <dos.h>
 #include "objref.h"
 #include "itemrec.h"
 #include "iteminfo.h"
@@ -40,8 +41,7 @@
 #include "npcref.h"
 #include "u7sound.h"
 #include "itemcmd.h"
-
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
+#include "crimeov1.h"
 
 inline objref ItemRef(ItemId &id) { objref r; r.off = id.off; return r; }
 inline unsigned char ItemFlags(objref &ref, unsigned char mask) { return Item_getQualityFlags(&ref) & mask; }
@@ -74,16 +74,13 @@ inline void SetFrameBits(objref &ref, int frame)
 #define IS_CLASS(record, n) ((char)(TYPE_CLASS(record) == (n)))
 #define IS_NPC(record) ((unsigned char)((ItemTypeClassFlags[TYPE_CLASS(record)] & CLASS_NPC) != 0))
 #define HAS_REMAP_FRAME(record) ((char)gItemTypeInfo[TYPE(record)].strangeMovement)
-#define EXTRA(off) ((EggRecord far *)MK_FP(ItemBufferSegment, (off)))
+#define EGG_RECORD(off) ((EggRecord far *)MK_FP(ItemBufferSegment, (off)))
 
-extern void far Item_move(objref *, unsigned char);
 extern "C" void far PlaySoundAtItem(unsigned char, int);
-extern "C" void far PlaySfx(unsigned char number, unsigned volume, int pan);
-extern void far SpawnRegionalGuards(objref *origin, unsigned action);
 
 inline unsigned char HasLinkedDestination(const objref &object)
 {
-	return EXTRA(object.ptr()->data.extra)->data1.bytes.first != 255;
+	return EGG_RECORD(object.ptr()->data.extra)->data1.bytes.first != 255;
 }
 
 char SpeechFileName[] = "sispeech.spc";
@@ -96,7 +93,7 @@ void InitNPCSets()
 	HaltedNPCs.allocate(NPC_COUNT);
 }
 
-int HasNPCStepped(int npcNum)
+unsigned char HasNPCStepped(int npcNum)
 {
 	return SteppedNPCs.data[npcNum >> 3] & (1 << (npcNum & 7));
 }
@@ -345,8 +342,8 @@ char Item_hatch(ItemId *object)
 
 	if (!ArmageddonDone) {
 		char usable = IS_CLASS(objref(object->off).ptr(), TYPE_CLASS_EGG)
-			&& (char)EXTRA(objref(object->off).ptr()->data.extra)->kind
-			&& !EXTRA(objref(object->off).ptr()->data.extra)->hatched;
+			&& (char)EGG_RECORD(objref(object->off).ptr()->data.extra)->kind
+			&& !EGG_RECORD(objref(object->off).ptr()->data.extra)->hatched;
 		if (usable != 0) {
 			if (Egg_hatch(objref(object->off)) != 0)
 				accepted = 1;
@@ -357,7 +354,7 @@ char Item_hatch(ItemId *object)
 
 void Item_activateRepeatingEgg(ItemId *object)
 {
-	EXTRA(objref(object->off).ptr()->data.extra)->repeat = 1;
+	EGG_RECORD(objref(object->off).ptr()->data.extra)->repeat = 1;
 	Egg_activate(objref(object->off), 0);
 }
 
@@ -378,7 +375,7 @@ unsigned char Item_isAvatarNear(ItemId *object, int distance)
 	unsigned char within = LargerOf(dx, dy) <= distance;
 
 	if (within && IS_CLASS(objref(object->off).ptr(), TYPE_CLASS_EGG)
-		&& (unsigned char)EXTRA(objref(object->off).ptr()->data.extra)->kind == EGG_TELEPORT) {
+		&& (unsigned char)EGG_RECORD(objref(object->off).ptr()->data.extra)->kind == EGG_TELEPORT) {
 		if (Item_getZ(&AvatarRef) != Item_getZ(&objref(object->off)))
 			within = 0;
 	}
@@ -402,10 +399,10 @@ void Item_teleport(ItemId *object, unsigned char frame)
 		z = Item_getZ(&destination.current);
 	}
 	if (!HasLinkedDestination(objref(object->off))) {
-		x = RegionX[EXTRA(objref(object->off).ptr()->data.extra)->data1.bytes.second]
-			+ EXTRA(objref(object->off).ptr()->data.extra)->data2.bytes.first;
-		y = RegionY[EXTRA(objref(object->off).ptr()->data.extra)->data1.bytes.second]
-			+ EXTRA(objref(object->off).ptr()->data.extra)->data2.bytes.second;
+		x = RegionX[EGG_RECORD(objref(object->off).ptr()->data.extra)->data1.bytes.second]
+			+ EGG_RECORD(objref(object->off).ptr()->data.extra)->data2.bytes.first;
+		y = RegionY[EGG_RECORD(objref(object->off).ptr()->data.extra)->data1.bytes.second]
+			+ EGG_RECORD(objref(object->off).ptr()->data.extra)->data2.bytes.second;
 	}
 	TeleportParty(x, y, z);
 }

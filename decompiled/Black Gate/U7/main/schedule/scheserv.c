@@ -20,11 +20,8 @@
 #include "coord.h"
 #include "search.h"
 #include "scheserv.h"
+#include "movepath.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
-extern int DiscardedPathLength[2];
 
 /*
  * Wait tables: serve plates and food to diners seated at the inn, set out tableware, stir the cauldron

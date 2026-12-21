@@ -13,11 +13,8 @@
 #include "actitem.h"
 #include "actqueue.h"
 #include "script.h"
+#include "movepath.h"
 
-extern int DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /* Graze: wander within seven cells of where the activity started; fish leap now and then. */
 void far RunGrazeSchedule(objref *npc)

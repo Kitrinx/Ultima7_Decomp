@@ -1,19 +1,13 @@
-# Recovered Serpent Isle routines
+# *Serpent Isle* Endgame (`ENDGAME.EXE`) Source Code
 
-Each admitted source recompiles under Borland C++ 2.0 to the shipped bytes exactly.
-Land a routine with `agents/tools/land.py --target si_endgame`; check the whole corpus with
-`agents/tools/verify_corpus.py --target si_endgame`. RELOC means every relocated operand was also checked by name.
-EXACT requires separate evidence for bindings the gate cannot resolve.
-Complete compiled units follow the original source layout; compound and library segments remain qualified.
-The top-level folders are the directories BG paths name (`common/`, `inter/`, `sound/`, `zevent/`,
-`usecode/`), plus `main/` (the build directory), `include/` and `runtime/` (identified library code).
-A file joins a folder by a BG path, an SI link group, a compiler-flag group, or its subsystem; each
-source header and the layout registry say which. The shipped paths name no sub-folder, so
-`main/combat/`, `main/schedule/`, `main/palette/`, `main/overlay/`, `main/xmm/`, `main/dos/`,
-`main/mem/`, `main/video/` and `sound/drv/` are inferred groupings.
-Inferred 8.3 filenames are marked in the layout registry; assembly remains `.asm`.
-Partial units land in `staging/`, unverified ones in `staging/pending/`; both exist only while in use.
-A module's header has its name and sits beside it; `include/` holds only headers for shared types.
+This directory contains the reconstructed C, C++, and assembly source code for *Serpent Isle*'s ending cinematic player (`ENDGAME.EXE`), which streams FLIC animations, synchronized VOC speech, and XMIDI music. It compiles with Borland C++ 2.0 and Turbo Assembler 2.51 into a byte-exact match of the shipped executable. See [BUILD.md](BUILD.md) for build instructions.
+
+## Organization
+
+- Cinematic player entry points (`endgame.c`, `display.c`, `doshandl.c`, `biostext.c`) and low-level flat-mode / EMS helpers live at the root, with engine subsystems organized into `common/`, `main/` (`dos/`, `mem/`, `palette/`, `video/`, `xmm/`), `sound/`, `zevent/`, and `include/`.
+- Third-party modules—John Miles's Audio Interface Library V2.00 (`ail.asm`) and Jim Kent's *Autodesk Animator* FLIC decoders (`flicbrun.asm`, `flicdlta.asm`, `flicclr.asm`)—are shared from [`../../3rdparty/`](../../3rdparty/).
+
+## Module Index
 
 | file | segment | file offset | bytes | form | flags | status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -86,12 +80,11 @@ A module's header has its name and sits beside it; `include/` holds only headers
 | `dosattr.asm` | 62 | 0x010f38 | 62 | whole segment | `/mx` | RELOC |
 | `common/memfile.c` | 63 | 0x010f76 | 1285 | whole segment | `-O -1 -P` | RELOC |
 | `main/xmm/fillrect.asm` | 64 | 0x01147c | 143 | whole segment | `/mx` | RELOC |
-| `ds1482.c` | 64 | 0x01150c | 0 | whole segment | `-O -1 -P` | RELOC |
 | `main/xmm/clrview.asm` | 65 | 0x01150c | 77 | whole segment | `/mx` | RELOC |
 | `main/xmm/drawxlat.asm` | 66 | 0x01155a | 790 | whole segment | `/mx` | RELOC |
 | `main/xmm/copyview.asm` | 67 | 0x011870 | 138 | whole segment | `/mx` | RELOC |
 | `main/xmm/drawfram.asm` | 68 | 0x0118fa | 647 | whole segment | `/mx` | RELOC |
-| `ail.asm` | 69 | 0x011b82 | 3247 | whole segment | `/m /w+ /ml` | RELOC |
+| `../../3rdparty/miles/ail200/ail.asm` | 69 | 0x011b82 | 3247 | whole segment | `/m /w+ /ml` | RELOC |
 | `common/file.c` | 70 | 0x012831 | 2493 | whole segment | `-1 -G -P -vi-` | RELOC |
 | `doshandl.c` | 71 | 0x0131ee | 440 | whole segment | `-1 -G -P -vi-` | RELOC |
 | `common/iff.c` | 72 | 0x0133a6 | 2996 | whole segment | `-1 -G -P -vi-` | RELOC |
@@ -107,8 +100,8 @@ A module's header has its name and sits beside it; `include/` holds only headers
 | `main/xmm/emscheck.asm` | 81 | 0x014ab8 | 52 | whole segment | `/mx` | RELOC |
 | `main/xmm/xmmhand.c` | 82 | 0x014aec | 299 | whole segment | `-O -G` | RELOC |
 | `main/xmm/xmmblock.asm` | 83 | 0x014c18 | 890 | whole segment | `/mx` | RELOC |
-| `flicbrun.asm` | 84 | 0x014f92 | 79 | whole segment | `/mx` | RELOC |
-| `main/video/flicdlta.asm` | 85 | 0x014fe2 | 94 | whole segment | `/mx` | RELOC |
-| `flicclr.asm` | 86 | 0x015040 | 56 | whole segment | `/mx` | RELOC |
+| `../../3rdparty/animator/flicbrun.asm` | 84 | 0x014f92 | 79 | whole segment | `/mx` | RELOC |
+| `../../3rdparty/animator/flicdlta.asm` | 85 | 0x014fe2 | 94 | whole segment | `/mx` | RELOC |
+| `../../3rdparty/animator/flicclr.asm` | 86 | 0x015040 | 56 | whole segment | `/mx` | RELOC |
 | `main/mem/errors.c` | 87 | 0x015078 | 414 | whole segment | `-O -G -P` | RELOC |
 | `main/mem/fatalerr.c` | 88 | 0x015216 | 86 | whole segment | `-O -G -P` | RELOC |

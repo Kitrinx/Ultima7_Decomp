@@ -16,15 +16,9 @@
 #include "actutil.h"
 #include "attack.h"
 #include "mapview.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-#define IS_VALID(r) ((char) ((r).off != 0))
+#include "npcref.h"
 #define NPC_FLAG(p, mask) ((unsigned char) ((NPC(p)->status & (mask)) != 0))
-#define DEAD(p) ((unsigned char) ((char)Item_getHitPoints(p) <= 0))
-#define IS_KIND(p, expected) ((char) (GetItemZAndStuff(p).kind() == (expected)))
 
-extern objref AvatarRef;
 
 int unused_global_1 = -1;
 
@@ -37,7 +31,7 @@ void far ResetNpcSchedules(void)
 
 	for (npcNum = 0; npcNum < NPC_COUNT; npcNum++) {
 		GetNpcIbo(&npc, npcNum);
-		if (IS_VALID(npc)) {
+		if (npc.valid()) {
 			previous = NPC(&npc)->workType;
 			if (npcNum < 256 && NPC(&npc)->workType != WORK_WAIT) {
 				workType = Schedule_getWorkType(&ScheduleTable, npcNum, GameTime.getHour() / 3);
@@ -70,12 +64,12 @@ void far UpdateNpcSchedules(void)
 			continue;
 		GetNpcIbo(&npc, npcNum);
 		/* skip party members, the paralyzed, the dead and the asleep */
-		if (IS_VALID(npc) && !NPC_FLAG(&npc, NPC_IN_PARTY)
-			&& !NPC_FLAG(&npc, NPC_PARALYZED) && !DEAD(&npc)
+		if (npc.valid() && !NPC_FLAG(&npc, NPC_IN_PARTY)
+			&& !NPC_FLAG(&npc, NPC_PARALYZED) && !(unsigned char)(Item_getHitPoints(&npc) <= 0)
 			&& !NPC_FLAG(&npc, NPC_DEAD)
 			&& (!NPC_FLAG(&npc, NPC_ASLEEP) || NPC(&npc)->workType == WORK_SLEEP)
 			&& NPC(&npc)->workType != WORK_WAIT) {
-			busy = IS_KIND(&npc, 4) ? 0 : (int) IsItemInCellWindow(npc);
+			busy = (char)(GetItemZAndStuff(&npc).kind() == LOCATION_OFF_MAP) ? 0 : (int) IsItemInCellWindow(npc);
 			if (NPC(&npc)->workType != WORK_COMBAT || !busy) {
 				workType = Schedule_getWorkType(&ScheduleTable,
 					Item_getNpcNumber(&npc), SchedulePeriod);

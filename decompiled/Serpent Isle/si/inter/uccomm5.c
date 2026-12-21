@@ -31,22 +31,14 @@
 #include "type.h"
 #include "itemrec.h"
 #include "u7sound.h"
-
-extern objref AvatarRef;
+#include "npcref.h"
+#include "cbattack.h"
+#include "polymorp.h"
 
 char UsecodeSpeechFileName[] = "u7speech.spc";  /* never referenced */
 int RemoteViewActive = 0;
 int MarkedX = 0, MarkedY = 0, MarkedZ = 0;      /* declared Coord where they are used */
 char UnusedMarkByte = 0;
-
-extern unsigned char far StrikeItemWithWeapon(objref actor, objref target, int weapon);
-
-extern void far SetPolymorph(objref npc, unsigned shape);
-extern void far RevertSchedule(int npc);
-extern void far GetRegionPosition(int *x, int *y, int *region);
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -116,7 +108,7 @@ void far UC_StartSpeech(Value *args, Value *ret)
 	int played = 0;
 	int track = ARG(args - 1, 1);
 
-	if ((char)SpeechPlayer.selectTrack(track)) {
+	if (SpeechPlayer.selectTrack(track)) {
 		SpeechPlayer.playFile(SpeechFileName, track);
 		played = 1;
 	}

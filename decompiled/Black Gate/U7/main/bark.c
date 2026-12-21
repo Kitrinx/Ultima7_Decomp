@@ -3,6 +3,7 @@
  * Routine name from the Serpent Isle beta; filename and folder are guesses.
  */
 
+#include <dos.h>
 #include "lowlevel.h"
 #include "objref.h"
 #include "iteminfo.h"
@@ -20,6 +21,8 @@
 #include "type.h"
 #include "cullmask.h"
 #include "makemojo.h"
+#include "savegame.h"
+#include "npcref.h"
 
 struct Point {
 	int x0, y0;
@@ -44,10 +47,7 @@ struct Sprite {
 	void offset(int x, int y) { xOffset = x; yOffset = y; }
 };
 
-extern unsigned char SaveLoadActive;
-extern objref AvatarRef;
 
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
 inline unsigned char IsCreature(objref r) {
 	return (ItemTypeClassFlags[gItemTypeInfo[((ItemRecord far *)MK_FP(ItemBufferSegment, r.off))->typeFrame & 0x3ff]
 		.typeClass] & CLASS_NPC) != 0;

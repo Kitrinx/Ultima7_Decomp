@@ -16,13 +16,6 @@
 #include "actqueue.h"
 #include "item.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
-#define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define IS_NPC(rec) ((char) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
-#define IS_DEAD(n) ((char) (((n)->status & NPC_DEAD) != 0))
-#define FLAG(v, m) ((unsigned char) ((v) & (m)))
-
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
 /* 0x5c: stop an item's scripts */
@@ -31,7 +24,7 @@ void far UC_HaltScheduled(Value *args)
 	int obj = GetItemRef(GetListNode(args - 1, 1));
 	objref r = obj;
 
-	HaltItemScripts(obj, (char)(objref(AvatarRef.off).off == r.off) && IS_DEAD(GetNpcBufferForIbo(&r)) ? 0 : 1);
+	HaltItemScripts(obj, (char)(r == AvatarRef) && (char)((GetNpcBufferForIbo(&r)->status & NPC_DEAD) != 0) ? 0 : 1);
 }
 
 /* 0x3b: the time of day, in three-hour periods */
@@ -45,11 +38,11 @@ void far UC_IsNPCNear(Value *args, Value *ret)
 {
 	int result = 1;
 	int obj = GetItemRef(GetListNode(args - 1, 1));
-	int target = obj;
+	objref target = obj;
 
-	if ((char)gCamera.isOnScreen(Item_getX((objref &)target), Item_getY((objref &)target))) {
-		if (IS_NPC(ITEM(target)) && (IsNpcUnconscious(&NPCRef((objref &)target))
-			|| FLAG(Item_getQualityFlags(&NPCRef((objref &)target)), QUALITY_INVISIBLE)))
+	if ((char)gCamera.isOnScreen(Item_getX(target), Item_getY(target))) {
+		if (target.isNpc() && (NPCRef(target).unconscious()
+			|| (unsigned char)(Item_getQualityFlags(&NPCRef(target)) & QUALITY_INVISIBLE)))
 			result = 0;
 	} else
 		result = 0;

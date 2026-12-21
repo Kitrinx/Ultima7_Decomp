@@ -18,6 +18,7 @@
 #include "keywords.h"
 #include "ucctrl.h"
 #include "type.h"
+#include "savegame.h"
 
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
@@ -32,7 +33,6 @@
 
 #define BOOK_TYPE       642
 
-extern unsigned char SaveLoadActive;
 
 int TelekinesisUsable = -1;
 char UsableRunning = 0;
@@ -58,7 +58,7 @@ char RunUsable(unsigned char event, int item, unsigned func)
 			if (event == EVENT_ACTION && IsNpcUnconscious(&objref(item))) {
 				return 0;
 			}
-			if (GameInput.isGumpMode() && !(unsigned char)Item_isAvatar(&objref(item))) {
+			if (GameInput.isGumpMode() && !Item_isAvatar(&objref(item))) {
 				return 0;
 			}
 			if (OinkMode && Item_getNpcNumber(&objref(item)) != 26)
@@ -75,7 +75,7 @@ char RunUsable(unsigned char event, int item, unsigned func)
 		}
 	}
 	objref obj = item;
-	if (TYPE(obj.ptr()) == BOOK_TYPE && (unsigned char)Item_getQuality(&obj) >= 100)
+	if (TYPE(obj.ptr()) == BOOK_TYPE && Item_getQuality(&obj) >= 100)
 		func = BOOK_USABLE;
 	if (func == TelekinesisUsable)
 		event = EVENT_ACTION;

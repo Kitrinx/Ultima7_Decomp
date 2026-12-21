@@ -29,7 +29,6 @@ void operator delete(void *);
 
 struct View;
 
-struct PointOffset { int x, y; };
 /* each kind of container's close button, from its corner */
 PointOffset far CloseButtonOffsets[] = {
 	{ 23, 42 },
@@ -286,7 +285,7 @@ void ItemGrid::build(objref item)
 	while (current.valid()) {
 		if (node) {
 			if (node->object == current) {
-				Item_setQuantity(current, (unsigned char)Item_getQuantity(&current), 1);
+				Item_setQuantity(current, Item_getQuantity(&current), 1);
 				node->active = 1;
 				place(node->object, &x, &y, &reset);
 			} else {
@@ -365,7 +364,7 @@ unsigned char ItemGrid::accepts(objref moved, int x, int y)
 		objref target = node->object;
 		if (CanStackWith(&target, moved)) {
 			Item_setQuantity(moved,
-				(unsigned char)Item_getQuantity(&target) + (unsigned char)Item_getQuantity(&moved), 0);
+				Item_getQuantity(&target) + Item_getQuantity(&moved), 0);
 			Item_setQuantity(target, 0, 0);
 			PlaceDraggedInContainer(&moved, destination);
 			List_unlink(&items, node);

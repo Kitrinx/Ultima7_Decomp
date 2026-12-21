@@ -12,6 +12,7 @@
 #include "u7event.h"
 #include "bltshape.h"
 #include "systimer.h"
+#include "camera.h"
 
 struct View;
 
@@ -21,27 +22,7 @@ struct Rect : Point {
 	int contains(int px, int py) { return (px >= x) & (px <= right) & (py >= y) & (py <= bottom); }
 };
 
-/* A number picker: a thumb dragged along a bar, with step buttons either side. */
-struct SliderGump : Control {
-	ProportionalTextPrinter text;
-	SizedSprite accept;
-	RepeatButton down, up;
-	int thumbShape, backgroundShape, endShape;
-	int minimum, maximum, step;
-	int left, right, x, y, value;
-	SliderGump(int, int, int, int, int, int);
-	void moveTo(int, int);
-	void draw(View *);
-	unsigned char handle(MouseState *);
-	void drag();
-	void stepDown();
-	void stepUp();
-	int valueToX(int);
-	int xToValue(int);
-};
-
 extern View Viewport;
-extern void far CopyFrameBuffer();
 
 unsigned char RepeatButton::handle(MouseState *mouse)
 {

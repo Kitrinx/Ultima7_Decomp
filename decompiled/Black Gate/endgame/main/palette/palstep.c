@@ -5,7 +5,7 @@
 int FadeStarting = 1;
 unsigned char *FadeError;
 unsigned char *FadeDelta;
-signed char *FadeDirection;
+char *FadeDirection;
 unsigned FadeLargest;
 unsigned FadeStepsLeft;
 
@@ -19,7 +19,7 @@ int pascal StepPaletteComponents(unsigned char *current, unsigned char *target, 
 	if (FadeStarting) {
 		FadeError = new unsigned char[count];
 		FadeDelta = new unsigned char[count];
-		FadeDirection = new signed char[count];
+		FadeDirection = new char[count];
 		if (!FadeError || !FadeDelta || !FadeDirection) {
 			if (FadeError)
 				delete FadeError;

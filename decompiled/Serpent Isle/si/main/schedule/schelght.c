@@ -16,6 +16,7 @@
 #include "sortitem.h"
 #include "search.h"
 #include "text.h"
+#include "movepath.h"
 
 #define TYPE_LIGHT_SOURCE       336
 #define TYPE_LIT_LIGHT_SOURCE   338
@@ -28,11 +29,6 @@
 #define TEXT_CAN_SEE            102 /* "I can see again!" */
 #define TEXT_NEED_NOT_BE_ON     103 /* "This need not be on." */
 #define TEXT_NEEDS_REPLACING    104 /* "This needs replacing." */
-
-extern int DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /*
  * Walk to the nearest lamp or light source that is in the wrong state for the hour, then use it:

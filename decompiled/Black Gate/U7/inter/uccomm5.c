@@ -26,16 +26,13 @@
 #include "palfade.h"
 #include "item.h"
 #include "sche.h"
+#include "npcref.h"
+#include "cbattack.h"
 
-extern objref AvatarRef;
 
 char UsecodeSpeechFileName[] = "u7speech.spc";  /* never referenced */
 int RemoteViewActive = 0;
 
-extern unsigned char far StrikeItemWithWeapon(objref actor, objref target, int weapon);
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -105,7 +102,7 @@ void far UC_StartSpeech(Value *args, Value *ret)
 	int played = 0;
 	int track = ARG(args - 1, 1);
 
-	if ((char)SpeechPlayer.selectTrack(track)) {
+	if (SpeechPlayer.selectTrack(track)) {
 		SpeechPlayer.playFile(SpeechFileName, track);
 		played = 1;
 	}
@@ -150,7 +147,7 @@ void far UC_StartBlockingSpeech(Value *args, Value *ret)
 {
 	int track = ARG(args - 1, 1);
 
-	if ((char)SpeechPlayer.selectTrack(track)) {
+	if (SpeechPlayer.selectTrack(track)) {
 		SpeechPlayer.playFile(SpeechFileName, track);
 		while (SpeechPlayer.isPlaying())
 			SpeechPlayer.continuePlaying();

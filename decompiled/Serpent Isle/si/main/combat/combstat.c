@@ -11,17 +11,15 @@
 #include "npcref.h"
 #include "mapview.h"
 
-#define IS_VALID(r) ((char) ((r) != 0))
 #define KIND(b) ((char) ((int) (b) & 7))
 #define IS_KIND(b, k) ((char) (KIND(b) == (k)))
 #define FLAG(v, m) ((unsigned char) ((v) & (m)))
-#define NPC(r) GetNpcBufferForIbo((objref *)(r))
 #define ALIGNMENT(r) ((unsigned char) ((NPC(r)->status & 0x18) >> 3))
-#define IS_ATTACK_MODE(r, m) ((unsigned char) (Item_getQuality((objref *)(r)) == (m)))
+#define IS_ATTACK_MODE(r, m) ((unsigned char) (Item_getQuality(r) == (m)))
 
 inline char GetAttackMode(NPCRef r)
 {
-	return Item_getQuality((objref *)&r.off);
+	return Item_getQuality(&r);
 }
 
 unsigned char IsAvatarInCombat(void)
@@ -74,19 +72,19 @@ unsigned char IsAvatarAutoAttack(void)
 /* evil and chaotic NPCs still in the fight */
 int Combat::countEnemies()
 {
-	int npc;
+	objref npc;
 	ItemInfo info;
 	int i, count;
 
 	count = 0;
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
-		if (IS_VALID(npc)) {
-			info = GetItemZAndStuff((objref *)&npc);
+		GetNpcIbo(&npc, i);
+		if (npc.valid()) {
+			info = GetItemZAndStuff(&npc);
 			if (!(IS_KIND(info.flags, 4) ? 0 : (int) IsItemInCellWindow(npc)))
 				continue;
 			if (NPC(&npc)->workType == WORK_COMBAT && (ALIGNMENT(&npc) == 2 || ALIGNMENT(&npc) == 3)
-				&& !IsNpcUnconscious((objref *)&npc) && !IS_ATTACK_MODE(&npc, ATTACK_FLEE))
+				&& !IsNpcUnconscious(&npc) && !IS_ATTACK_MODE(&npc, ATTACK_FLEE))
 				count++;
 		}
 	}

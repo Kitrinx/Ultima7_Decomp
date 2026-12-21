@@ -97,7 +97,7 @@ char far FindItemAtScreenPoint(objref *hit, int x, int y, WorldView *view, Shape
 			if (shapes->get(type) == 0)
 				continue;
 			if (IS_NPC(sf)) {
-				npc = Item_getNpcNumber((objref *)&NPCRef(obj));
+				npc = NPCRef(obj).number();
 				GetNPCPose(&ShadowNpcBuffer, npc, &pose);
 				flipped = FLIPPED(pose.typeFrame);
 			} else

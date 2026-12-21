@@ -5,8 +5,19 @@
 void far AppendScriptByte(unsigned char *buf, unsigned char c);
 void far AppendScriptWord(unsigned char *buf, int w);
 
-struct ScriptBuffer;
+struct ScriptBuffer {
+	unsigned char length;
+	unsigned char data[127];
+};
 extern ScriptBuffer ScriptPacket;
+
+/* A script built on the stack for the action queue: its length byte, then the actions. */
+struct Script {
+	unsigned char length, data[127];
+	Script() { length = 1; }
+	unsigned char valid() { return length != 0; }
+	void append(int code) { AppendScriptByte(&length, code); }
+};
 
 /* Packs byte arguments up to SCRIPT_END into ScriptPacket; returns it, length byte first. */
 char *MakeScript(char first, ...);

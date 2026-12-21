@@ -11,15 +11,23 @@ public:
 
 extern SysTimer SystemTimer;
 
-struct Stopwatch;
+extern unsigned long TickCount;
+
+/* A stopwatch that can be stopped and restarted. */
+struct Stopwatch {
+	char running;
+	unsigned long startTime, total;
+	Stopwatch() { total = startTime = 0; }
+	void start() { total = 0; startTime = TickCount; running = 1; }
+	void begin() { startTime = TickCount; running = 1; }
+};
+
 /* A countdown in timer ticks: started at start, running for length. */
 struct Timer {
 	unsigned long start, length;
 	Timer() { start = length = 0; }
 	Timer(unsigned long ticks) { start = 0; length = ticks; }
 };
-
-extern unsigned long TickCount;
 inline unsigned long GetTickCount() { return TickCount; }
 void SetTimerRate(unsigned hz);
 void SetTimerSpeed(int rate);

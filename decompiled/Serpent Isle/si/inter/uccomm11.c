@@ -22,12 +22,6 @@
 void ShowSign(int shape, char *text);
 void BeginConversation(int type);
 
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-#define NPC(p)  GetNpcBufferForIbo(p)
-#define TYPE(rec)   ((rec)->typeFrame & 0x3ff)
-
 #define SIGN_TEXT_SIZE  60
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
@@ -75,7 +69,7 @@ void far UC_ErrorMessage(Value *args, Value *ret)
 void far UC_BookMode(Value *args, Value *ret)
 {
 	int obj = GetItemRef(GetListNode(args - 1, 1));
-	int type = TYPE(objref(obj).ptr());
+	int type = objref(obj).type();
 
 	BeginConversation(type);
 }

@@ -11,15 +11,6 @@
 #include "worldpal.h"
 #include "palfade.h"
 
-/* a stopwatch that can be stopped and restarted */
-struct Stopwatch {
-	char running;
-	unsigned long start;
-	unsigned long total;
-	Stopwatch() { total = start = 0; }
-	void restart() { total = 0; start = TickCount; running = 1; }
-};
-
 unsigned char PlayerActionSuspended;
 
 Stopwatch PaletteStopwatch;
@@ -35,7 +26,7 @@ void far CyclePalette(void)
 		return;
 	unusedCount++;
 	if (!started) {
-		PaletteStopwatch.restart();
+		PaletteStopwatch.start();
 		started = 1;
 	}
 	elapsed = Stopwatch_getElapsed(&PaletteStopwatch);
@@ -48,7 +39,7 @@ void far CyclePalette(void)
 				SetPaletteRange(GameScreen.pal->colors, GameScreen.pal->order, 224, 31);
 		}
 		Stopwatch_stop(&PaletteStopwatch);
-		PaletteStopwatch.restart();
+		PaletteStopwatch.start();
 		unusedCount = 0;
 	}
 }
@@ -66,7 +57,7 @@ void far FadeScreenOut(int ticks, int)
 		GameScreen.lightBand = 0;
 		unusedCount++;
 		if (!started) {
-			PaletteStopwatch.restart();
+			PaletteStopwatch.start();
 			started = 1;
 		}
 		GameScreen.fadeOut();
@@ -79,16 +70,16 @@ void far FadeScreenOut(int ticks, int)
 					GameScreen.fadeType = 0;
 				}
 				Stopwatch_stop(&PaletteStopwatch);
-				PaletteStopwatch.restart();
+				PaletteStopwatch.start();
 				unusedCount = 0;
 			}
 		}
 	}
-	PaletteStopwatch.restart();
+	PaletteStopwatch.start();
 	while ((elapsed = Stopwatch_getElapsed(&PaletteStopwatch)) < 60)
 		;
 	Stopwatch_stop(&PaletteStopwatch);
-	PaletteStopwatch.restart();
+	PaletteStopwatch.start();
 	PlayerActionSuspended = 1;
 }
 
@@ -106,7 +97,7 @@ void far FadeScreenIn(int ticks, int)
 		GameScreen.lightBand = 0;
 		unusedCount++;
 		if (!started) {
-			PaletteStopwatch.restart();
+			PaletteStopwatch.start();
 			started = 1;
 		}
 		GameScreen.fadeIn();
@@ -119,7 +110,7 @@ void far FadeScreenIn(int ticks, int)
 					GameScreen.fadeType = 0;
 				}
 				Stopwatch_stop(&PaletteStopwatch);
-				PaletteStopwatch.restart();
+				PaletteStopwatch.start();
 				unusedCount = 0;
 			}
 		}

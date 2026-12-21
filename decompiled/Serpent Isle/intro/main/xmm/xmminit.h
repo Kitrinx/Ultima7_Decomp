@@ -17,6 +17,8 @@ int IsXMSPresent(void);
 char FreeStaleXMSBlock(void);
 int LeaveFlatMode(void);
 int IsFlatModeBlocked(void);
+long OpenExtendedMemory(void);
+long GetExtendedMemorySize(void);
 #ifdef __cplusplus
 }
 #endif

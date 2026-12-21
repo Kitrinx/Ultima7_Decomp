@@ -1,16 +1,8 @@
 #ifndef VOOALLOC_H
 #define VOOALLOC_H
 
+#include "xmminit.h"
 #include "freexmm.h"
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-long OpenExtendedMemory(void);
-long GetExtendedMemorySize(void);
-#ifdef __cplusplus
-}
-#endif
 
 /* The XMS pool that Voodoo blocks are carved from. */
 struct VoodooBlock {

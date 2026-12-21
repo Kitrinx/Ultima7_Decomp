@@ -18,19 +18,12 @@
 #include "actqueue.h"
 #include "weapons.h"
 #include "ammo.h"
+#include "npcref.h"
 
 #define EGG(r) ((EggRecord far *)MK_FP(ItemBufferSegment, ITEM((r).off)->data.extra))
 #define TYPE_CLASS(r) (gItemTypeInfo[ITEM((r).off)->typeFrame & 0x3ff].typeClass)
 #define IS_EGG(r) ((unsigned char)(TYPE_CLASS(r) == TYPE_CLASS_EGG))
 #define IS_NPC(r) ((unsigned char)((ItemTypeClassFlags[TYPE_CLASS(r)] & CLASS_NPC) != 0))
-
-struct Script {
-	unsigned char length, data[127];
-	Script() { length = 1; }
-	unsigned char valid() { return length != 0; }
-};
-
-extern int far IsActionQueueRoom();
 
 inline EggRecord far *GetEggData(objref ref) { return EGG(ref); }
 
@@ -39,22 +32,6 @@ inline int GetAmmoType(unsigned type)
 	CheckMojoBounds(1024L, (unsigned long)type);
 	return PeekWord(AmmoLookup.addr + type * 2);
 }
-
-struct WeaponRef {
-	int index;
-	WeaponRef() {}
-	WeaponRef(int n) { index = n; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-};
-
-struct AmmoRef {
-	int index;
-	AmmoRef() {}
-	AmmoRef(int n) { index = n; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-};
-
-extern objref AvatarRef;
 
 void far Egg_addMusic(EggRecord far *egg, Script *code)
 {
@@ -120,7 +97,7 @@ void far Egg_fireMissile(EggRecord far *egg, objref ref, Coord x, Coord y)
 			attack))
 			return;
 	}
-	if ((unsigned char)IsActionQueueRoom())
+	if (IsActionQueueRoom())
 		ActionQueue.add(ref.off, (char *)MakeScript(SCRIPT_NO_HALT, SCRIPT_SFX, 40, SCRIPT_END));
 }
 

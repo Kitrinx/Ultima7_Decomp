@@ -1,19 +1,12 @@
-# Recovered Serpent Isle routines
+# *Serpent Isle* Main Menu (`MAINMENU.EXE`) Source Code
 
-Each admitted source recompiles under Borland C++ 2.0 to the shipped bytes exactly.
-Land a routine with `agents/tools/land.py --target si_mainmenu`; check the whole corpus with
-`agents/tools/verify_corpus.py --target si_mainmenu`. RELOC means every relocated operand was also checked by name.
-EXACT requires separate evidence for bindings the gate cannot resolve.
-Complete compiled units follow the original source layout; compound and library segments remain qualified.
-The top-level folders are the directories BG paths name (`common/`, `inter/`, `sound/`, `zevent/`,
-`usecode/`), plus `main/` (the build directory), `include/` and `runtime/` (identified library code).
-A file joins a folder by a BG path, an SI link group, a compiler-flag group, or its subsystem; each
-source header and the layout registry say which. The shipped paths name no sub-folder, so
-`main/combat/`, `main/schedule/`, `main/palette/`, `main/overlay/`, `main/xmm/`, `main/dos/`,
-`main/mem/`, `main/video/` and `sound/drv/` are inferred groupings.
-Inferred 8.3 filenames are marked in the layout registry; assembly remains `.asm`.
-Partial units land in `staging/`, unverified ones in `staging/pending/`; both exist only while in use.
-A module's header has its name and sits beside it; `include/` holds only headers for shared types.
+This directory contains the reconstructed C, C++, and assembly source code for *Serpent Isle*'s main menu, journey-onward / character setup screens, credits roll, and configuration front end (`MAINMENU.EXE`). Unlike `SI.EXE`, `INTRO.EXE`, and `ENDGAME.EXE` (which switched to Miles AIL), *Serpent Isle*'s main menu still uses Origin's *Black Gate* MIDI/SFX player (`midiplay.c` + `MAINMENU.DRV`, identical to `U7STRAX.DRV`). It compiles with Borland C++ 2.0 and Turbo Assembler 2.51 into a byte-exact match of the shipped executable. See [BUILD.md](BUILD.md) for build instructions.
+
+## Organization
+
+- Menu and UI code (`mainmenu.c`, `credits.c`, `menu.c`, `install.c`, `textfld.c`, `textbox.c`, `scroll.c`, `dosmem.c`, etc.) sits at the root, alongside engine modules in `common/`, `main/` (`dos/`, `mem/`, `palette/`, `video/`, `xmm/`), `sound/drv/`, `zevent/`, and `include/`.
+
+## Module Index
 
 | file | segment | file offset | bytes | form | flags | status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -105,7 +98,7 @@ A module's header has its name and sits beside it; `include/` holds only headers
 | `main/xmm/xmmhand.c` | 69 | 0x0193f4 | 299 | whole segment | `-O -G` | RELOC |
 | `main/xmm/xmmblock.asm` | 70 | 0x019520 | 893 | whole segment | `/mx` | RELOC |
 | `main/video/vidmode.asm` | 71 | 0x01989e | 0 | whole segment | `/mx` | RELOC |
-| `main/vidmode.c` | 71 | 0x01989e | 275 | whole segment | `-O -G` | RELOC |
+| `main/video/vidmode.c` | 71 | 0x01989e | 275 | whole segment | `-O -G` | RELOC |
 | `main/video/crtport.asm` | 72 | 0x0199b2 | 20 | whole segment | `/mx` | RELOC |
 | `main/video/vretrace.asm` | 73 | 0x0199c6 | 15 | whole segment | `/mx` | RELOC |
 | `main/dos/ptraddr.asm` | 74 | 0x0199d6 | 33 | whole segment | `/mx` | RELOC |

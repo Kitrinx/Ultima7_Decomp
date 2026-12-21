@@ -26,8 +26,6 @@ unsigned char RolandPatchSetup[77] = {
 };
 char MusicErrorFormat[] = "%s line#%d\n";      /* never referenced */
 
-extern void (far pascal *DriverSysexEntry)(long, int, void far *);
-
 void UploadRolandPatches(void)
 {
 	unsigned char *p;

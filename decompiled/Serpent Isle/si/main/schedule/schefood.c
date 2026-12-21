@@ -12,9 +12,6 @@
 #include "script.h"
 #include "search.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* Eat: put food on a plate, sit at it, wait a while, then eat the food ahead. */
 void far RunEatSchedule(objref *npc)
 {

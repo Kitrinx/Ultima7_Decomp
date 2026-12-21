@@ -1,8 +1,7 @@
 /* Serpent Isle SI.EXE, overlay segment 218 (file offsets 0x05be20 to 0x05c7f2, 2514 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: eggspawn.c */
+#include <dos.h>
 #include "lowlevel.h"
 #include "activity.h"
 #include "dosio.h"
@@ -25,11 +24,7 @@
 #include "actqueue.h"
 #include "trigger.h"
 
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
 #define INFO(typeFrame) (gItemTypeInfo[(typeFrame).type()])
-#define CURRENT(r) (GetNpcBufferForIbo(r)->schedules[GetNpcBufferForIbo(r)->currentSchedule])
-
-struct ScriptBuffer { unsigned char length, data[127]; };
 
 /* per monster category: attack modes to try, and the odds of stopping at each */
 unsigned char CategoryAttackModes[5][4] = {
@@ -76,7 +71,7 @@ unsigned char far SpawnMonster(int source, TypeFrame far &typeFrame, Coord &x, C
 	GetNpcBufferForIbo(&created)->setAlignment(alignment);
 	GetNpcBufferForIbo(&created)->setInitialAlignment(alignment);
 	Npc_setSchedule(&created, workType);
-	CURRENT(&created).state = 1;
+	CUR_SCHED(&created).state = 1;
 	ChooseNearbyTarget(&created);
 	if (workType == WORK_COMBAT) {
 		int i;
@@ -110,7 +105,7 @@ unsigned char far SpawnObject(int source, TypeFrame far &typeFrame, Coord &x, Co
 	Item_setTemporary(&created);
 	Item_setOkayToTake(&created);
 	Item_storeQuantity(&created, 1);
-	if ((char)IsActionQueueRoom() && ((ITEM(created.off)->typeFrame & 0x3ff) == 895 ||    /* fire field */
+	if (IsActionQueueRoom() && ((ITEM(created.off)->typeFrame & 0x3ff) == 895 ||    /* fire field */
 		(ITEM(created.off)->typeFrame & 0x3ff) == 561 ||
 		(ITEM(created.off)->typeFrame & 0x3ff) == 900 ||    /* poison field */
 		(ITEM(created.off)->typeFrame & 0x3ff) == 768)) /* energy field */

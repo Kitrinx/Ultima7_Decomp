@@ -15,7 +15,6 @@
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
 #define IS_CLASS(rec, c) ((char) (TYPE_CLASS(rec) == (c)))
-#define IS_VALID(r) ((char) ((r) != 0))
 
 #define SPELLBOOK   8   /* type class */
 #define REAGENT     842 /* type; the frame is the reagent */
@@ -54,7 +53,7 @@ void ReagentCounter::countReagentsInPossession(NPCRef npc)
 	int spell = 0;
 	char have = 0;
 
-	if (IS_VALID(npc.off) && (char)Item_isAvatar((objref *)&npc.off))
+	if (npc.valid() && Item_isAvatar(&npc))
 		have = 1;
 	for (i = 0; i < 11; i++)
 		ReagentCounts[i] = have ? CountHeldItems(0, npc.off, REAGENT, 255, i) : 0;

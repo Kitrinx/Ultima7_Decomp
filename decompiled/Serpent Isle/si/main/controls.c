@@ -14,31 +14,13 @@
 #include "mouse.h"
 #include "camera.h"
 #include "systimer.h"
+#include "gumpmgr.h"
 
 void *operator new(unsigned);
 void operator delete(void *);
 
 struct View;
 struct Control;
-
-struct String {
-	char *str;
-	int len;
-	String() { str = 0; len = 0; }
-	~String();
-	String &operator=(char far *);
-};
-
-struct Caption : Control {
-	int x, y;
-	String message;
-	Timer delay;
-	Caption();
-	Caption(int, int, char *);
-	void draw(View *);
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-};
 
 struct Rect : Point {
 	int x1, y1;

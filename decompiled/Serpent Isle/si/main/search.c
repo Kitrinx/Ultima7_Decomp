@@ -11,14 +11,13 @@
 #include "coord.h"
 #include "item.h"
 
-#define IS_VALID(r) ((unsigned char) ((r) != 0))
 #define FLAG(v, m) ((unsigned char) ((v) & (m)))
 #define KIND(b) ((unsigned char) ((int) (b) & 7))
 #define CLASS_FLAGS(s) (ItemTypeClassFlags[gItemTypeInfo[(s).type()].typeClass])
 #define HAS_FLAG(s, f) ((unsigned char) ((CLASS_FLAGS(s) & (f)) != 0))
 #define NPC_FLAG(r, f) ((unsigned char) ((GetNpcBufferForIbo(r)->status & (f)) != 0))
 
-inline int HasQuality(objref *r) { return (unsigned char)Item_hasQuality(r); }
+inline int HasQuality(objref *r) { return Item_hasQuality(r); }
 
 inline unsigned char FoundEquipped(AreaSearch *p)
 {
@@ -74,20 +73,20 @@ char FindItemInContainer(AreaSearch *search, objref container, int flags, int ty
 int far StepContainerSearch(AreaSearch *search)
 {
 	if ((search->flags & 0x100) || search->firstStep != 0) {
-		search->current.off = *(int far *) ITEM(search->current.off);
+		search->current.off = ITEM(search->current.off)->next;
 	} else {
-		int current = search->current.off;
+		objref current = search->current;
 		objref child = GetContainedItem(&search->current);
 
 		search->current.off = child.off;
-		if (!IS_VALID(search->current.off))
-			search->current.off = *(int far *) ITEM(current);
-		while (!IS_VALID(search->current.off) && IsContained((objref *)&current) &&
-			Item_getContainer((objref *)&current) != search->container.off) {
-			objref outer = Item_getContainer((objref *)&current);
+		if (!search->found())
+			search->current.off = ITEM(current.off)->next;
+		while (!search->found() && IsContained(&current) &&
+			Item_getContainer(&current) != search->container.off) {
+			objref outer = Item_getContainer(&current);
 
-			current = outer.off;
-			search->current.off = *(int far *) ITEM(current);
+			current = outer;
+			search->current.off = ITEM(current.off)->next;
 		}
 	}
 	search->firstStep = 0;
@@ -106,11 +105,11 @@ char far FindItem(AreaSearch *search)
 	TypeFrame typeFrame;
 
 	for (;;) {
-		if (IS_VALID(search->container.off))
+		if (search->container.valid())
 			StepContainerSearch(search);
 		else
 			StepAreaSearch(search);
-		if (!IS_VALID(search->current.off))
+		if (!search->found())
 			return 0;
 		ref = search->current.off;
 		typeFrame = ITEM(search->current.off)->typeFrame;
@@ -144,7 +143,7 @@ char far FindItem(AreaSearch *search)
 	}
 }
 
-char far FindNearestItem(AreaSearch *search, Loc x, Loc y, int radius, int flags, int type, char quality,
+unsigned char far FindNearestItem(AreaSearch *search, Loc x, Loc y, int radius, int flags, int type, char quality,
 	int frame)
 {
 	int best = 0;
@@ -153,7 +152,7 @@ char far FindNearestItem(AreaSearch *search, Loc x, Loc y, int radius, int flags
 
 	for (FindItemInArea(search, WrapCoord(x.value - radius), WrapCoord(y.value - radius),
 			WrapCoord(x.value + radius), WrapCoord(y.value + radius), flags, type, quality, frame);
-		IS_VALID(search->current.off); FindItem(search)) {
+		search->found(); FindItem(search)) {
 		distance = Item_greatestDeltaToCoords(search->current, x, y, 0);
 		if (distance < bestDistance) {
 			bestDistance = distance;
@@ -186,7 +185,7 @@ char far FindItemInArea(AreaSearch *search, Loc x0, Loc y0, Loc x1, Loc y1, int 
 	search->minZ = minZ;
 	search->maxZ = maxZ;
 	for (FindItemInArea(search, x0, y0, x1, y1, flags, type, quality, frame);
-		IS_VALID(search->current.off) && ((z = FoundZ(search)) < search->minZ || z > search->maxZ);
+		search->found() && ((z = FoundZ(search)) < search->minZ || z > search->maxZ);
 		FindItem(search))
 		;
 	return search->current.off != 0;
@@ -204,7 +203,7 @@ char far FindNearestItemInZRange(AreaSearch *search, Loc x, Loc y, int radius, i
 	search->maxZ = maxZ;
 	for (FindItemInArea(search, WrapCoord(x.value - radius), WrapCoord(y.value - radius),
 			WrapCoord(x.value + radius), WrapCoord(y.value + radius), flags, type, quality, frame);
-		IS_VALID(search->current.off); FindItem(search)) {
+		search->found(); FindItem(search)) {
 		distance = Item_greatestDeltaToCoords(search->current, x, y, 0);
 		if (distance < bestDistance && (z = FoundZ(search)) >= search->minZ && z <= search->maxZ) {
 			bestDistance = distance;
@@ -226,7 +225,7 @@ objref far FindItemInChunkLists(int type, char quality, int frame)
 			for (x = 0; x < 16; x++) {
 				ref = ChunkItemLists[i][y][x];
 				/* ref never advances, so a miss here loops forever */
-				while (((char) (ref.off != 0))) {
+				while (ref.valid()) {
 					typeFrame = ITEM(ref.off)->typeFrame;
 					if ((type == -1 || typeFrame.type() == type) &&
 						(quality == (char) -1 || (HasQuality(&ref) && Item_getQuality(&ref) == quality)) &&

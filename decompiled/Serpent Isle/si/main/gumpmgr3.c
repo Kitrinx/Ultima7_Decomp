@@ -46,34 +46,13 @@
 #include "type.h"
 #include "preload.h"
 #include "systimer.h"
+#include "lsgump.h"
 #include "iteminfo.h"
 #include "collide.h"
 #include "u7map.h"
 #include "slider.h"
 
-/* the save, load and options dialog */
-struct SaveGump : Control {
-	SaveGump();
-	~SaveGump();
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-	void draw(View *);
-};
-
 /* a dialog that asks for a number */
-struct SliderGump : Control {
-	ProportionalTextPrinter text;
-	SizedSprite accept;
-	RepeatButton down, up;
-	int thumbShape, backgroundShape, endShape;
-	int minimum, maximum, step;
-	int left, right, x, y, value;
-	SliderGump(int, int, int, int, int, int);
-	void moveTo(int, int);
-	void draw(View *);
-	unsigned char handle(MouseState *);
-};
-
 struct GumpFile : DataNode {
 	char *name();
 	void load(char *dir);

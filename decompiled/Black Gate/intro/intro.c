@@ -7,6 +7,7 @@
 #include <process.h>
 #include <stdlib.h>
 #include <string.h>
+#include "init.h"
 #include "lowlevel.h"
 #include "vidmode.h"
 #include "screen.h"
@@ -100,42 +101,10 @@
 #define CUE_MOUTH_CLOSED    7
 #define CUE_HEAD            8
 
-/* The BIOS video mode to go back to; 3 is color text. */
-struct VideoMode {
-	unsigned char mode;
-	VideoMode() : mode(3) {}
-};
-
 /* Audio settings: each is 0 unset, AUDIO_OFF or AUDIO_ON. */
 struct AudioOptions {
 	unsigned char music, speech, effects;
 	AudioOptions() { music = speech = effects = 0; }
-};
-
-/* The sound setup: a music device with its port, and a digital device. */
-struct SoundConfig {
-	char device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int musicPort;
-	int speechPort;
-	int irq;
-	int dma;
-	char speechEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int isRoland();
-	int isAdlib();
-	int isSoundBlaster();
-	int hasMusic();
-};
-
-/* A stopwatch that can be stopped and restarted. */
-struct Stopwatch {
-	char running;
-	unsigned long start, total;
-	Stopwatch() { total = start = 0; }
-	void begin() { start = TickCount; running = 1; }
 };
 
 /* Fills a view with frames of random pixels in one color, as a television's static. */
@@ -1268,11 +1237,11 @@ void ConfigureSound(char *configuration, char *preferences, int *irq, int *port,
 		ReportOutOfNearMemory();
 	strcpy(preferencesPath, preferences);
 	SoundSetup.readConfig(configuration);
-	if ((unsigned char) SoundSetup.isAdlib() || (unsigned char) SoundSetup.isSoundBlaster()) {
+	if (SoundSetup.isAdlib() || SoundSetup.isSoundBlaster()) {
 		strcpy(MusicFlexName, DataPath(StaticPath, "introadm.dat"));
 		*device = MUSIC_DEVICE_ADLIB;
 	}
-	if ((unsigned char) SoundSetup.isRoland()) {
+	if (SoundSetup.isRoland()) {
 		strcpy(MusicFlexName, DataPath(StaticPath, "intrordm.dat"));
 		*device = MUSIC_DEVICE_MT32;
 	}
@@ -1283,7 +1252,7 @@ void ConfigureSound(char *configuration, char *preferences, int *irq, int *port,
 		SpeechEnabled = 1;
 	else
 		SpeechEnabled = 0;
-	if ((unsigned char) SoundSetup.hasMusic()) {
+	if (SoundSetup.hasMusic()) {
 		EnableMusic();
 		EnableSfx();
 	}

@@ -23,9 +23,8 @@
 #include "init.h"
 #include "item.h"
 #include "u7sound.h"
-
-extern objref AvatarRef;
-extern unsigned char ShouldExitMainGameLoop;
+#include "npcref.h"
+#include "debug.h"
 
 unsigned char RestartRequested = 0;
 unsigned char EndgameRequested = 0;
@@ -60,7 +59,7 @@ void far RunGameStep(void)
 			(int) Item_getY(AvatarRef), Item_getZ(&AvatarRef));
 	AutorouteActive = ContinueAutoroute();
 	UpdatePartyFollow();
-	if ((char) (GameTime.ticks % TICKS_PER_HOUR == 0) || !PendingSteps)
+	if (GameTime.onTheHour() || !PendingSteps)
 		UpdateNPCStatus();
 	RunActionQueue();
 	UpdateNPCs(PendingSteps > 0);

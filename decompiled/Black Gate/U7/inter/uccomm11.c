@@ -20,10 +20,6 @@
 #include "convmgr.h"
 #include "combmode.h"
 
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-#define NPC(p)  GetNpcBufferForIbo(p)
 #define TYPE(rec)   ((rec)->typeFrame & 0x3ff)
 
 #define SIGN_TEXT_SIZE  60

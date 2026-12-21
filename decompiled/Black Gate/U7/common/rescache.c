@@ -14,28 +14,6 @@
 #include "memapi.h"
 #include "rescache.h"
 
-class CacheManager {
-	RecordCache *owner;
-public:
-	virtual void loaded(int, CacheEntry *) = 0;
-	virtual void evicted(int, CacheEntry *, unsigned char) = 0;
-};
-
-struct RecordCache {
-	CacheEntryPool pool;
-	unsigned long capacity;
-	CacheManager *manager;
-	unsigned long allocation;
-	unsigned long end;
-	CacheEntry *firstGap;
-	CacheEntry *first;
-	CacheEntry *mru;
-	int count;
-	unsigned long used;
-	unsigned char checking;
-	void charge(long n) { used += n; }
-};
-
 /* a size asking for the whole cache */
 #define WHOLE_CACHE 0xf0000000UL
 
@@ -52,7 +30,7 @@ void far Cache_releaseEntry(RecordCache *cache, CacheEntry *entry)
 {
 	int id = entry->id;
 
-	cache->manager->evicted(id, entry, 1);
+	cache->manager->releaseSlot(id, entry, 1);
 	entry->id = RELEASED_ID;
 }
 
@@ -266,7 +244,7 @@ unsigned long far Cache_evictOldest(RecordCache *cache, unsigned long needed, Ca
 			Cache_reportError(cache, 0xa020, 0);
 	}
 	if (!entry->released())
-		cache->manager->evicted(entry->id, entry, 0);
+		cache->manager->releaseSlot(entry->id, entry, 0);
 	freed = entry->size;
 	entry->older->newer = entry->newer;
 	entry->newer->older = entry->older;
@@ -434,7 +412,7 @@ CacheEntry *far Cache_allocate(RecordCache *cache, unsigned long size, int id)
 	cache->charge(size);
 	cache->count++;
 	if (!entry->released())
-		cache->manager->loaded(id, entry);
+		cache->manager->setSlot(id, entry);
 	return entry;
 }
 

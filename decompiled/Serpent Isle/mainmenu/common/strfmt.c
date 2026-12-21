@@ -10,25 +10,27 @@
 
 extern "C" {
 
-/* printf into WorkString; the argument list starts at first */
-char *FormatWorkstring(char *fmt, int first, ...)
+/* printf into WorkString */
+char *FormatWorkstring(char *fmt, ...)
 {
 	va_list args;
 
 	if (fmt != GetWorkString(&WorkString)) {
-		args = (va_list) &first;
+		va_start(args, fmt);
 		vsprintf(GetWorkString(&WorkString), fmt, args);
+		va_end(args);
 	}
 	return GetWorkString(&WorkString);
 }
 
-char *FormatString(char *dest, char *fmt, int first, ...)
+char *FormatString(char *dest, char *fmt, ...)
 {
 	va_list args;
 
 	if (fmt != GetWorkString(&WorkString)) {
-		args = (va_list) &first;
+		va_start(args, fmt);
 		vsprintf(GetWorkString(&WorkString), fmt, args);
+		va_end(args);
 	}
 	strcpy(dest, GetWorkString(&WorkString));
 	return dest;

@@ -1,6 +1,7 @@
 #ifndef IFF_H
 #define IFF_H
 
+#include <string.h>
 #include "memfile.h"
 
 /* "FORM", its size and its type: where a form's chunks begin. */
@@ -92,5 +93,23 @@ struct IffFile : MemoryFile {
 
 char *GetFormType(char *name);
 void DumpIff(char *name);
+
+inline IffChunk::IffChunk(IffChunk *outer, ChunkHeader *header)
+{
+	prev = outer;
+	start = header->start;
+	size = header->size;
+	strcpy(id, header->id);
+	end = header->end;
+}
+
+inline IffChunk::~IffChunk()
+{
+}
+
+inline IffFile::IffFile(char *name, char mode)
+{
+	open(name, mode);
+}
 
 #endif

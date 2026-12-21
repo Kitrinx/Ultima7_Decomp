@@ -96,9 +96,6 @@ MM_MAIN_O1Pvi0 = fontprn.obj flexprn.obj controls.obj textspr.obj \
 $(MM_MAIN_O1Pvi0):
 	$(CC) -O -1 -P -vi- main\$&.c
 
-MM_MAIN_OG = vidmode.obj
-$(MM_MAIN_OG):
-	$(CC) -O -G main\$&.c
 
 MM_MAIN_OGPb0 = chkfile.obj
 $(MM_MAIN_OGPb0):
@@ -112,7 +109,7 @@ MM_MAIN_VIDEO_ASM = crtport.obj vretrace.obj
 $(MM_MAIN_VIDEO_ASM):
 	$(AS) /mx main\video\$&.asm
 
-MM_MAIN_VIDEO_OG = colormap.obj
+MM_MAIN_VIDEO_OG = colormap.obj vidmode.obj
 $(MM_MAIN_VIDEO_OG):
 	$(CC) -O -G main\video\$&.c
 
@@ -202,7 +199,7 @@ all_1: $(MM_ASM) $(MM_COMMON_ASM) $(MM_COMMON_O1P) $(MM_COMMON_O1Pdvi0) \
 	$(MM_COMMON_O1Pvi0) $(MM_MAIN_DOS_ASM) $(MM_MAIN_MEM_ASM) \
 	$(MM_MAIN_MEM_OG) $(MM_MAIN_MEM_OGP) $(MM_MAIN_MEM_OGPd)
 
-all_2: $(MM_MAIN_O1) $(MM_MAIN_O1P) $(MM_MAIN_O1Pvi0) $(MM_MAIN_OG) \
+all_2: $(MM_MAIN_O1) $(MM_MAIN_O1P) $(MM_MAIN_O1Pvi0) \
 	$(MM_MAIN_OGPb0) $(MM_MAIN_PALETTE_ASM) $(MM_MAIN_VIDEO_ASM) \
 	$(MM_MAIN_VIDEO_OG) $(MM_MAIN_VIDEO_OGP) $(MM_MAIN_XMM_ASM)
 

@@ -4,18 +4,16 @@
 
 #include "screen.h"
 #include "vidmode.h"
+#include "view.h"
 #pragma inline
 
 #define EQUIPMENT_FLAGS 10h     /* BIOS equipment flags, 0040:0010 */
 #define SLOT_COUNT 256
 
-struct View;
-
 char DisplayMode = -1;
 char UnusedModeByte = 3;
 char BiosVideoModes[] = { 0x13, 0x0d, 0x04, 0x09, 0x07, 0 };  /* BIOS video mode for each display mode */
 int SlotRunLengths[SLOT_COUNT]; /* a run's length at each slot it holds, 0 when free */
-extern struct View ScreenView;
 
 void pascal SetBiosVideoMode(char mode);
 

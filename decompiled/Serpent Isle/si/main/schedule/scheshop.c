@@ -13,11 +13,7 @@
 #include "actitem.h"
 #include "usehook.h"
 #include "script.h"
-
-extern int DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
 
 /*
  * Tend shop: loiter within eight cells of where the activity started, and now and then go to meet an

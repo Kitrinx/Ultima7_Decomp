@@ -34,7 +34,7 @@ unsigned char GetMapFirstRegion(Coord map)
 /* the region holding x, y on a map */
 int GetRegionAt(CellCoord x, CellCoord y, CellCoord map)
 {
-	if ((char)(map.value == CurrentMap.value))
+	if (map == CurrentMap)
 		return (x >> 8) + (y >> 8) * MapWidth + MapFirstRegion;
 	return (x >> 8) + (y >> 8) * MapSizes[map] + GetMapFirstRegion(map);
 }

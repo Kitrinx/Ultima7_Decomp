@@ -24,6 +24,8 @@
 #include "debug.h"
 #include "initwp.h"
 #include "equip.h"
+#include "npcref.h"
+#include "view.h"
 
 struct VoodooAddress {
 	long address;
@@ -37,11 +39,8 @@ struct Hotspot {
 	unsigned char x, y;
 };
 
-extern objref AvatarRef;
-#define NPC(p) GetNpcBufferForIbo(p)
 #define FLAG(p, m) ((unsigned char) ((NPC(p)->status & (m)) != 0))
 
-extern View Viewport;
 
 int CastingFramesLeft = 0;
 /* WIHH.DAT: per type, the offset of its frames' hotspots. */
@@ -190,7 +189,7 @@ void far DrawHeldItem(ItemId obj, int x, int y)
 	target->position = source->position;
 	target->typeFrame = source->typeFrame;
 	npcTypeFrame = base.typeFrame;
-	flipped = (npcTypeFrame.bits & 0x8000) == 0x8000;
+	flipped = npcTypeFrame.flipped();
 	held.off = 0;
 	if (CastingFramesLeft != 0 && npc.off == AvatarRef.off) {
 		CastingFramesLeft--;

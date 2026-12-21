@@ -72,12 +72,12 @@ unsigned char DetectDisplay()
 	probe.row = 49;
 	SetCursor(&probe, 0);
 	GetCursor(&probe, 0);
-	if ((int) probe.row != 49) {
+	if (probe.getRow() != 49) {
 		display = DISPLAY_EGA;
 		probe.row = 39;
 		SetCursor(&probe, 0);
 		GetCursor(&probe, 0);
-		if ((int) probe.row != 49)
+		if (probe.getRow() != 49)
 			display = DISPLAY_CGA;
 	}
 	SetCursor(&saved, 0);

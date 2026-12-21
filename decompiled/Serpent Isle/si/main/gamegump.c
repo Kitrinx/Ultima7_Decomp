@@ -38,7 +38,6 @@ unsigned char HackMoverEnabled = 0;
 
 #define TYPE(r) ((r).ptr()->typeFrame & 0x3ff)
 #define TYPE_CLASS(r) (gItemTypeInfo[TYPE(r)].typeClass)
-#define IS_VALID(r) ((unsigned char) ((r).off != 0))
 #define IS_CLASS(r, f) ((unsigned char) (TYPE_CLASS(r) == (f)))
 
 objref WorldGump::object()
@@ -90,7 +89,7 @@ unsigned char WorldGump::handle(MouseState *state)
 	int mx, my;
 
 	FindItemAtScreenPoint(&obj, MouseState_getX(state), state->y, &MainWorldView, &gShapeManager, 1);
-	if (!IS_VALID(obj)) {
+	if (!obj.valid()) {
 		if (PickingItem && state->action == MOUSE_CLICK)
 			return GUMP_PICK_GROUND;
 		return GUMP_HANDLED;
@@ -158,11 +157,11 @@ unsigned char WorldGump::accepts(objref dragged, int x, int y)
 	unsigned char moved = 0;
 
 	FindItemAtScreenPoint(&target, x, y, &MainWorldView, &gShapeManager, 1);
-	if (IS_VALID(target) && !IS_CLASS(target, TYPE_CLASS_HUMAN) && !IS_CLASS(target, TYPE_CLASS_MONSTER)
+	if (target.valid() && !IS_CLASS(target, TYPE_CLASS_HUMAN) && !IS_CLASS(target, TYPE_CLASS_MONSTER)
 		&& !CanStackWith(&target, dragged)) {
 		int rise = (unsigned char) (Item_getZ(&target) + gItemTypeInfo[TYPE(target)].height) * 4;
-		int w = GetFootprintX(*(TypeFrame far *)&target.ptr()->typeFrame);
-		int h = GetFootprintY(*(TypeFrame far *)&target.ptr()->typeFrame);
+		int w = GetFootprintX(target.ptr()->asTypeFrame());
+		int h = GetFootprintY(target.ptr()->asTypeFrame());
 		int tx, ty;
 
 		WorldCoordsToScreen(Item_getX(target), Item_getY(target), &tx, &ty);
@@ -179,7 +178,7 @@ unsigned char WorldGump::accepts(objref dragged, int x, int y)
 		}
 	}
 	PickWorldCoordsOnItem(x, y, &wx, &wy, &wz, &target, 1);
-	if (IS_VALID(target)) {
+	if (target.valid()) {
 		if (!CanAvatarReach(target, 0)) {
 			ReportNoCanDo(7);
 			return 0;
@@ -217,7 +216,7 @@ unsigned char WorldGump::accepts(objref dragged, int x, int y)
 				MarkItemOkayToTake(t);
 			}
 			Item_setQuantity(target,
-				(unsigned char)Item_getQuantity(&target) + (unsigned char)Item_getQuantity(&dragged), 0);
+				Item_getQuantity(&target) + Item_getQuantity(&dragged), 0);
 			Item_clearTemporary(&target);
 			ZapDetachedItem(&dragged);
 			return 1;

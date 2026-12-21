@@ -8,9 +8,6 @@
 #include "u7npc.h"
 #include "random.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* Kid games: play tag, over and over; the only game on the list. */
 void far RunKidGamesSchedule(objref *npc)
 {

@@ -12,7 +12,7 @@ int WorkstringSize = 0;
 
 /* A static one of these sets up the shared work string before main and frees it at exit. */
 class WorkstringOwner {
-	char unused;
+	char reporting;
 public:
 	WorkstringOwner()
 	{

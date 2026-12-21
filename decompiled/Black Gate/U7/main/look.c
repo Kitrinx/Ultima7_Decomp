@@ -3,6 +3,7 @@
  * Original folder unknown.
  */
 
+#include <dos.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -14,7 +15,6 @@
 #include "type.h"
 #include "gumpmgr.h"
 
-#define MK_FP(seg, ofs) ((void _seg *) (seg) + (void near *) (ofs))
 #define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
 
 /* a line of text read in pieces from pos */
@@ -29,7 +29,6 @@ struct LookScanner {
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 #define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
-#define IS_VALID(r) ((char) ((r) != 0))
 
 char *DescriptFileName = "DESCRIPT.FLX";
 
@@ -149,26 +148,26 @@ void far ProduceItemDisplayName(char *out, unsigned type, unsigned char quantity
 /* bark the name of the item PickWorldItem returns */
 void far LookAtItem(void)
 {
-	int obj;
+	objref obj;
 	unsigned char quantity;
 	int type, frame;
 	unsigned char counted;
 
-	if (!PickWorldItem((objref *)&obj)) {
+	if (!PickWorldItem(&obj)) {
 		MouseState unusedState;
 
 		unusedState = *GetLastMouseState();
-		if (IS_VALID(obj)) {
-			type = TYPE(ITEM(obj));
-			frame = FRAME(ITEM(obj));
-			counted = TYPE_CLASS(ITEM(obj)) == TYPE_CLASS_QUANTITY;
+		if (obj.valid()) {
+			type = TYPE(ITEM(obj.off));
+			frame = FRAME(ITEM(obj.off));
+			counted = TYPE_CLASS(ITEM(obj.off)) == TYPE_CLASS_QUANTITY;
 			if (!counted)
 				quantity = 0;
 			else
-				quantity = Item_getQuantity((objref *)&obj);
+				quantity = Item_getQuantity(&obj);
 			LookScanner name;
 			ProduceItemDisplayName(name.text, type, quantity, frame);
-			SpriteManager_barkOnItem(&gSpriteManager, obj, name.text, 0, 15, 1);
+			SpriteManager_barkOnItem(&gSpriteManager, obj.off, name.text, 0, 15, 1);
 		}
 	}
 }

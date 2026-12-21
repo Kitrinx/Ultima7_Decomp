@@ -2,6 +2,7 @@
  * Borland C++ 2.0 -mm -O -G -P -Y rebuilds it byte for byte as C++.
  */
 
+#include <dos.h>
 #include "typefram.h"
 #include "iteminfo.h"
 #include "itemrec.h"
@@ -21,28 +22,15 @@
 #include "mapview.h"
 #include "spell.h"
 #include "cast.h"
+#include "item.h"
 
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
+#undef ITEM
 #define ITEM(ref) ((struct ItemRecord far *)MK_FP(ItemBufferSegment, (ref).off))
 #define TYPE(ref) (ITEM(ref)->typeFrame & 0x3ff)
 #define TYPE_CLASS(ref) (gItemTypeInfo[TYPE(ref)].typeClass)
 #define IS_CLASS(ref, n) ((unsigned char)(TYPE_CLASS(ref) == (n)))
 
-/* A copy of a reference, made so its address can be passed on */
-struct RefCopy {
-	int value;
-	RefCopy(objref item) { value = item.off; }
-};
-
-extern unsigned char far IsItemDetached(objref *ref);
-extern char far Item_delete(objref *ref);
-extern void far Item_storeQuantity(objref *, unsigned char);
-extern void far Item_setFrame(objref *, int);
-extern unsigned char far Item_getQuantity(objref *ref);
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
 extern unsigned far SpellReagents[];
-
 
 int SpellCost;
 objref ReagentItems[11];
@@ -138,11 +126,11 @@ unsigned char CanCastSpell(objref caster, int spell, unsigned char useReagents, 
 		if (useMana) {
 			int circle = spell / 8;
 			SpellCost = circle + 1;
-			mana = GetMana((objref *)&RefCopy(caster));
+			mana = GetMana(&NPCRef(caster));
 			if (SpellCost > mana) {
 				return 0;
 			}
-			if (Npc_getLevel((objref *)&RefCopy(caster)) < circle) {
+			if (Npc_getLevel(&NPCRef(caster)) < circle) {
 				return 0;
 			}
 		}
@@ -179,7 +167,7 @@ unsigned char TryToCastSpell(objref caster, int spell, unsigned char useReagents
 			}
 		}
 		if (useMana)
-			SetMana((objref *)&RefCopy(caster), GetMana((objref *)&RefCopy(caster)) - SpellCost);
+			SetMana(&NPCRef(caster), GetMana(&NPCRef(caster)) - SpellCost);
 	}
 	LeaveVehicle();
 	savedHack = HackMoverEnabled;

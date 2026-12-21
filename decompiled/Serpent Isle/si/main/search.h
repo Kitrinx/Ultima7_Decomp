@@ -43,7 +43,7 @@ char FindItemInContainer(AreaSearch *search, objref container, int flags, int ty
 int far StepContainerSearch(AreaSearch *search);
 void StepAreaSearch(AreaSearch *search);
 char far FindItem(AreaSearch *search);
-char far FindNearestItem(AreaSearch *search, Loc x, Loc y, int radius, int flags, int type, char quality, int frame);
+unsigned char far FindNearestItem(AreaSearch *search, Loc x, Loc y, int radius, int flags, int type, char quality, int frame);
 
 /* The same, limited to items between two heights. */
 char far FindItemAtPointInZRange(AreaSearch *search, int *x, int *y, int flags, int type, char quality,

@@ -24,20 +24,10 @@
 #include "partymov.h"
 #include "weight.h"
 
-extern objref AvatarRef;
-extern void far SendNPCToLunch(NPCRef npc);
-
 #define USECODE_CONTAINER_TYPE  486
 #define AVATAR_TYPE             721
 
 #define IS_CLASS(r, c) ((char)(gItemTypeInfo[(r).type()].typeClass == (c)))
-#define INFO_FLAG(v, bit) ((unsigned char)((v).flags & (bit)))
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -135,7 +125,7 @@ void far UC_IsNpc(Value *args, Value *ret)
 	int item = ITEM_ARG(args - 1);
 	objref ref = item;
 
-	ret->appendInt((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[ref.type()].typeClass] & CLASS_NPC) != 0));
+	ret->appendInt(ref.isNpc());
 }
 
 /* 0x2b: the party, last member first */
@@ -179,8 +169,8 @@ void far UC_RemoveItem(Value *args)
 			|| ref.type() == AVATAR_TYPE)
 			return;
 		if (IS_CLASS(ref, TYPE_CLASS_HUMAN)
-			|| IS_CLASS(ref, TYPE_CLASS_MONSTER) && !INFO_FLAG(GetItemZAndStuff(&ref), 8))
-			SendNPCToLunch(NPCRef(ref));
+			|| IS_CLASS(ref, TYPE_CLASS_MONSTER) && !IsTemporary(&ref))
+			SendNPCToLunch(ref);
 		else
 			Item_delete(&ref);
 	}
@@ -238,7 +228,7 @@ void far UC_GetNpcNumber(Value *args, Value *ret)
 
 	if (ref == AvatarRef)
 		ret->appendInt(UC_AVATAR);
-	else if ((char)ref.valid())
+	else if (ref.valid())
 		ret->appendInt(-Item_getNpcNumber(&ref));
 	else
 		ret->appendInt(0);

@@ -14,16 +14,9 @@
 #include "voolook.h"
 #include "trigger.h"
 #include "actqueue.h"
+#include "npcref.h"
 
 #define EGG(r) ((EggRecord far *)MK_FP(ItemBufferSegment, ITEM((r).off)->data.extra))
-
-struct Script {
-	unsigned char length, data[127];
-	Script() { length = 1; }
-	unsigned char valid() { return length != 0; }
-};
-
-extern objref AvatarRef;
 
 inline unsigned char IsUnderRoof(objref r) { return IsUnderMountain(r); }
 

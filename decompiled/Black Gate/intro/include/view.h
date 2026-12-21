@@ -5,6 +5,7 @@
 #define SCREEN_WIDTH    320
 #define SCREEN_HEIGHT   200
 
+#ifdef __cplusplus
 struct Point {
 	int x0, y0;
 	Point() { x0 = 0; y0 = 0; }
@@ -36,8 +37,19 @@ struct View : ViewId, ViewRows {
 	View() {}
 	View(int x0, int y0, int x1, int y1) : clip(x0, y0, x1, y1) {}
 };
+#else
+struct Rect {
+	int x0, y0, x1, y1;
+};
 
-extern View ScreenView;
-extern View Viewport;
+struct View {
+	int segment;
+	unsigned *rows;
+	struct Rect clip;
+};
+#endif
+
+extern struct View ScreenView;
+extern struct View Viewport;
 
 #endif

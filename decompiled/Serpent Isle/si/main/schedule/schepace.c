@@ -32,9 +32,6 @@ inline char FindItemAt(AreaSearch *search, Loc x1, Loc y1, Loc x2, Loc y2, int f
 	return FindItemInArea(search, x1, y1, x2, y2, flags, type, quality, frame);
 }
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* the direction the NPC paces in, kept in the first argument */
 inline int GetHeading(objref *p)
 {

@@ -46,7 +46,7 @@ void far RetargetItemScripts(unsigned target, unsigned replacement);
 void far RunActionQueue();
 void far DumpActionQueue();
 int far GetActionCount();
-int far IsActionQueueRoom();
+unsigned char far IsActionQueueRoom();
 
 extern char *ActionFileName;
 

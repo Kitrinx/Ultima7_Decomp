@@ -40,22 +40,8 @@
 #include "crimeov1.h"
 
 unsigned char CrimeUsecodeOff = 0;     /* never referenced */
-
-struct MonsterRef {
-	int index;
-	MonsterRef() {}
-	MonsterRef(int n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	unsigned char none() { return index == 0; }
-};
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) NPC(p)->schedules[NPC(p)->currentSchedule]
 #define NPC_TYPE(n) (ITEM((n).off)->typeFrame & 0x3ff)
 
-inline unsigned char IsAsleep(objref *p) { return (NPC(p)->status & NPC_ASLEEP) != 0; }
-inline unsigned char IsParalyzed(objref *p) { return (NPC(p)->status & NPC_PARALYZED) != 0; }
-inline unsigned char HasNoHealth(objref *p) { return (char)Item_getHitPoints(p) <= 0; }
 inline unsigned char IsKindAtLeast(ItemInfo far &info, unsigned char value)
 {
 	return info.kind() >= value;

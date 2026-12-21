@@ -13,9 +13,6 @@
 #include "text.h"
 #include "script.h"
 #include "search.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FACING(p) ((unsigned char) (NPC(p)->status & 7))
 
 /* Farm: work the crops with a scythe, barking now and then. */

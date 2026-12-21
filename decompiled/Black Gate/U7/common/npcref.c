@@ -42,8 +42,6 @@ struct NpcExtra {
 	unsigned char npcNumber;
 };
 
-extern int NpcItemRefs[];
-
 int FacingFrameOffsets[] = { 0, 48, 16, 32 };
 objref AvatarRef;
 int FreeNpcNumbers = -1;
@@ -128,7 +126,7 @@ unsigned char far Npc_getDexterity(objref *ref)
 
 	value = GetNpcBufferForIbo(ref)->dexterity;
 	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_PARALYZED) || NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD)
-		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || (signed char)Item_getHitPoints(ref) <= 0) {
+		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || Item_getHitPoints(ref) <= 0) {
 		value = 0;
 	} else {
 		if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_CURSED))
@@ -181,7 +179,7 @@ unsigned char far Npc_getCombat(objref *ref)
 
 	value = GetNpcBufferForIbo(ref)->combat;
 	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_PARALYZED) || NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD)
-		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || (signed char)Item_getHitPoints(ref) <= 0) {
+		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || Item_getHitPoints(ref) <= 0) {
 		value = 1;
 	} else {
 		if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_CURSED))
@@ -211,11 +209,9 @@ int far Npc_getLevel(objref *ref)
 	return level;
 }
 
-int far Item_isAvatar(objref *ref)
+unsigned char far Item_isAvatar(objref *ref)
 {
-	if (ref->off == AvatarRef.off)
-		return 1;
-	return 0;
+	return ref->off == AvatarRef.off;
 }
 
 /* Creates an NPC at x, y, z: a human takes a numbered NPC slot, anything else a monster slot. Its
@@ -426,7 +422,7 @@ unsigned char far IsNpcUnconscious(objref *ref)
 {
 	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_PARALYZED)
 		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP)
-		|| (unsigned char)((signed char)Item_getHitPoints(ref) <= 0)
+		|| (unsigned char)(Item_getHitPoints(ref) <= 0)
 		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD))
 		return 1;
 	return 0;

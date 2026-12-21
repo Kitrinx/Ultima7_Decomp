@@ -14,6 +14,9 @@
 #include "mouse.h"
 #include "camera.h"
 #include "systimer.h"
+#include "gumpmgr.h"
+
+extern View Viewport;
 
 void *operator new(unsigned);
 void operator delete(void *);
@@ -21,32 +24,11 @@ void operator delete(void *);
 struct View;
 struct Control;
 
-struct String {
-	char *str;
-	int len;
-	String() { str = 0; len = 0; }
-	~String();
-	String &operator=(char far *);
-};
-
-struct Caption : Control {
-	int x, y;
-	String message;
-	Timer delay;
-	Caption();
-	Caption(int, int, char *);
-	void draw(View *);
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-};
-
 struct Rect : Point {
 	int x1, y1;
 	Rect(int a, int b, int c, int d) : Point(a, b) { x1 = c; y1 = d; }
 	int contains(int px, int py) { return (px >= x) & (px <= x1) & (py >= y) & (py <= y1); }
 };
-
-extern View Viewport;
 
 ControlNode::ControlNode() { child = 0; }
 

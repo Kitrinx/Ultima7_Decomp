@@ -18,13 +18,9 @@
 #include "text.h"
 #include "script.h"
 #include "search.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FACING(p) ((unsigned char) (NPC(p)->status & 7))
 #define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define VALID(n) ((char) ((n) != 0))
 
 /*
  * Mine: take up a pick and hack at lead or iron ore. Now and then the rock ahead cracks a frame
@@ -32,7 +28,7 @@
  */
 void far RunMinerSchedule(objref *npc)
 {
-	int created;
+	objref created;
 	Coord x, y;
 	int z;
 	AreaSearch rock;
@@ -80,8 +76,8 @@ void far RunMinerSchedule(objref *npc)
 					z = Item_getZ(&rock.current);
 					Item_delete(&rock.current);
 					created = CreateCarriedItem(RollChance(2) ? 645 /* gold nugget */ : 760 /* gem */, npc->off);
-					if (VALID(created))
-						Item_move((objref *) &created, x, y, z);
+					if (created.valid())
+						Item_move(&created, x, y, z);
 					/* "Eureka!", "I am rich!" or "I must be worthy!" */
 					if (RollChance(2))
 						SpriteManager_barkOnItem(&gSpriteManager, npc->off,

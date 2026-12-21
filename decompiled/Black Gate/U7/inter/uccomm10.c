@@ -20,6 +20,7 @@
 #include "type.h"
 #include "npcref.h"
 #include "midiplay.h"
+#include "u7ibuf.h"
 
 /* the flag numbers usecode tests, sets and clears */
 #define ITEM_FLAG_INVISIBLE         0
@@ -62,21 +63,9 @@ inline void ChangeActivity(NPCRef &npc, char activity)
 	npc.buffer()->schedules[npc.buffer()->currentSchedule].state = 1;
 }
 
-struct MonsterRef {
-	int index;
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-};
-
-extern unsigned char AvatarDontMove;
-extern unsigned char OinkMode;
 extern int ActiveSailor;
-extern int CurrentVehicle;
-extern int ActiveBarge;
 
 #define NPC_FLAG(r, bits) ((unsigned char)((NPCRef(r).buffer()->status & (bits)) != 0))
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 

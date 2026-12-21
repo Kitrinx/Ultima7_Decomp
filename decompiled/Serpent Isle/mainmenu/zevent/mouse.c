@@ -19,7 +19,6 @@ MouseFunc MouseHandlers[MOUSE_HANDLER_SLOTS];
 int MouseHandlerMasks[MOUSE_HANDLER_SLOTS];
 
 /* The file name is the whole message; the line is passed but never printed. */
-#define MOUSE_ERROR(line)   FatalError(__FILE__, line)
 
 /* The driver counts two columns per pixel, so (320, 100) is the middle of the screen. */
 Mouse::Mouse()
@@ -181,7 +180,7 @@ void MouseHandler::attach(MouseFunc fn, int mask)
 	struct SREGS sregs;
 
 	if (MouseHandlerCount >= MOUSE_HANDLER_SLOTS)
-		MOUSE_ERROR(331);
+		FatalError(__FILE__, 331);
 	slot = MouseHandlerCount;
 	MouseHandlers[MouseHandlerCount] = fn;
 	MouseHandlerMasks[MouseHandlerCount] = mask;

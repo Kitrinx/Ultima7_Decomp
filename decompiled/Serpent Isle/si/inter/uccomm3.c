@@ -18,20 +18,12 @@
 #include "party.h"
 #include "coord.h"
 #include "sche.h"
+#include "movepath.h"
 
 extern unsigned char far StartAutoroute(Coord x, Coord y, char z, int silent, int callback, int argument, int event,
 	char discard);
-extern void SetRouteFailureUsecode(int, int, int);
 extern void far PathfindNPC(int number, Coord x, Coord y, char z, unsigned char event, int item, int func,
 	unsigned char flag);
-
-#define UCCOMM_ERROR(line)  AssertFail(__FILE__, line)
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-#define NPC(p)  GetNpcBufferForIbo(p)
-#define CUR_SCHED(p)    (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -46,7 +38,7 @@ void far UC_SetSpeaker(Value *args, Value *)
 	else if (npc < 0 && npc > UC_AVATAR)
 		face = -npc;
 	else
-		UCCOMM_ERROR(162);
+		AssertFail(__FILE__, 162);
 	frame = ARG(args - 2, 1);
 	ShowSpeaker(face, frame);
 }
@@ -68,7 +60,7 @@ void far UC_CloseSpeaker(Value *args, Value *)
 	else if (npc < 0 && npc > UC_AVATAR)
 		face = -npc;
 	else
-		UCCOMM_ERROR(203);
+		AssertFail(__FILE__, 203);
 	RemoveSpeaker(face);
 }
 
@@ -83,7 +75,7 @@ void far UC_SetSpeaker0(Value *args, Value *)
 	else if (npc < 0 && npc > UC_AVATAR)
 		face = -npc;
 	else
-		UCCOMM_ERROR(226);
+		AssertFail(__FILE__, 226);
 	frame = ARG(args - 2, 1);
 	ShowSpeaker0(face, frame);
 }
@@ -99,7 +91,7 @@ void far UC_SetSpeaker1(Value *args, Value *)
 	else if (npc < 0 && npc > UC_AVATAR)
 		face = -npc;
 	else
-		UCCOMM_ERROR(247);
+		AssertFail(__FILE__, 247);
 	frame = ARG(args - 2, 1);
 	ShowSpeaker1(face, frame);
 }
@@ -210,7 +202,7 @@ void far UC_SetWorkType(Value *args, Value *)
 	char type = ARG(args - 2, 1);
 
 	if (r.valid()) {
-		if ((char)Item_isAvatar(&r) && NPC(&r)->workType == WORK_COMBAT && type != WORK_COMBAT)
+		if (Item_isAvatar(&r) && NPC(&r)->workType == WORK_COMBAT && type != WORK_COMBAT)
 			BreakOffCombat();
 		else {
 			Npc_setSchedule(&r, type);

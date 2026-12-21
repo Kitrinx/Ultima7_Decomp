@@ -8,7 +8,6 @@
 #
 #	Each list of objects shares one set of options, which its name spells:
 #	MAIN_OGPd is -O -G -P -d in this directory; b0 is -b-, vi0 is -vi-.
-#	Written by .agents/tools/si_makefile.py from the sources and the trial link.
 
 .autodepend
 
@@ -33,12 +32,12 @@ SI.CFG: MAKEFILE
 -I..\main\mem
 -I..\main\palette
 -I..\main\schedule
--I..\main\sound
 -I..\main\video
 -I..\main\xmm
 -I..\sound
 -I..\zevent
 -I..\include
+-I..\..\..\3rdparty\miles\include
 -I$(BC)\include
 | SI.CFG
 
@@ -53,12 +52,12 @@ SUB.CFG: MAKEFILE
 -I..\..\main\mem
 -I..\..\main\palette
 -I..\..\main\schedule
--I..\..\main\sound
 -I..\..\main\video
 -I..\..\main\xmm
 -I..\..\sound
 -I..\..\zevent
 -I..\..\include
+-I..\..\..\..\3rdparty\miles\include
 -I$(BC)\include
 | SUB.CFG
 
@@ -69,7 +68,7 @@ $(MAIN_OG):
 MAIN_OGP = action.obj actitem.obj actmove.obj actqueue.obj actutil.obj \
 	appts.obj bltshape.obj bodies.obj bogus.obj camera.obj collide.obj \
 	combgump.obj death.obj debug.obj eggspawn.obj endstats.obj equip.obj \
-	errors.obj explode.obj flexvoo.obj frameflg.obj getpick.obj gtimer.obj \
+	explode.obj flexvoo.obj frameflg.obj getpick.obj gtimer.obj \
 	gumps.obj itable.obj itemcmd.obj jawgump.obj legalmov.obj lunch.obj main.obj \
 	mainctrl.obj makemojo.obj movepath.obj nocando.obj operate.obj partymov.obj \
 	powder.obj script.obj scrlgump.obj search.obj selweap.obj slime.obj \
@@ -92,7 +91,7 @@ MAIN_OGPb0 = chkfile.obj
 $(MAIN_OGPb0):
 	$(CC) -O -G -P -b- $&.c
 
-MAIN_OGPd = cheat.obj cheat_ov.obj console.obj dirpack.obj initwp.obj look.obj \
+MAIN_OGPd = cheat.obj cheat_ov.obj dirpack.obj initwp.obj look.obj \
 	lookat.obj savegame.obj u7npc.obj voonpc.obj
 $(MAIN_OGPd):
 	$(CC) -O -G -P -d $&.c
@@ -146,7 +145,7 @@ $(COMMON_OG):
 	$(CC) -O -G ..\common\$&.c
 
 COMMON_OGP = barge.obj bitarray.obj cacheent.obj datanode.obj dcache.obj \
-	flex.obj flxcach.obj flxwrite.obj itembuf.obj maps.obj npcref.obj occlude.obj \
+	flex.obj flxcach.obj flxwrite.obj itembuf.obj maps.obj memfree.obj npcref.obj occlude.obj \
 	randseed.obj schedit.obj target.obj weight.obj xformtbl.obj
 $(COMMON_OGP):
 	$(CC) -O -G -P ..\common\$&.c
@@ -155,7 +154,7 @@ COMMON_OGPY = sche.obj
 $(COMMON_OGPY):
 	$(CC) -O -G -P -Y ..\common\$&.c
 
-COMMON_OGPZ = item.obj itemovr1.obj itemovr2.obj mapview.obj
+COMMON_OGPZ = item.obj itemovr1.obj itemovr2.obj mapview.obj sortitem.obj
 $(COMMON_OGPZ):
 	$(CC) -O -G -P -Z ..\common\$&.c
 
@@ -181,11 +180,6 @@ $(COMMON_OWN_OGP):
 	$(BC)\bcc +..\main\SI.CFG -n..\main -O -G -P $&.c
 	cd ..\main
 
-COMMON_OWN_OGPZ = sortitem.obj
-$(COMMON_OWN_OGPZ):
-	cd ..\common
-	$(BC)\bcc +..\main\SI.CFG -n..\main -O -G -P -Z $&.c
-	cd ..\main
 
 COMMON_OWN_OGPd = manager.obj
 $(COMMON_OWN_OGPd):
@@ -204,6 +198,10 @@ $(INTER_OG):
 INTER_OGP = farstr.obj uccomm7.obj ucintrin.obj ucstack.obj ucvalue.obj
 $(INTER_OGP):
 	$(CC) -O -G -P ..\inter\$&.c
+
+INTER_OGPd = console.obj
+$(INTER_OGPd):
+	$(CC) -O -G -P -d ..\inter\$&.c
 
 INTER_OP = routine.obj uccomm1.obj uccomm10.obj uccomm11.obj uccomm12.obj \
 	uccomm13.obj uccomm14.obj uccomm2.obj uccomm5.obj uccomm6.obj uccomm8.obj \
@@ -239,27 +237,15 @@ $(INTER_OWN_OPd):
 	$(BC)\bcc +..\main\SI.CFG -n..\main -O -P -d $&.c
 	cd ..\main
 
-COMBAT_OGP = combat.obj combstat.obj daze.obj randstat.obj
+COMBAT_OGP = attack.obj combat.obj combatai.obj combaux.obj combmode.obj \
+	combpick.obj combstat.obj damage.obj daze.obj misstrac.obj randstat.obj
 $(COMBAT_OGP):
 	$(CC) -O -G -P combat\$&.c
 
-COMBAT_OGPY = ammo.obj armor.obj cbattack.obj crimeov1.obj equipdat.obj \
-	missile.obj monsters.obj ready.obj weapons.obj
+COMBAT_OGPY = ammo.obj armor.obj cbattack.obj combwpn.obj crime.obj \
+	crimeov1.obj equipdat.obj missile.obj monsters.obj ready.obj weapons.obj
 $(COMBAT_OGPY):
 	$(CC) -O -G -P -Y combat\$&.c
-
-COMBAT_OWN_OGP = attack.obj combatai.obj combaux.obj combmode.obj combpick.obj \
-	damage.obj misstrac.obj
-$(COMBAT_OWN_OGP):
-	cd combat
-	$(BC)\bcc +..\SUB.CFG -n.. -O -G -P $&.c
-	cd ..
-
-COMBAT_OWN_OGPY = combwpn.obj crime.obj
-$(COMBAT_OWN_OGPY):
-	cd combat
-	$(BC)\bcc +..\SUB.CFG -n.. -O -G -P -Y $&.c
-	cd ..
 
 DOS_OG = dosnull.obj
 $(DOS_OG):
@@ -275,7 +261,7 @@ MEM_OG = inthook.obj memapi.obj memhook.obj memmgr.obj memstat.obj
 $(MEM_OG):
 	$(CC) -O -G mem\$&.c
 
-MEM_OGP = memfree.obj
+MEM_OGP = errors.obj
 $(MEM_OGP):
 	$(CC) -O -G -P mem\$&.c
 
@@ -322,9 +308,9 @@ SCHEDULE_OGP = schealch.obj schearch.obj schearea.obj schebake.obj \
 $(SCHEDULE_OGP):
 	$(CC) -O -G -P schedule\$&.c
 
-MAINSOUND_ASM_M_W_ML = ail.obj
-$(MAINSOUND_ASM_M_W_ML):
-	$(AS) /m /w+ /ml /isound sound\$&.asm
+AIL_ASM = ail.obj
+$(AIL_ASM):
+	$(AS) /m /w+ /ml /i..\..\..\3rdparty\miles\include ..\..\..\3rdparty\miles\ail214\$&.asm
 
 VIDEO_OG = colormap.obj vidmode.obj
 $(VIDEO_OG):
@@ -363,7 +349,7 @@ XMM_ASM_M2 = drawline.obj fillrect.obj
 $(XMM_ASM_M2):
 	$(AS) /mx /m2 xmm\$&.asm
 
-SOUND_OGP = cspeech.obj
+SOUND_OGP = cspeech.obj sounds.obj
 $(SOUND_OGP):
 	$(CC) -O -G -P ..\sound\$&.c
 
@@ -371,7 +357,7 @@ SOUND_OGPdb0 = gsound.obj
 $(SOUND_OGPdb0):
 	$(CC) -O -G -P -d -b- ..\sound\$&.c
 
-SOUND_OWN_OGP = cflxcach.obj sounds.obj
+SOUND_OWN_OGP = cflxcach.obj
 $(SOUND_OWN_OGP):
 	cd ..\sound
 	$(BC)\bcc +..\main\SI.CFG -n..\main -O -G -P $&.c
@@ -397,9 +383,11 @@ ZEVENT_OGP = dbgfont.obj mevent.obj msclick.obj u7event.obj
 $(ZEVENT_OGP):
 	$(CC) -O -G -P ..\zevent\$&.c
 
-ZEVENT_OGPY1 = systimer.obj
-$(ZEVENT_OGPY1):
-	$(CC) -O -G -P -Y -1 ..\zevent\$&.c
+ZEVENT_OWN_OGPY1 = systimer.obj
+$(ZEVENT_OWN_OGPY1):
+	cd ..\zevent
+	$(BC)\bcc +..\main\SI.CFG -n..\main -O -G -P -Y -1 $&.c
+	cd ..\main
 
 ZEVENT_OGPd = u7point.obj
 $(ZEVENT_OGPd):
@@ -419,7 +407,7 @@ all_main: $(MAIN_OG) $(MAIN_OGP) $(MAIN_OGPY) $(MAIN_OGPYb0) $(MAIN_OGPb0) \
 	$(MAIN_OGPd) $(MAIN_OGPdY) $(MAIN_OGPdYb0) $(MAIN_OGPdb0) $(MAIN_OP) \
 	$(MAIN_OPY) $(MAIN_OPYZ) $(MAIN_OPd) $(MAIN_OPdY) $(MAIN_OPdYy0) $(MAIN_ASM)
 
-all_combat: $(COMBAT_OGP) $(COMBAT_OGPY) $(COMBAT_OWN_OGP) $(COMBAT_OWN_OGPY)
+all_combat: $(COMBAT_OGP) $(COMBAT_OGPY)
 
 all_dos: $(DOS_OG) $(DOS_ASM)
 
@@ -431,7 +419,7 @@ all_palette: $(PALETTE_OG) $(PALETTE_OGP) $(PALETTE_ASM)
 
 all_schedule: $(SCHEDULE_OG) $(SCHEDULE_OGP)
 
-all_mainsound: $(MAINSOUND_ASM_M_W_ML)
+all_ail: $(AIL_ASM)
 
 all_video: $(VIDEO_OG) $(VIDEO_OGP) $(VIDEO_ASM)
 
@@ -439,19 +427,19 @@ all_xmm: $(XMM_OG) $(XMM_OGPvi0) $(XMM_OWN_OG) $(XMM_ASM) $(XMM_ASM_M2)
 
 all_common: $(COMMON_OG) $(COMMON_OGP) $(COMMON_OGPY) $(COMMON_OGPZ) \
 	$(COMMON_OGPb0) $(COMMON_OGPd) $(COMMON_OGPdZ) $(COMMON_OGZ) \
-	$(COMMON_OWN_OGP) $(COMMON_OWN_OGPZ) $(COMMON_OWN_OGPd) $(COMMON_ASM)
+	$(COMMON_OWN_OGP) $(COMMON_OWN_OGPd) $(COMMON_ASM)
 
-all_inter: $(INTER_OG) $(INTER_OGP) $(INTER_OP) $(INTER_OPY) $(INTER_OWN_OGP) \
+all_inter: $(INTER_OG) $(INTER_OGP) $(INTER_OGPd) $(INTER_OP) $(INTER_OPY) $(INTER_OWN_OGP) \
 	$(INTER_OWN_OGPY) $(INTER_OWN_OPY) $(INTER_OWN_OPd)
 
 all_sound: $(SOUND_OGP) $(SOUND_OGPdb0) $(SOUND_OWN_OGP) $(SOUND_OWN_OGPdY) \
 	$(SOUND_OWN_OGPdb0)
 
-all_zevent: $(ZEVENT_OG) $(ZEVENT_OGP) $(ZEVENT_OGPY1) $(ZEVENT_OGPd) \
+all_zevent: $(ZEVENT_OG) $(ZEVENT_OGP) $(ZEVENT_OWN_OGPY1) $(ZEVENT_OGPd) \
 	$(ZEVENT_OWN_OGP) $(ZEVENT_ASM)
 
 # MAKE limits the length of a rule line, so SI.EXE depends on one list per directory.
 SI.EXE: all_main all_combat all_dos all_mem all_overlay all_palette \
-	all_schedule all_mainsound all_video all_xmm all_common all_inter all_sound \
+	all_schedule all_ail all_video all_xmm all_common all_inter all_sound \
 	all_zevent SI.LNK
 	$(BC)\tlink /m /s /c /d /L$(BC)\lib @SI.LNK

@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 354 (file offsets 0x0ad2e0 to 0x0ae851, 5489 bytes).
  * Borland C++ 2.0 -mm -O -G -P -Y rebuilds it byte for byte as C++.
  */
-
-/* path: crime.c */
 #include "lowlevel.h"
 #include "activity.h"
 #include "iteminfo.h"
@@ -46,13 +44,6 @@ struct CombatSaver : DataNode {
 	void load(char *);
 	void save(char *);
 };
-
-#define NPC(p) GetNpcBufferForIbo(p)
-inline unsigned char IsParalyzed(objref *p) { return (NPC(p)->status & NPC_PARALYZED) != 0; }
-inline unsigned char IsAsleep(objref *p) { return (NPC(p)->status & NPC_ASLEEP) != 0; }
-inline unsigned char HasNoHealth(objref *p) { return (char)Item_getHitPoints(p) <= 0; }
-#define CUR_SCHED(p) NPC(p)->schedules[NPC(p)->currentSchedule]
-inline unsigned char IsKindAtLeast(ItemInfo far &info, unsigned char value) { return info.kind() >= value; }
 inline unsigned char IsCharmed(objref *p) { return (NPC(p)->status & NPC_CHARMED) != 0; }
 inline unsigned char GetInitialAlignment(objref *p) { return (NPC(p)->status & 0x60) >> 5; }
 inline void StartSchedule(NPCRef &npc, char type)
@@ -149,8 +140,8 @@ int Combat::sumGroupHealth(unsigned char group)
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&npc, i);
 		if (npc.valid() && CanVisit(&npc) && GetAlignment(&npc) == group &&
-			(char)Item_getHitPoints(&npc) >= 0)
-			total += (char)Item_getHitPoints(&npc);
+			Item_getHitPoints(&npc) >= 0)
+			total += Item_getHitPoints(&npc);
 	}
 	return total;
 }

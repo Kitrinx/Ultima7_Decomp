@@ -24,16 +24,12 @@
 #include "legalmov.h"
 #include "partymov.h"
 #include "party.h"
+#include "npcref.h"
 
 /* NPC alignment bits, where 1 is good. */
 #define STATUS_ALIGNMENT    0x18
 #define STATUS_GOOD         0x08
 
-#define NPC(p) GetNpcBufferForIbo(p)
-
-struct Position { Coord x, y; char z; };
-
-extern objref AvatarRef;
 
 inline void SetNpcStatus(objref *ref, unsigned clear, unsigned set)
 {

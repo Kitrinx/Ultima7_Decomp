@@ -15,10 +15,6 @@
 #include "combpick.h"
 #include "combmode.h"
 #include "combat.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-#define IS_VALID(r) ((char) ((r).off != 0))
 #define IN_PARTY(n) ((char) (((n)->status & NPC_IN_PARTY) != 0))
 #define IS_CONJURED(n) ((unsigned char) ((n)->typeFlagsHigh & 0x40))
 
@@ -41,7 +37,7 @@ void BeginCombat(void)
 
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&npc, i);
-		if (IS_VALID(npc) && (IN_PARTY(NPC(&npc)) || IS_CONJURED(NPC(&npc)))
+		if (npc.valid() && (IN_PARTY(NPC(&npc)) || IS_CONJURED(NPC(&npc)))
 			&& NPC(&npc)->workType != WORK_WAIT && NPC(&npc)->workType != WORK_COMBAT) {
 			Npc_setSchedule(&npc, WORK_COMBAT);
 			CUR_SCHED(&npc).state = 1;
@@ -51,15 +47,15 @@ void BeginCombat(void)
 		SelectMouseCursor(32);
 	LeaveVehicle();
 	ClearPartyMissileFlags();
-	if ((char) (CombatGroups.leaders[1] != -1)) {
+	if (CombatGroups.hasLeader(1)) {
 		GetNpcIbo(&leader, CombatGroups.leaders[1]);
 		for (i = 0; i < NPC_COUNT; i++) {
 			GetNpcIbo(&member, FindLeaderAttacker(&leader));
-			if (IS_VALID(member) == 0)
+			if (member.valid() == 0)
 				return;
 			GetNpcIbo(&target, FindNearestNpc(&member, Item_getX(member),
 				Item_getY(member), 1, ATTACK_PROTECT, 0));
-			if (IS_VALID(target) == 0)
+			if (target.valid() == 0)
 				return;
 			Npc_setTarget(&target, Item_getNpcNumber(&member), 1);
 		}
@@ -75,7 +71,7 @@ void BreakOffCombat(void)
 
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&npc, i);
-		if (IS_VALID(npc) && (IN_PARTY(NPC(&npc)) || IS_CONJURED(NPC(&npc)))
+		if (npc.valid() && (IN_PARTY(NPC(&npc)) || IS_CONJURED(NPC(&npc)))
 			&& NPC(&npc)->workType != WORK_WAIT) {
 			Npc_setSchedule(&npc, WORK_FOLLOW_AVT);
 			CUR_SCHED(&npc).state = 1;

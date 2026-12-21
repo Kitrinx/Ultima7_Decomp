@@ -23,14 +23,6 @@
 #include "mapview.h"
 #include "weapons.h"
 
-struct WeaponRef {
-	int index;
-	WeaponRef() {}
-	void operator=(int n) { index = n; }
-	unsigned char isNull() { return index == 0; }
-	unsigned char uses() { return WeaponRecords.get(index)->uses; }
-};
-
 /* how a weapon is used: 2 and 3 throw or fire it */
 
 /* NPC statistics usecode reads and changes */
@@ -55,18 +47,6 @@ struct WeaponRef {
 /* the most combat or magic training can give */
 #define STAT_TRAINED_MAX    30
 
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
-
-#define NPC(p)  GetNpcBufferForIbo(p)
-
-#define TYPE_CLASS(ref) (gItemTypeInfo[(ref).type()].typeClass)
-
-inline unsigned char IsContainer(objref &ref) { return ItemTypeClassFlags[TYPE_CLASS(ref)] & CLASS_CONTENTS; }
-
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
 /* 0x28: one of an NPC's statistics, 0 for no item */
@@ -89,7 +69,7 @@ void far UC_GetNpcProp(Value *args, Value *ret)
 			value = STAT_BITS(GetNpcBufferForIbo(&ref)->intelligence);
 			break;
 		case STAT_HIT_POINTS:
-			value = (char)Item_getHitPoints(&ref);
+			value = Item_getHitPoints(&ref);
 			break;
 		case STAT_COMBAT:
 			value = STAT_BITS(GetNpcBufferForIbo(&ref)->combat);
@@ -147,7 +127,7 @@ void far UC_SetNpcProp(Value *args, Value *ret)
 			NPC(&ref)->intelligence = ADD_STAT(NPC(&ref)->intelligence, delta) | FLAG_BITS(NPC(&ref)->intelligence);
 			break;
 		case STAT_HIT_POINTS:
-			Item_setHitPoints(&ref, (char)Item_getHitPoints(&ref) + delta);
+			Item_setHitPoints(&ref, Item_getHitPoints(&ref) + delta);
 			break;
 		case STAT_COMBAT:
 			value = STAT_BITS(NPC(&ref)->combat) + delta;
@@ -156,11 +136,11 @@ void far UC_SetNpcProp(Value *args, Value *ret)
 			NPC(&ref)->combat = (unsigned char)value | FLAG_BITS(NPC(&ref)->combat);
 			break;
 		case STAT_MANA:
-			if ((char)Item_isAvatar(&ref))
+			if (Item_isAvatar(&ref))
 				NPC(&ref)->mana = ADD_STAT(NPC(&ref)->mana, delta) | FLAG_BITS(NPC(&ref)->mana);
 			break;
 		case STAT_MAGIC:
-			if ((char)Item_isAvatar(&ref)) {
+			if (Item_isAvatar(&ref)) {
 				value = STAT_BITS(NPC(&ref)->magic) + delta;
 				if (value > STAT_TRAINED_MAX)
 					value = STAT_TRAINED_MAX;
@@ -248,7 +228,7 @@ void far UC_FindObject(Value *args, Value *ret)
 		} else if (object == UC_PARTY) {
 			for (int i = 0; i < PartySize; i++) {
 				FindItemInContainer(&items, PartyMembers[i], 0, type, quality, frame);
-				if ((unsigned char)(items.current.off != 0)) {
+				if (items.current.valid()) {
 					ret->appendInt(items.current.off);
 					return;
 				}
@@ -258,7 +238,7 @@ void far UC_FindObject(Value *args, Value *ret)
 		} else {
 			objref container = object;
 
-			if (!IsContainer(container) && !container.isNpc())
+			if (!container.isContainer() && !container.isNpc())
 				CheatPrintf("Using FindItem to look inside something that is not an npc or container.");
 			FindItemInContainer(&items, container, 0, type, quality, frame);
 			ret->appendInt(items.current.off);
@@ -292,7 +272,7 @@ void far UC_IsDead(Value *args, Value *ret)
 	objref ref = object;
 
 	if (ref.valid())
-		ret->appendInt((unsigned char)((GetNpcBufferForIbo(&ref)->status & NPC_DEAD) != 0));
+		ret->appendInt(IsDead(&ref));
 	else
 		ret->appendInt(1);
 }

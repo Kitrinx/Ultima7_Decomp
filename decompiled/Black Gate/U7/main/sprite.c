@@ -14,6 +14,9 @@
 #include "item.h"
 #include "mapview.h"
 #include "sprite.h"
+#include "bltshape.h"
+
+extern int far MakeShapeFromImage(int);
 
 struct Point {
 	int x0, y0;
@@ -37,13 +40,10 @@ struct Sprite {
 	Coord x, y;
 	int dx, dy;
 	unsigned char flags;
+	char active() { return shape != -1; }
 };
 
 struct View { int id; long rowTable; Rect bounds; };
-
-extern int far MakeShapeFromImage(int);
-extern void far ShapeManager_drawInViewport(ShapeManager *, int, int, int, int, char, int);
-extern int far ShapeManager_getFrameCount(ShapeManager *shapes, int shape);
 
 #define IS_VALID(n) ((char)((n) != 0))
 #define SIGN(v) ((v) > 0 ? 1 : (v) < 0 ? -1 : 0)
@@ -198,7 +198,7 @@ int far Sprite_initMovingEffect(Sprite *s, Coord x, Coord y, int dx, int dy, int
 
 void far Sprite_free(Sprite *s)
 {
-	if ((char)(s->shape != -1)) {
+	if (s->active()) {
 		/* shapes built from text or images live in these blocks */
 		if ((s->shape >= FIRST_FILE_BLOCK && s->shape < FIRST_BLOCK) ||
 			(s->shape >= FIRST_BLOCK && s->shape < SHAPE_HANDLES)) {
@@ -265,7 +265,7 @@ void far Sprite_move(Sprite *s)
 void far Sprite_update(Sprite *s, char advance)
 {
 	int x, y;
-	if ((char)(s->shape != -1) == 0) {
+	if (s->active() == 0) {
 		return;
 	}
 	if (s->item != 0 && (char)(GetItemKind(&objref(s->item)) >= LOCATION_CONTAINED)) {

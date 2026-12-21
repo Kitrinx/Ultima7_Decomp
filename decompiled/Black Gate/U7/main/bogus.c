@@ -35,9 +35,8 @@
 #include "wihh.h"
 #include "ready.h"
 #include "bogus.h"
+#include "item.h"
 
-extern objref far Item_getContainer(objref *);
-extern objref far GetContainedItem(objref *);
 
 struct Rect : Point {
 	int x1, y1;
@@ -47,20 +46,6 @@ struct Rect : Point {
 
 inline unsigned char GetEquipmentSlot(unsigned shape) { return ReadyRecords.get(ReadyLookup.get(shape))->slot; }
 
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern unsigned char far Item_getQuantity(objref *ref);
-extern unsigned char far Item_isOkayToTake(objref *);
-extern void far Item_setOkayToTake(objref *);
-extern int far GetItemBeingDragged(objref *ref);
-extern unsigned char far ZapDetachedItem(objref *ref);
-extern unsigned char far CreateItem(objref *, TypeFrame);
-extern void far Item_setFrame(objref *, int);
-extern void far Item_setQuality(objref *, char);
-extern void far Item_setTemporary(objref *);
-extern char far Item_delete(objref *ref);
-extern unsigned char far Item_getQualityFlags(objref *);
-extern void far Item_setQualityFlags(objref *, unsigned char);
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);
 
 int EarthquakeCount;
@@ -83,8 +68,8 @@ void far PickWorldCoordsOnItem(int x, int y, Coord *wx, Coord *wy, int *wz, objr
 	if (target->valid()) {
 		int unusedType = target->type();
 		int rise = (unsigned char)(target->z() + gItemTypeInfo[target->type()].height) * 4;
-		int w = GetFootprintX(*(TypeFrame far *)&target->ptr()->typeFrame);
-		int h = GetFootprintY(*(TypeFrame far *)&target->ptr()->typeFrame);
+		int w = GetFootprintX(target->ptr()->asTypeFrame());
+		int h = GetFootprintY(target->ptr()->asTypeFrame());
 		int tx, ty;
 		WorldCoordsToScreen(Item_getX(*target), Item_getY(*target), &tx, &ty);
 		int x0 = tx - w * 8 - rise - 8;

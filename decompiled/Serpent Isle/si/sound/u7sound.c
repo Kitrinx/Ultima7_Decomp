@@ -11,6 +11,7 @@
 #include "debug.h"
 #include "random.h"
 #include "init.h"
+#include "savegame.h"
 
 unsigned char Mt32MusicVolumes[MUSIC_TRACK_COUNT] = {
 	70, 65, 70, 70, 70, 70, 70, 65, 100, 65, 70, 80, 80, 90, 80, 55,
@@ -89,7 +90,6 @@ int SfxRelativeVolume[SFX_CHANNELS];
 unsigned TimbreSize;
 TimbreRecord TimbreEntry;
 
-extern unsigned char SaveLoadActive;
 unsigned char far IsAvatarDead();
 int far GetDominantHostileSide();
 
@@ -403,10 +403,8 @@ extern "C" void far PlaySfx(unsigned char number, unsigned volume, int pan)
 			SfxNumbers[selected] = number;
 			SfxAge[selected] = SfxAgeCounter;
 			SfxAgeCounter++;
-		} else
-			goto done;
+		}
 	}
-done:
 	if (SfxAgeCounter > 65530) {
 		unsigned minIndex = 0;
 		i = 0;

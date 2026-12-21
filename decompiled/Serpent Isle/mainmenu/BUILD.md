@@ -1,40 +1,33 @@
-# Building MAINMENU.EXE
+# Building `MAINMENU.EXE` (Serpent Isle)
 
 ## Requirements
 
-- Borland C++ 2.0: BCC 2.0, TLINK 4.0 and MAKE 3.5, with its libraries and headers.
-- Turbo Assembler 2.51, on the `PATH`.
-- DOS, or DOSBox-X with EMS off (BCC hangs when it spills into EMS).
+- **Borland C++ 2.0** (`BCC.EXE` 2.0, `TLINK.EXE` 4.0, and `MAKE.EXE` 3.5)
+- **Turbo Assembler 2.51** (`TASM.EXE` on your DOS `PATH`)
+- **DOS or DOSBox-X** with EMS disabled while compiling
 
-The tree is self-contained: Serpent Isle keeps its own copy of every module. The Borland tools are
-commercial. Supply your own copy; never commit it.
+The Borland toolchain is commercial software and is not included in this repository.
 
-## Build
+## Building
 
+Run Borland `MAKE` directly inside this directory (using `-DBC=` if Borland C++ is not in `C:\BORLANDC`):
+
+```bat
+make
 ```
-make                    compiler in C:\BORLANDC
-make -DBC=C:\BC20       compiler elsewhere
+
+or:
+
+```bat
+make -DBC=C:\BC20
 ```
 
-Run it in this directory, the build directory. Objects, `MAINMENU.EXE` and `MAINMENU.MAP` land here.
+Key build details:
 
-- `MAKEFILE`: every module's compiler options. It is the source of truth. `midiplay.c` compiles with
-  `-y`: without line numbers BCC merges two branch ends in SetMidiSfxControl that the shipped code keeps.
-- `MAINMENU.LNK`: TLINK's response file: link order, startup module and `CM.LIB`.
-  `trial_link.py --target si_mainmenu` links in this order too.
-- `MAINMENU.CFG`: include paths, which MAKE writes.
-- TLINK runs with `/i`: the shipped file carries its uninitialized data and stack as zeros.
-- `dirdelta.c` and `main/video/vidmode.asm` hold data and no code, as in Black Gate MAINMENU.
-  `vidmode.asm`'s empty VIDMODE_TEXT places `main/vidmode.c`'s code before `crtport.asm` although
-  `vidmode.c` links after `modecolr.c`. Its object keeps its folder, since the names clash.
-- `freexmm.c` and `xmmhand.c` compile in their own folder: `__FILE__` gives their bare names.
-
-From the repository root, `uv run python3 agents/tools/build_exe.py --target si_mainmenu` runs this
-makefile in DOSBox-X from a clean copy of the tree, and
-`uv run --with capstone python3 agents/tools/golden_check.py --target si_mainmenu` adds the style
-check, every module's status and a full comparison.
+- `MAKEFILE` and `MAINMENU.CFG` define every module's compiler switches and include paths. `sound\drv\midiplay.c` compiles with `-y` (line numbers enabled) because line-number markers keep Borland's optimizer from merging two branch tails in `SetMidiSfxControl` that remain separate in the shipped binary.
+- `main\video\vidmode.asm` holds data and an empty `VIDMODE_TEXT` declaration so `main\video\vidmode.c`'s code segment is placed ahead of `crtport.asm`. Because both files share the `vidmode` stem, `vidmode.asm` writes its object to `main\video\vidmode.obj`.
+- `TLINK` runs with `/i` (`MAINMENU.LNK`) so uninitialized data and stack space are zero-filled in the output file.
 
 ## Output
 
-`MAINMENU.EXE` equals the shipped file: 132,080 bytes, SHA-256
-`d1873a679dca562e6b0897f96b445549f09c09e6738de3b70bde632969ea2adc`.
+The build produces a byte-exact copy of the retail `MAINMENU.EXE` (**132,080 bytes**, SHA-256 `d1873a679dca562e6b0897f96b445549f09c09e6738de3b70bde632969ea2adc`).

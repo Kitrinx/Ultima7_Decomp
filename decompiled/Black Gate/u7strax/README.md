@@ -1,18 +1,13 @@
-# U7STRAX.DRV
+# Origin Sound System Drivers (`U7STRAX.DRV`)
 
-Black Gate's music drivers, a Flex file loaded by `LoadSoundDriver` (U7.EXE, INTRO.EXE and
-MAINMENU.EXE all read `u7strax.drv`). Record `MUSIC_DEVICE - 1` is copied to a paragraph and
-called through the offsets in its first 26 bytes: describe, init, shutdown, timer, note, control,
-pitch, program, port, sysex, release voice, claim voice.
+`U7STRAX.DRV` is Origin's external music driver archive for *The Black Gate* (loaded by `U7.EXE`, `INTRO.EXE`, and `MAINMENU.EXE`, and also shipped identically as `MAINMENU.DRV` in *Serpent Isle*).
 
-| file | record | bytes | what |
-| --- | --- | --- | --- |
-| `U7STRAX.ASM` | header | 144 | Flex header and record table |
-| `MT32DRV.ASM` | 0 | 1,207 | Roland MT-32 through an MPU-401 in UART mode |
-| `ADLIBDRV.ASM` | 1 | 4,028 | AdLib (OPL2), melodic or rhythm mode |
+It is a standard Origin Flex archive containing two real-mode driver images. At startup, `LoadSoundDriver` loads record `MusicDevice - 1` on a paragraph boundary and dispatches into it through the 13 entry-point offsets stored in its first 26 bytes (`describe`, `init`, `shutdown`, `timer`, `note`, `control`, `pitch`, `program`, `port`, `sysex`, `releaseChannel`, and `claimChannel`).
 
-Both records were hand-written assembly: single-pass TASM's `jmp` + `nop` forward jumps and
-symbol displacements throughout match it exactly. The timbre banks are separate: `U7VOICE.FLX`
-(game), `U7INTRO.TIM` (intro and menu), records 0 and 1.
+| File | Record | Size | Description |
+| --- | --- | ---: | --- |
+| `U7STRAX.ASM` | Header | 144 B | Flex archive header and two-record directory table |
+| `MT32DRV.ASM` | 0 | 1,207 B | Roland MT-32 / LAPC-I driver via MPU-401 UART mode |
+| `ADLIBDRV.ASM` | 1 | 4,028 B | AdLib (YM3812 / OPL2) FM synthesis driver (melodic and rhythm modes) |
 
-Serpent Isle's `MAINMENU.DRV` is the same file, byte for byte (same SHA-256).
+Instrument timbre banks are loaded separately from `U7VOICE.FLX` (in-game) or `U7INTRO.TIM` (introduction and main menu). See [BUILD.md](BUILD.md) for build instructions.

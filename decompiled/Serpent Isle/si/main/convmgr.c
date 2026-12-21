@@ -31,65 +31,8 @@
 struct View;
 struct ConversationObject;
 
-struct Rect : Point {
-	int x1, y1;
-	Rect(int a, int b, int c, int d) : Point(a, b) { x1 = c; y1 = d; }
-	int width() { return x1 - x + 1; }
-};
-
-struct FaceGump : Control {
-	int shape;
-	char unusedWhere[8];
-	int frame;
-	FaceGump(int x, int y);
-	FaceGump(Rect &r);
-	void set(int shape, int frame, unsigned char absolute);
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-	void draw(View *);
-};
-
-/* the part of the answers gump that holds the answers */
-struct AnswerPane : Control {
-	char unusedLayout[11];
-	void layout();
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-	void draw(View *);
-};
-
-/* the gump that lists the answers */
-struct AnswerGump : Control {
-	AnswerPane options;
-	char unusedBounds[8];
-	int unusedWord;
-	AnswerGump(int x0, int y0, int x1, int y1);
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-	void draw(View *);
-};
-
-/* a box of text lines, `width` characters each */
-struct TextBox : Control {
-	Rect r;
-	int used;
-	char *text;
-	int width;
-	int height;
-	char centered;
-	TextBox(Rect &r, int width, int height);
-	~TextBox();
-	void add(char far *s);
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-	void draw(View *);
-	int lines();
-};
-
 extern View Viewport;
 extern unsigned LastUsecodeFunction;
-
-#define CONVMGR_ERROR(line) AssertFail(__FILE__, line)
 
 /* faces that speak alone, in mode 4 */
 #define IS_LONE_FACE(npc) ((npc) == 256 || (npc) > 292 && (npc) < 297)
@@ -498,7 +441,7 @@ unsigned char IsOnLeftPage(void)
 void AddConversationText(char far *text)
 {
 	if (SpeakingFace == -1)
-		CONVMGR_ERROR(1000);
+		AssertFail(__FILE__, 1000);
 	TextBoxes[SpeakingFace]->add(text);
 	SpeakerLineCount++;
 }
@@ -510,7 +453,7 @@ void WaitForAnswer(void)
 	MouseState m;
 
 	if (SpeakingFace == -1)
-		CONVMGR_ERROR(1017);
+		AssertFail(__FILE__, 1017);
 	AvatarFace->show();
 	ConversationAnswers->show();
 	ConversationAnswers->options.layout();

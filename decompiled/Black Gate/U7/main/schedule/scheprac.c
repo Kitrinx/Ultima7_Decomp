@@ -10,9 +10,6 @@
 #include "random.h"
 #include "search.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* Duel: practice archery or fencing, at whichever of a target or a dummy lies within 25 cells. */
 void far RunDuelSchedule(objref *npc)
 {

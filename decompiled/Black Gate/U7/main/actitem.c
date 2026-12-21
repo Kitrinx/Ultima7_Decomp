@@ -25,10 +25,8 @@
 #include "sounds.h"
 #include "mapview.h"
 #include "actitem.h"
+#include "npcref.h"
 
-extern objref AvatarRef;
-#define NPC(ref) GetNpcBufferForIbo(ref)
-#define CURRENT(ref) (NPC(ref)->schedules[NPC(ref)->currentSchedule])
 
 /* The schedule handlers, indexed by work type */
 WorkHandler WorkTypeHandlers[53] = {
@@ -95,7 +93,7 @@ unsigned char far PlaceNpcNearAvatar(objref *ref, Loc destinationX, Loc destinat
 
 void far PostScheduleScript(objref *ref, char *code)
 {
-	CURRENT(ref).state++;
+	CUR_SCHED(ref).state++;
 	ActionQueue.add(ref->off, code);
 }
 
@@ -112,7 +110,7 @@ unsigned char far ContinueScheduleWalk(objref *ref)
 	unsigned char result = WalkNPCRoute(*ref, 1);
 	if (result == 0) {
 		ActionQueue.run(ActionQueue.add(ref->off, (char *)MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END)));
-		CURRENT(ref).state++;
+		CUR_SCHED(ref).state++;
 	} else if (result == 2) {
 		if (HasNoSchedule(ref))
 			NPC(ref)->result = -1;
@@ -138,16 +136,16 @@ void far WalkToItemSchedule(objref *ref)
 {
 	unsigned char result;
 	unsigned char retry = 0;
-	if (CURRENT(ref).state & 0x80) {
+	if (CUR_SCHED(ref).state & 0x80) {
 		retry = 1;
-		CURRENT(ref).state = CURRENT(ref).state & 0x7f;
+		CUR_SCHED(ref).state = CUR_SCHED(ref).state & 0x7f;
 	}
-	switch (CURRENT(ref).state) {
+	switch (CUR_SCHED(ref).state) {
 	case 0:
-		result = StartWalkToItem(ref, TypeFrame(CURRENT(ref).x),
-			TypeFrame(CURRENT(ref).y), retry);
+		result = StartWalkToItem(ref, TypeFrame(CUR_SCHED(ref).x),
+			TypeFrame(CUR_SCHED(ref).y), retry);
 		if (result == 0)
-			++CURRENT(ref).state;
+			++CUR_SCHED(ref).state;
 		else
 			Npc_popSchedule(ref, -1);
 		break;
@@ -161,7 +159,7 @@ void far WalkToItemSchedule(objref *ref)
 			PostScheduleScript(ref, MakeScript(SCRIPT_FACE, NPC(ref)->direction + 0x30, SCRIPT_END));
 		break;
 	case 3:
-		Npc_popSchedule(ref, CURRENT(ref).x & 0x3ff);
+		Npc_popSchedule(ref, CUR_SCHED(ref).x & 0x3ff);
 		break;
 	}
 }
@@ -172,23 +170,23 @@ void far PickUpItemSchedule(objref *ref)
 	TypeFrame typeFrame;
 	int frame;
 	AreaSearch found;
-	typeFrame.bits = CURRENT(ref).x;
+	typeFrame.bits = CUR_SCHED(ref).x;
 	if (typeFrame.flipped())
 		frame = typeFrame.frame();
 	else
 		frame = 255;
-	switch (CURRENT(ref).state) {
+	switch (CUR_SCHED(ref).state) {
 	case 0:
-		item = FindCarriedItem(ref, TypeFrame(CURRENT(ref).x));
+		item = FindCarriedItem(ref, TypeFrame(CUR_SCHED(ref).x));
 		if (item.valid())
 			Npc_popSchedule(ref, 0);
 		else
-			Npc_pushSchedule(ref, WORK_GOTO_ITEM, CURRENT(ref).x, -1);
+			Npc_pushSchedule(ref, WORK_GOTO_ITEM, CUR_SCHED(ref).x, -1);
 		break;
 	case 1:
 		if (IsBlocked(ref)) {
-			if (CURRENT(ref).y == 1) {
-				item = CreateCarriedItem(TypeFrame(CURRENT(ref).x), *ref);
+			if (CUR_SCHED(ref).y == 1) {
+				item = CreateCarriedItem(TypeFrame(CUR_SCHED(ref).x), *ref);
 				if (item.valid())
 					Npc_popSchedule(ref, 0);
 				else
@@ -199,11 +197,11 @@ void far PickUpItemSchedule(objref *ref)
 			FindNearestItem(&found, Item_getX(*ref), Item_getY(*ref),
 				8, 0, typeFrame.type(), 255, frame);
 			if (Item_getZ(&found.current) >= Item_getZ(ref) + 2) {
-				CURRENT(ref).counter = 1;
+				CUR_SCHED(ref).counter = 1;
 				PostScheduleScript(ref, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 1, SCRIPT_READY_FRAME,
 					SCRIPT_WAIT, 2, SCRIPT_END));
 			} else {
-				CURRENT(ref).counter = 0;
+				CUR_SCHED(ref).counter = 0;
 				PostScheduleScript(ref, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME,
 					SCRIPT_WAIT, 2, SCRIPT_END));
 			}
@@ -214,12 +212,12 @@ void far PickUpItemSchedule(objref *ref)
 			8, 0, typeFrame.type(), 255, frame);
 		if (found.current.valid()) {
 			Item_moveIntoContainer(&found.current, *ref);
-			++CURRENT(ref).state;
+			++CUR_SCHED(ref).state;
 		} else
 			Npc_popSchedule(ref, -1);
 		break;
 	case 3:
-		if (CURRENT(ref).counter)
+		if (CUR_SCHED(ref).counter)
 			PostScheduleScript(ref, MakeScript(SCRIPT_READY_FRAME, SCRIPT_WAIT, 1, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_END));
 		else
@@ -240,26 +238,26 @@ void far PutDownItemSchedule(objref *ref)
 	Coord x, y;
 	AreaSearch nearby;
 	unsigned frame;
-	wanted.bits = CURRENT(ref).y;
+	wanted.bits = CUR_SCHED(ref).y;
 	if (wanted.flipped())
 		frame = wanted.frame();
 	else
 		frame = 255;
 
-	switch (CURRENT(ref).state) {
+	switch (CUR_SCHED(ref).state) {
 	case 0:
-		if (CURRENT(ref).y == -1)
-			CURRENT(ref).counter = 0;
+		if (CUR_SCHED(ref).y == -1)
+			CUR_SCHED(ref).counter = 0;
 		else
-			CURRENT(ref).counter = 1;
-		if (CURRENT(ref).y == -1) {
-			step = FindDropSpot(ref, TypeFrame(CURRENT(ref).x).type());
+			CUR_SCHED(ref).counter = 1;
+		if (CUR_SCHED(ref).y == -1) {
+			step = FindDropSpot(ref, TypeFrame(CUR_SCHED(ref).x).type());
 			if (step.direction == 8) {
 				Npc_popSchedule(ref, -1);
 				break;
 			}
 			NPC(ref)->direction = (unsigned)step.direction & 6;
-			CURRENT(ref).y = step.z;
+			CUR_SCHED(ref).y = step.z;
 			NPC(ref)->scheduleValue = step.direction;
 			if (Item_getZ(ref) + 2 <= step.z)
 				PostScheduleScript(ref, MakeScript(SCRIPT_FACE, NPC(ref)->direction + 0x30,
@@ -268,21 +266,21 @@ void far PutDownItemSchedule(objref *ref)
 				PostScheduleScript(ref, MakeScript(SCRIPT_FACE, NPC(ref)->direction + 0x30,
 					SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_END));
 		} else
-			CURRENT(ref).state = 4;
+			CUR_SCHED(ref).state = 4;
 		break;
 	case 1:
 		x = Item_getX(*ref) + DirDeltaX[NPC(ref)->scheduleValue];
 		y = Item_getY(*ref) + DirDeltaY[NPC(ref)->scheduleValue];
-		item = FindCarriedItem(ref, TypeFrame(CURRENT(ref).x));
-		if (item.valid() && CanTypeMoveTo(x, y, CURRENT(ref).y, wanted.type())) {
-			++CURRENT(ref).state;
-			Item_move(&item, x, y, CURRENT(ref).y);
+		item = FindCarriedItem(ref, TypeFrame(CUR_SCHED(ref).x));
+		if (item.valid() && CanTypeMoveTo(x, y, CUR_SCHED(ref).y, wanted.type())) {
+			++CUR_SCHED(ref).state;
+			Item_move(&item, x, y, CUR_SCHED(ref).y);
 			PlaySoundAtItem(18, item);
 		} else
 			Npc_popSchedule(ref, -1);
 		break;
 	case 2:
-		if (CURRENT(ref).counter && CURRENT(ref).y >= Item_getZ(ref) + 2)
+		if (CUR_SCHED(ref).counter && CUR_SCHED(ref).y >= Item_getZ(ref) + 2)
 			PostScheduleScript(ref, MakeScript(SCRIPT_READY_FRAME, SCRIPT_WAIT, 1, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_END));
 		else
@@ -293,8 +291,8 @@ void far PutDownItemSchedule(objref *ref)
 		Npc_popSchedule(ref, 0);
 		break;
 	case 4:
-		Npc_pushSchedule(ref, WORK_GOTO_ITEM, CURRENT(ref).y, CURRENT(ref).x);
-		CURRENT(ref).state = 0x80;
+		Npc_pushSchedule(ref, WORK_GOTO_ITEM, CUR_SCHED(ref).y, CUR_SCHED(ref).x);
+		CUR_SCHED(ref).state = 0x80;
 		break;
 	case 5:
 		if (IsBlocked(ref)) {
@@ -304,15 +302,15 @@ void far PutDownItemSchedule(objref *ref)
 		FindNearestItem(&nearby, Item_getX(*ref), Item_getY(*ref),
 			8, 0, wanted.type(), 255, frame);
 		if (nearby.current.valid()) {
-			CURRENT(ref).y = Item_getZ(&nearby.current) + GetHeight(&nearby.current);
+			CUR_SCHED(ref).y = Item_getZ(&nearby.current) + GetHeight(&nearby.current);
 			NPC(ref)->scheduleValue = GetFacing(ref);
-			if (CURRENT(ref).y >= Item_getZ(ref) + 2)
+			if (CUR_SCHED(ref).y >= Item_getZ(ref) + 2)
 				PostScheduleScript(ref, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_READY_FRAME,
 					SCRIPT_WAIT, 1, SCRIPT_END));
 			else
 				PostScheduleScript(ref, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME,
 					SCRIPT_WAIT, 2, SCRIPT_END));
-			CURRENT(ref).state = 1;
+			CUR_SCHED(ref).state = 1;
 		} else
 			Npc_popSchedule(ref, -1);
 		break;
@@ -322,16 +320,16 @@ void far PutDownItemSchedule(objref *ref)
 void far CarryItemSchedule(objref *ref)
 {
 	objref item;
-	switch (CURRENT(ref).state) {
+	switch (CUR_SCHED(ref).state) {
 	case 0:
-		item = FindCarriedItem(ref, TypeFrame(CURRENT(ref).x));
+		item = FindCarriedItem(ref, TypeFrame(CUR_SCHED(ref).x));
 		if (item.valid())
-			++CURRENT(ref).state;
+			++CUR_SCHED(ref).state;
 		else
-			CURRENT(ref).state = 5;
+			CUR_SCHED(ref).state = 5;
 		break;
 	case 1:
-		Npc_pushSchedule(ref, WORK_DROP_ITEM, CURRENT(ref).x, CURRENT(ref).y);
+		Npc_pushSchedule(ref, WORK_DROP_ITEM, CUR_SCHED(ref).x, CUR_SCHED(ref).y);
 		break;
 	case 2:
 		if (IsBlocked(ref))
@@ -340,12 +338,12 @@ void far CarryItemSchedule(objref *ref)
 			Npc_popSchedule(ref, 0);
 		break;
 	case 5:
-		Npc_pushSchedule(ref, WORK_GRAB_ITEM, CURRENT(ref).x, 1);
+		Npc_pushSchedule(ref, WORK_GRAB_ITEM, CUR_SCHED(ref).x, 1);
 		break;
 	case 6:
-		item = FindCarriedItem(ref, TypeFrame(CURRENT(ref).x));
+		item = FindCarriedItem(ref, TypeFrame(CUR_SCHED(ref).x));
 		if (item.valid())
-			CURRENT(ref).state = 1;
+			CUR_SCHED(ref).state = 1;
 		else
 			Npc_popSchedule(ref, -1);
 		break;

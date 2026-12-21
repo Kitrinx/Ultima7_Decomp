@@ -40,12 +40,7 @@ struct OstiaSaver : DataNode {
 	void save(char *dir);
 };
 
-struct TypeNumber {
-	unsigned id;
-	TypeNumber(unsigned type) { id = type; }
-};
-
-#define INFO(s) (gItemTypeInfo[(s).id & 0x3ff])
+#define INFO(s) (gItemTypeInfo[(s).bits & 0x3ff])
 #define TYPE_CLASS(s) (INFO(s).typeClass)
 #define CLASS_FLAGS(s) (ItemTypeClassFlags[TYPE_CLASS(s)])
 #define IS_ANIMATED(s) ((char) INFO(s).animated)

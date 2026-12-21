@@ -8,9 +8,6 @@
 #include "actitem.h"
 #include "script.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /*
  * Pay respects: walk to an item of the type the first argument names and kneel there, laying down an
  * offering of the type the second names unless it is -1.

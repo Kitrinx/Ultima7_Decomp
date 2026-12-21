@@ -17,10 +17,6 @@
 
 unsigned char BakedFoodFrames[6] = { 0, 2, 3, 4, 5, 6 };
 
-extern char far FindItemInArea(AreaSearch *, Loc, Loc, int, int, char, int);
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FACING(p) ((unsigned char) (NPC(p)->status & 7))
 
 /*

@@ -3,6 +3,7 @@
  */
 
 /* path: equip.c */
+#include <dos.h>
 #include "objref.h"
 #include "lowlevel.h"
 #include "dosio.h"
@@ -25,37 +26,18 @@
 #include "script.h"
 #include "actqueue.h"
 #include "init.h"
+#include "item.h"
 
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
 #define NUM_EQUIP_SLOTS 18
 
 /* the address of an NPC's equipment slot in the equipment list */
 #define EQUIP_SLOT(npc, slot) (EquipList + (npc) * (NUM_EQUIP_SLOTS * 2) + (slot) * 2)
 
-#define ITEM(off) ((struct ItemRecord far *)MK_FP(ItemBufferSegment, (off)))
-
 MemoryAddress EquipList;
-
-extern unsigned char far Item_getQuantity(objref *ref);
-extern char far Item_delete(objref *ref);
-extern objref far Item_getContainer(objref *);
-extern unsigned char far Item_moveIntoContainer(objref *ref, objref container);
-extern void far Item_markEquipped(objref *);
-extern void far Item_setWeaponReady(objref *);
-
-inline char operator!=(const objref &a, const objref &b)
-{
-	return a.off != b.off;
-}
 
 #define CLASS_FLAGS(p) (ItemTypeClassFlags[gItemTypeInfo[(p)->typeFrame & 0x3ff].typeClass])
 #define IS_NPC(p) ((unsigned char)((CLASS_FLAGS(p) & CLASS_NPC) != 0))
 #define HAS_CONTENTS(p) ((unsigned char)(CLASS_FLAGS(p) & CLASS_CONTENTS))
-
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern unsigned char far Item_move(objref *, Loc, Loc, int);
-extern void far Item_move(objref *, unsigned char, int);
 
 void QueueUnequipScript(ItemId item)
 {
@@ -216,8 +198,8 @@ unsigned char CanEquipInSlot(objref item, ItemId wearer, unsigned char slot, uns
 			if (slot == 1 || slot == 0) return objref(GetItemInSlot(wearer, slot)).valid() ? 0 : 1;
 			return 0;
 		case 20:
-			if (objref(GetItemInSlot(wearer, 1)).valid() != 0 ||
-				objref(GetItemInSlot(wearer, 0)).valid() != 0) return 0;
+			if (objref(GetItemInSlot(wearer, 1)).valid() ||
+				objref(GetItemInSlot(wearer, 0)).valid()) return 0;
 			if (slot == 1 || slot == 0 || slot == 20) return 1;
 			return 0;
 		case 8:

@@ -152,7 +152,7 @@ void TextSprite::saveUnder()
 	if (keepUnder) {
 		Rect band(0, Sprite::y - lineHeight + descent, SCREEN_WIDTH - 1, Sprite::y + descent);
 
-		SaveRect((int) this, (long) under.data, &band, 0);
+		SaveRect(this, (long) under.data, &band, 0);
 		underX = 0;
 		underY = Sprite::y;
 		drawn = 1;
@@ -188,7 +188,7 @@ void TextSprite::restoreUnder()
 	if (keepUnder) {
 		Rect band(0, underY - lineHeight + descent, SCREEN_WIDTH - 1, underY + descent);
 
-		RestoreRect((int) this, (long) under.data, &band, 0);
+		RestoreRect(this, (long) under.data, &band, 0);
 	}
 }
 

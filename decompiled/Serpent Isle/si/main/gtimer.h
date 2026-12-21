@@ -27,6 +27,7 @@ public:
 	int hold;           /* steps left before the clock runs again */
 
 	unsigned char running() { return hold == 0; }
+	char onTheHour() { return ticks % TICKS_PER_HOUR == 0; }
 	GameTimer();
 	GameTimer(int hour, int step) { init(hour, step); }
 	void init(int hour, int step);

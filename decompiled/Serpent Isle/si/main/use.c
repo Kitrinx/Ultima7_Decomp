@@ -34,9 +34,8 @@
 #include "voolook.h"
 #include "ready.h"
 #include "weapons.h"
+#include "armor.h"
 #include "item.h"
-
-extern unsigned char far Item_getQuality(objref *ref);
 
 inline unsigned char IsReady(NPCRef &npc) { return CombatGroups.movePoints[npc.number()] >= 24 ? 1 : 0; }
 inline unsigned char CanAct(NPCRef &npc) { return Item_getQuality(&npc) != 9; }
@@ -47,23 +46,6 @@ struct SpellbookRef : objref {
 };
 
 inline unsigned char SpellbookRef::selected() { return GetSpellbookBookmark(this); }
-
-struct WeaponRef {
-	int index;
-	WeaponRef() {}
-	void operator=(int n) { index = n; }
-	unsigned char isNull() { return index == 0; }
-};
-
-struct ArmorRef {
-	unsigned index;
-	ArmorRef(unsigned n) { index = n; }
-	unsigned char isNull() { return index == 0; }
-};
-
-extern "C" int far Item_greatestDeltaToItem(objref &ref, objref other);
-extern int far Item_greatestDeltaToCoords(objref &ref, CellCoord targetX, CellCoord targetY, unsigned targetZ);
-extern unsigned char far Item_getQualityFlags(objref *);
 
 inline char AttackWithWeapon(objref actor, objref target, int weapon)
 {

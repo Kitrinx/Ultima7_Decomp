@@ -25,8 +25,6 @@
 #include "ready.h"
 #include "itemovr2.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-
 /* one NPC in the save file: its item, its extra record and its NPC record */
 struct far NpcSaveRecord {
 	unsigned char x, y;
@@ -34,13 +32,6 @@ struct far NpcSaveRecord {
 	ItemRecord extra;
 	NpcBuffer actor;
 };
-
-struct MonsterRef {
-	int index;
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-};
-
-extern int NpcItemRefs[];
 
 inline unsigned char IsLocation(ItemInfo far &info, unsigned char kind) { return info.kind() == kind; }
 
@@ -79,7 +70,7 @@ void far RelinkNpcsInArea()
 
 	for (i = 0; i < NpcRecordCount + ExtraNpcRecordCount; i++) {
 		GetNpcIbo(&actor, i);
-		if (actor.valid() && TYPE(ITEM(actor.off)) != 0 && IsLocation(GetItemZAndStuff(&actor), LOCATION_OFF_MAP)) {
+		if (actor.valid() && actor.type() != 0 && IsLocation(GetItemZAndStuff(&actor), LOCATION_OFF_MAP)) {
 			x = Item_getX(actor);
 			y = Item_getY(actor);
 			area = FindRegionSlot(x, y);
@@ -121,7 +112,7 @@ void far EquipCarriedItems(objref *actor)
 	if (number != -1) {
 		current = GetContainedItem(actor);
 		while (current.valid()) {
-			slot = ReadyRecords.get(ReadyLookup.get(TYPE(ITEM(current.off))))->slot;
+			slot = ReadyRecords.get(ReadyLookup.get(current.type()))->slot;
 			if (!IsLocation(GetItemZAndStuff(&current), LOCATION_EQUIPPED)
 				&& !objref(GetItemInSlot(*actor, slot)).valid()) {
 				EquipItem(current, *actor, slot, 0);
@@ -169,7 +160,7 @@ void far LoadNpcs(char *filename)
 					Item_setLocationKind(&actor, LOCATION_OFF_MAP);
 					ITEM(actor.off)->next = 0;
 					Item_setLocationKind(&actor, LOCATION_OFF_MAP);
-					if (TYPE(ITEM(actor.off)) != 0 && GetContainedItem(&actor).valid()) {
+					if (actor.type() != 0 && GetContainedItem(&actor).valid()) {
 						ReadItemTree(&actor, file, LOCATION_CONTAINED);
 						GetNpcIbo(&actor, i);
 					}
@@ -177,7 +168,7 @@ void far LoadNpcs(char *filename)
 					CopyFarToLinear(EquipList + i * sizeof(slots), slots, sizeof(slots));
 					EquipCarriedItems(&actor);
 					SelectWeapon(actor, 0, 0);
-					type.index = MonsterLookup.get(TYPE(ITEM(actor.off)));
+					type.index = MonsterLookup.get(actor.type());
 					GetNpcBufferForIbo(&actor)->typeFlags = (unsigned char)type->walk
 						? GetNpcBufferForIbo(&actor)->typeFlags | NPC_WALK
 						: GetNpcBufferForIbo(&actor)->typeFlags & ~NPC_WALK;
@@ -189,7 +180,7 @@ void far LoadNpcs(char *filename)
 						: GetNpcBufferForIbo(&actor)->typeFlags & ~NPC_FLY;
 					/* an ethereal monster with a solid type flies instead */
 					if ((unsigned char)type->ethereal) {
-						if ((unsigned char)gItemTypeInfo[TYPE(ITEM(actor.off))].solid) {
+						if ((unsigned char)gItemTypeInfo[actor.type()].solid) {
 							GetNpcBufferForIbo(&actor)->typeFlags = GetNpcBufferForIbo(&actor)->typeFlags | NPC_FLY;
 						} else {
 							GetNpcBufferForIbo(&actor)->typeFlags =

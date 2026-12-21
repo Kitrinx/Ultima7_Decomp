@@ -26,17 +26,6 @@
 #include "search.h"
 #include "daze.h"
 
-struct MonsterRef {
-	int index;
-	MonsterRef(int n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-};
-struct ScriptBuffer {
-	unsigned char length;
-	unsigned char data[127];
-	ScriptBuffer() { length = 1; }
-};
-
 inline unsigned char ItemTop(objref *r) { return Item_getZ(r) + gItemTypeInfo[r->type()].height; }
 
 int far SplitCreature(objref ref)
@@ -89,7 +78,7 @@ unsigned char far FallToGround(objref ref)
 
 unsigned char far PutToSleep(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x80) || HasStatus(&ref, 0x8000) || (PowerAvatar && (unsigned char)Item_isAvatar(&ref)))
+	if (HasStatus(&ref, 0x80) || HasStatus(&ref, 0x8000) || (PowerAvatar && Item_isAvatar(&ref)))
 		return 0;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((unsigned char)monster->powerSafe || (unsigned char)monster->sleepSafe)
@@ -97,7 +86,7 @@ unsigned char far PutToSleep(NPCRef ref)
 	if (ref.type() == 529 /* slime */) {
 		LayDown(ref, 0);
 	} else {
-		ScriptBuffer script;
+		Script script;
 
 		ActionQueue.remove(ref.off, 1, 0);
 		AppendScriptByte(&script.length, SCRIPT_STAND_FRAME);
@@ -118,7 +107,7 @@ void far ApplyCharm(objref *ref, unsigned char mode)
 
 void far ApplyCurse(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x200) || (PowerAvatar && (unsigned char)Item_isAvatar(&ref)))
+	if (HasStatus(&ref, 0x200) || (PowerAvatar && Item_isAvatar(&ref)))
 		return;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((unsigned char)monster->powerSafe || (unsigned char)monster->curseSafe)
@@ -128,7 +117,7 @@ void far ApplyCurse(NPCRef ref)
 
 unsigned char far ApplyPoison(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x2000) || (PowerAvatar && (unsigned char)Item_isAvatar(&ref)))
+	if (HasStatus(&ref, 0x2000) || (PowerAvatar && Item_isAvatar(&ref)))
 		return 0;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((unsigned char)monster->poisonSafe)
@@ -139,7 +128,7 @@ unsigned char far ApplyPoison(NPCRef ref)
 
 void far ApplyParalysis(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x1000) || (PowerAvatar && (unsigned char)Item_isAvatar(&ref)))
+	if (HasStatus(&ref, 0x1000) || (PowerAvatar && Item_isAvatar(&ref)))
 		return;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((unsigned char)monster->powerSafe || (unsigned char)monster->paralysisSafe)

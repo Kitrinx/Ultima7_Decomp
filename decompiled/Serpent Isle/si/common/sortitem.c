@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, resident segment 70 (file offsets 0x02d83b to 0x02ffd2, 10135 bytes).
  * Borland C++ 2.0 -mm -O -G -P -Z rebuilds it byte for byte as C++.
  */
-
-/* path: sortitem.c */
 #include "itemrec.h"
 #include "iteminfo.h"
 #include "type.h"
@@ -23,14 +21,13 @@
 #include "sortitem.h"
 #include "search.h"
 #include "wihh.h"
+#include "item.h"
+#include "collide.h"
 
 #define ITEM(r) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (r).off))
 #define ITEM_TYPE(r) (ITEM(r)->typeFrame & 0x3ff)
-#define FRAME(r) ((ITEM(r)->typeFrame & 0x7c00) >> 10)
-#define IS_NPC(r) ((unsigned char) ((ItemTypeClassFlags[gItemTypeInfo[ITEM_TYPE(r)].typeClass] & CLASS_NPC) != 0))
 #define FLAG(f, mask) ((unsigned char) ((f) & (mask)))
 #define IS_CLASS(r, c) ((char) (gItemTypeInfo[ITEM_TYPE(r)].typeClass == (c)))
-#define IS_SET(f, mask) ((char) (((f) & (mask)) != 0))
 
 #define FEET_SLOT 13
 
@@ -76,21 +73,8 @@ struct NpcView : ViewRecord {
 	NpcView(objref r);
 };
 
-extern objref DetachedItems;
-extern int ChunkItemLists[4][16][16];
-
-extern int far FindRegionSlot(Loc, Loc);
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern void far Item_setFrame(objref *, int);
-extern void far Item_setLocationKind(objref *, unsigned char);
-extern void far Item_setRegion(objref *, unsigned char);
-extern void far AddTypeToCollision(objref);
-extern unsigned char far IsBoxBlockedAt(CellCoord x, CellCoord y, int z, int w, int h, int height);
-extern unsigned char far IsTypeBlockedAt(CellCoord x, CellCoord y, int z, TypeFrame typeFrame);
 /* the same test sized from a type */
 inline unsigned char IsBoxBlockedAt(Loc x, Loc y, int z, TypeFrame far &s) { return IsTypeBlockedAt(x, y, z, s); }
-extern void far ApplyContactEffect(objref, objref);
 
 /* one step in each of the eight directions, north first, then none */
 int DirDeltaX[9] = { 0, 1, 1, 1, 0, -1, -1, -1, 0 };
@@ -133,10 +117,10 @@ void far TripContactItem(void)
 	objref npc = 0, other;
 	char hit;
 
-	if (IS_NPC(ContactItem)) {
+	if (ContactItem.isNpc()) {
 		npc = ContactItem;
 		other = ContactOther;
-	} else if (IS_NPC(ContactOther)) {
+	} else if (ContactOther.isNpc()) {
 		npc = ContactOther;
 		other = ContactItem;
 	}
@@ -161,7 +145,7 @@ void far SetItemExtent(ShapeExtent *box, objref r, unsigned char x, unsigned cha
 
 	box->x = x;
 	box->y = y;
-	box->z = (int)Item_getZ(&r);
+	box->z = Item_getZ(&r);
 	box->xMask = (long) CellSpanMasks[GetFootprintX(typeFrame)] << (box->x - ITEM(r)->position.world.x);
 	box->yMask = (long) CellSpanMasks[GetFootprintY(typeFrame)] << (box->y - ITEM(r)->position.world.y);
 	box->zMask = HeightMask(typeFrame, box->z);
@@ -177,7 +161,7 @@ int far CompareItemExtent(ShapeExtent *box, objref r)
 	unsigned char z;
 	unsigned mask;
 
-	z = (int)Item_getZ(&r);
+	z = Item_getZ(&r);
 	across = (long) CellSpanMasks[GetFootprintX(typeFrame)] << (box->x - ITEM(r)->position.world.x);
 	down = (long) CellSpanMasks[GetFootprintY(typeFrame)] << (box->y - ITEM(r)->position.world.y);
 	mask = HeightMask(typeFrame, z);
@@ -294,7 +278,7 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 			head->off = ITEM(prev)->next;
 			ITEM(prev)->next = 0;
 			AddTypeToCollision(*ref);
-			if (IS_NPC(*ref)) {
+			if (ref->isNpc()) {
 				objref npc = *ref;
 				GetNpcBufferForIbo(&npc)->changeFlags(0x400, 0);
 				if (Item_getZ(ref) == 0) {
@@ -330,10 +314,10 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 						case BUBBLES_TYPE + 1:
 							if (GenerateRandomIntegerInRange(100) < 3) {
 								worn = GetItemInSlot(npc, FEET_SLOT);
-								if (!(worn.valid() && FRAME(worn) == SWAMP_BOOTS_FRAME
+								if (!(worn.valid() && worn.frame() == SWAMP_BOOTS_FRAME
 									|| FLAG(GetNpcBufferForIbo(&npc)->typeFlags, NPC_FLY))) {
 									ApplyPoison((NPCRef &)npc);
-									if (IS_SET(GetNpcBufferForIbo(&npc)->status, NPC_POISONED))
+									if (GetNpcBufferForIbo(&npc)->hasStatus(NPC_POISONED))
 										PlayPainSfx();
 								}
 							}
@@ -345,7 +329,7 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 				TripContactItem();
 			return 1;
 		}
-		if (IS_NPC(*ref)) {
+		if (ref->isNpc()) {
 			DetachedItems = ITEM(*ref)->next;
 			ITEM(*ref)->position.world.x = x;
 			ITEM(*ref)->position.world.y = y;
@@ -425,7 +409,7 @@ char AreaScan::next()
 				continue;
 			if (GetDelta(Item_getY(current), y) >= height)
 				continue;
-			if ((z = (int)Item_getZ(&current)) >= bottomZ && z <= topZ)
+			if ((z = Item_getZ(&current)) >= bottomZ && z <= topZ)
 				break;
 		}
 	}
@@ -434,7 +418,7 @@ char AreaScan::next()
 
 void far UpdateMirrorFrame(objref r)
 {
-	if (FRAME(r) < 2) {
+	if (r.frame() < 2) {
 		Coord x, y;
 
 		x = Item_getX(r);
@@ -458,7 +442,7 @@ inline NpcView::NpcView(objref r) : ViewRecord()
 	typeFrame = ITEM(r)->typeFrame;
 	x = Item_getX(r);
 	y = Item_getY(r);
-	z = (int)Item_getZ(&r);
+	z = Item_getZ(&r);
 }
 
 /* adds an object inside the view box to the list; 0 when the list is full */
@@ -473,7 +457,7 @@ unsigned char RenderOrder::addItem(objref r)
 			return 1;
 		if (GetDelta(Item_getY(r), RenderOriginY) >= RenderBoxHeight)
 			return 1;
-		z = (int)Item_getZ(&r);
+		z = Item_getZ(&r);
 		if (z >= RenderMinZ && z <= RenderMaxZ) {
 			if ((char *) back - (char *) front >= sizeof(objref)) {
 				*front++ = r.off;
@@ -482,9 +466,9 @@ unsigned char RenderOrder::addItem(objref r)
 				if (type == MIRROR_TYPE || type == OTHER_MIRROR_TYPE) {
 					UpdateMirrorFrame(r);
 				}
-				if (IS_NPC(r)) {
+				if (r.isNpc()) {
 					new (&view) NpcView(r);
-					StoreNpcViewRecord(&ShadowNpcBuffer, Item_getNpcNumber(&NPCRef(r)), &view);
+					StoreNpcViewRecord(&ShadowNpcBuffer, NPCRef(r).number(), &view);
 				}
 			} else
 				return 0;

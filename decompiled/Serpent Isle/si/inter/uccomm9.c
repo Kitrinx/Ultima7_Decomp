@@ -18,11 +18,6 @@
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
 #define IS_NPC(rec) ((char) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
 
-extern int far IsActionQueueRoom();
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
 /* the text of element i of the usecode value at v */
 #define TEXT(v, i)  (GetListNode(v, i)->text.str)
 
@@ -91,7 +86,7 @@ void far UC_Post(Value *args, Value *ret)
 	if (!ended)
 		ActionQueue.remove(obj, 1, 0);
 	r = obj;
-	if (IS_NPC(ITEM((int) r)) || (char)IsActionQueueRoom())
+	if (IS_NPC(ITEM((int) r)) || IsActionQueueRoom())
 		result = ActionQueue.add(obj, (char *)buf);
 	ret->appendInt(result);
 }
@@ -139,7 +134,7 @@ void far UC_PostInFuture(Value *args, Value *ret)
 	if (!ended)
 		ActionQueue.remove(obj, 1, 0);
 	r = obj;
-	if (IS_NPC(ITEM((int) r)) || (char)IsActionQueueRoom())
+	if (IS_NPC(ITEM((int) r)) || IsActionQueueRoom())
 		result = ActionQueue.add(delay, obj, (char *)buf);
 	ret->appendInt(result);
 }

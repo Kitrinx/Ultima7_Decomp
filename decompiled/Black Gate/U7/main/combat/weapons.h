@@ -16,7 +16,7 @@ struct WeaponRecord {
 	int type;
 	int ammo;                       /* ammo family, or -1 none, -2 thrown itself, -3 fires itself */
 	int projectile;
-	signed char damage;
+	char damage;
 	unsigned lucky : 1, explodes : 1, passesBlockers : 1, consumed : 1, damageType : 4;
 	unsigned autoHit : 1, uses : 2, range : 5;
 	unsigned returns : 1, homing : 1, missileSpeed : 2, frameStep : 4;
@@ -58,5 +58,19 @@ extern WeaponTable WeaponRecords;
 extern unsigned char WeaponCount;
 
 extern ShapeLookup WeaponLookup;
+
+/* An index into WeaponRecords; 0 is unset, -1 is bare hands. */
+struct WeaponRef {
+	int index;
+	WeaponRef() {}
+	WeaponRef(int n) { index = n; }
+	void operator=(int n) { index = n; }
+	operator int() { return index; }
+	unsigned char isNull() { return index == 0; }
+	unsigned char none() { return index == -1; }
+	WeaponRecord *operator->() { return WeaponRecords.get(index); }
+	unsigned char uses() { return WeaponRecords.get(index)->uses; }
+	unsigned char passesBlockers() { return WeaponRecords.get(index)->passesBlockers; }
+};
 
 #endif

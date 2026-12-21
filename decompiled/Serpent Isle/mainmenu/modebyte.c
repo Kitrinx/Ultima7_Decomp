@@ -4,12 +4,6 @@
 
 #include "init.h"
 
-/* the BIOS video mode to go back to; 3 is color text */
-struct VideoMode {
-	unsigned char mode;
-	VideoMode() : mode(3) {}
-};
-
 int UnusedStartupWord1 = 0x114;
 int UnusedStartupWord2 = 0x100;
 int UnusedStartupWord3 = 0;

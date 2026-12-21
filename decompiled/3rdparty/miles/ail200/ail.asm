@@ -1,4 +1,6 @@
-; Serpent Isle ENDGAME.EXE, one module of resident segment 69 (file offsets 0x011b82 to 0x012831, 3247 bytes).
+; Miles Design Audio Interface Library V2.00 (24-Sep-91) by John Miles.
+; Linked in Black Gate ENDGAME.EXE (seg 74, 3247 bytes), Serpent Isle INTRO.EXE (seg 70),
+; and Serpent Isle ENDGAME.EXE (seg 69).
 ; Turbo Assembler 2.51 /m /w+ /ml rebuilds it byte for byte.
 
 ; Third-party source: Miles Design AIL V2.00 of 24-Sep-91, kept as its author wrote it;

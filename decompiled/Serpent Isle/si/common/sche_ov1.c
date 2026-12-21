@@ -13,7 +13,6 @@
 
 #define MAX_SCHEDULE_ENTRIES 1000
 
-
 /* Resizes the index for n NPCs, new NPCs getting no entries. */
 unsigned char Schedule_resize(Schedules *s, unsigned n)
 {

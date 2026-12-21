@@ -27,20 +27,7 @@ struct EquipmentEntry {
 	unsigned char rest[2];
 };
 struct EquipmentList { EquipmentEntry entries[10]; };
-struct WeaponRef {
-	int index;
-	WeaponRef() {}
-	void operator=(int n) { index = n; }
-	unsigned char isNull() { return index == 0; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-};
-struct MonsterRef {
-	int index;
-	MonsterRef(int n) { index = n; }
-	operator int() { return index; }
-};
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define NPC(ref) GetNpcBufferForIbo(ref)
 
 void far RandomizeCreature(objref ref, TypeFrame far &appearance)
 {
@@ -146,7 +133,7 @@ unsigned char far EquipCreature(objref ref, int monsterIndex)
 					}
 				}
 				if (!handled) {
-					if ((unsigned char)Item_hasQuantity(&item)) {
+					if (Item_hasQuantity(&item)) {
 						Item_setQuantity(item, GenerateRandomIntegerInRange(list.entries[i].count) + 1, 0);
 					} else {
 						if (list.entries[i].type == 377 /* food item */) {

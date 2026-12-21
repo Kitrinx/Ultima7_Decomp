@@ -19,11 +19,11 @@
 #include "keywords.h"
 #include "ucctrl.h"
 #include "type.h"
+#include "savegame.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
-#define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define IS_NPC(rec) ((char) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
+inline unsigned char IsUnconscious(objref &ref) { return IsNpcUnconscious(&ref); }
+inline unsigned char IsAvatar(objref &ref) { return Item_isAvatar(&ref); }
+inline int NpcNumber(objref &ref) { return Item_getNpcNumber(&ref); }
 
 /* usable numbers: NPCs 0 to 255 have theirs from NPC_USABLES on */
 #define NPC_USABLES     0x400
@@ -33,7 +33,6 @@
 
 #define BOOK_TYPE       642
 
-extern unsigned char SaveLoadActive;
 unsigned LastUsecodeFunction;
 
 int TelekinesisUsable = -1;
@@ -56,33 +55,33 @@ char RunUsable(unsigned char event, int item, unsigned func)
 	if (mem < 3000)
 		return 0;
 	if (func == -1) {
-		if (IS_NPC(objref(item).ptr())) {
-			if (event == EVENT_ACTION && IsNpcUnconscious(&objref(item))) {
+		if (objref(item).isNpc()) {
+			if (event == EVENT_ACTION && IsUnconscious(item)) {
 				return 0;
 			}
-			if (GameInput.isGumpMode() && !(unsigned char)Item_isAvatar(&objref(item)) && event != 8) {
+			if (GameInput.isGumpMode() && !IsAvatar(item) && event != 8) {
 				return 0;
 			}
-			if (OinkMode && Item_getNpcNumber(&objref(item)) != 26)
+			if (OinkMode && NpcNumber(item) != 26)
 				func = OINK_USABLE;
 			else {
-				if ((unsigned)Item_getNpcNumber(&objref(item)) >= 256) {
-					func = TYPE(objref(item).ptr());
+				if ((unsigned)NpcNumber(item) >= 256) {
+					func = objref(item).type();
 				} else {
-					func = Item_getNpcNumber(&objref(item)) + NPC_USABLES;
+					func = NpcNumber(item) + NPC_USABLES;
 				}
 			}
 		} else {
-			func = TYPE(objref(item).ptr());
+			func = objref(item).type();
 		}
 	}
 	objref obj = item;
-	if (TYPE(obj.ptr()) == BOOK_TYPE) {
-		if ((unsigned char)Item_getQuality(&obj) >= 100 && (unsigned char)Item_getQuality(&obj) <= 150)
+	if (obj.type() == BOOK_TYPE) {
+		if (Item_getQuality(&obj) >= 100 && Item_getQuality(&obj) <= 150)
 			func = BOOK_USABLE;
-		if ((unsigned char)Item_getQuality(&obj) >= 151 && (unsigned char)Item_getQuality(&obj) <= 255)
+		if (Item_getQuality(&obj) >= 151 && Item_getQuality(&obj) <= 255)
 			func = 1595;
-	} else if (TYPE(obj.ptr()) == 705 && (unsigned char)Item_getQuality(&obj) >= 211)
+	} else if (obj.type() == 705 && Item_getQuality(&obj) >= 211)
 		func = 1578;
 	if (func == TelekinesisUsable)
 		event = EVENT_ACTION;

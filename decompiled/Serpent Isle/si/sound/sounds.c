@@ -1,13 +1,9 @@
 /* Serpent Isle SI.EXE, resident segment 108 (file offsets 0x039d04 to 0x03a663, 2399 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: sounds.c */
 #include <stdlib.h>
 #include "collide.h"
 #include "datanode.h"
-#include "adlib.h"
-#include "midiplay.h"
 #include "systimer.h"
 #include "random.h"
 #include "coord.h"
@@ -16,6 +12,7 @@
 #include "gtimer.h"
 #include "u7ibuf.h"
 #include "u7sound.h"
+#include "npcref.h"
 
 #define CONTINUOUS_SOUNDS   10
 
@@ -25,13 +22,6 @@ inline unsigned char ChimeDue()
 	int step = GameTime.ticks % TICKS_PER_HOUR / GameTime.rate;
 
 	return step % 10 == 0 && step / 10 <= (GameTime.getHour() + 11) % 12;
-}
-
-extern objref AvatarRef;
-
-inline ItemRecord far *GetItemRecord(objref ref)
-{
-	return ref.ptr();
 }
 
 unsigned char WaterWheelPlayed = 0, MillStonePlayed = 0;

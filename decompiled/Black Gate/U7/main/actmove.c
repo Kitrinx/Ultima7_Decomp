@@ -32,9 +32,7 @@
 #include "voolook.h"
 #include "search.h"
 #include "actmove.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
 
 extern unsigned char far Item_moveIntoContainer(objref *ref, objref container);
 extern Coord far Item_getX(objref &);
@@ -42,7 +40,6 @@ extern Coord far Item_getY(objref &);
 extern unsigned char far Item_getQualityFlags(objref *);
 extern "C" int far Item_greatestDeltaToItem(objref &, objref);
 extern unsigned char far Item_move(objref *, CellCoord, CellCoord);
-extern int DiscardedPathLength[2];
 
 inline unsigned char GetScheduleKind(objref *p) { return CUR_SCHED(p).kind; }
 inline unsigned char GetScheduleState(objref *p) { return CUR_SCHED(p).state; }

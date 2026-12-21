@@ -44,9 +44,6 @@ inline char AttackTarget(objref attacker, objref target, int weapon)
 {
 	return AttackItemWithWeapon(attacker, target, weapon);
 }
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 
 /* Archery practice: clear the target, take up a bow and arrows, pace fourteen steps back and shoot. */

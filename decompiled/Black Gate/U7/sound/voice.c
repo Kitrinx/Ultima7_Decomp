@@ -97,12 +97,10 @@ void Speech::play(char *path, int track)
 	}
 }
 
-int Speech::selectTrack(int track)
+unsigned char Speech::selectTrack(int track)
 {
 	SpeechTrack = track;
-	if (SpeechOn && SpeechCardStarted)
-		return 1;
-	return 0;
+	return SpeechOn && SpeechCardStarted;
 }
 
 void Speech::continuePlaying()

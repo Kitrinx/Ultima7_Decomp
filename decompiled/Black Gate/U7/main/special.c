@@ -85,11 +85,11 @@ char far GetEffectiveHitPoints(ItemId id)
 	unsigned frame;
 	unsigned char quality;
 
-	hitPoints = (char)Item_getHitPoints(&ref);
+	hitPoints = Item_getHitPoints(&ref);
 	if (hitPoints)
 		return hitPoints;
 	frame = FRAME(ref.ptr());
-	quality = (unsigned char)Item_getQuality(&ref);
+	quality = Item_getQuality(&ref);
 	switch (TYPE(ref.ptr())) {
 	case 522:   /* locked chest */
 		if (quality == 0 || quality == 255)

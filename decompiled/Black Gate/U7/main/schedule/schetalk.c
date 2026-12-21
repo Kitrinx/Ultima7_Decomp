@@ -19,9 +19,6 @@
 #include "text.h"
 #include "usehook.h"
 #include "script.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FLAG(v, m) ((unsigned char) ((v) & (m)))
 
 /*

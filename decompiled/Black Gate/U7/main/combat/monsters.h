@@ -57,4 +57,15 @@ extern char MonstersFileName[];
 extern unsigned char MonsterCount;
 extern ShapeLookup MonsterLookup;
 
+/* An index into MonsterRecords; 0 is no monster. */
+struct MonsterRef {
+	int index;
+	MonsterRef() {}
+	MonsterRef(int n) { index = n; }
+	void operator=(int n) { index = n; }
+	operator int() { return index; }
+	unsigned char isNull() { return index == 0; }
+	MonsterRecord *operator->() { return MonsterRecords.get(index); }
+};
+
 #endif

@@ -4,30 +4,6 @@
 #include "cacheent.h"
 #include "rescache.h"
 
-struct RecordCache {
-	char entryPool[6];
-	unsigned long capacity;
-	CacheManager *manager;
-	unsigned long allocation;
-	unsigned long end;
-	CacheEntry *firstGap;
-	CacheEntry *first;
-	CacheEntry *mru;
-	int count;
-	long used;
-	char checking;
-	unsigned long blocks() { return count; }
-	void charge(long n) { used += n; }
-	int percentage() { return 100UL * used / capacity; }
-};
-
-class CacheManager {
-public:
-	RecordCache *own;
-	virtual void setSlot(int i, CacheEntry *p) = 0;
-	virtual void releaseSlot(int i, CacheEntry *p, unsigned char keep) = 0;
-};
-
 /* A table of blocks, each loaded on demand by the derived class. */
 class ResourceManager : public CacheManager {
 public:

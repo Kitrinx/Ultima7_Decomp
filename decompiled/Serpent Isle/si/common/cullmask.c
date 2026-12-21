@@ -29,10 +29,6 @@ struct ShapeExtent {
 	unsigned char x, y;
 };
 
-struct WorldMask {
-	WorldMask();
-};
-
 ShapeExtent far *ShapeDimensions;
 WorldMask *WorldMaskObject;
 int OcclusionBoxX, OcclusionBoxY, OcclusionBoxZ, OcclusionBoxWidth, OcclusionBoxLength, OcclusionBoxHeight;

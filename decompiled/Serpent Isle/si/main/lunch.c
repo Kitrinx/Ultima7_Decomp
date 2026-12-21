@@ -2,6 +2,7 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
+#include <dos.h>
 #include "iteminfo.h"
 #include "itemrec.h"
 #include "u7npc.h"
@@ -16,12 +17,7 @@
 #include "type.h"
 #include "objref.h"
 #include "combatai.h"
-
-#define MK_FP(seg, ofs) ((void _seg *) (seg) + (void near *) (ofs))
-#define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
-
-extern char far Item_delete(objref *ref);
-extern unsigned char far Item_move(objref *, Loc, Loc, int);
+#include "item.h"
 
 #define TYPE(off) (ITEM(off)->typeFrame & 0x3ff)
 #define TYPE_CLASS(off) (gItemTypeInfo[TYPE(off)].typeClass)

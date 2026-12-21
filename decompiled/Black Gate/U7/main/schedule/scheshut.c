@@ -15,11 +15,8 @@
 #include "usehook.h"
 #include "search.h"
 #include "text.h"
+#include "movepath.h"
 
-extern int DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /*
  * Walk to the nearest shutters in the wrong state for the hour and use them: open by day, closed by

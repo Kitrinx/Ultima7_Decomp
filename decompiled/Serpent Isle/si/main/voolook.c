@@ -18,8 +18,6 @@
 #include "debug.h"
 #include "voolook.h"
 
-struct ArmorRecord { unsigned type; char unusedFields[8]; };
-
 int LoadedWeaponCount;
 int LoadedAmmoCount;
 int LoadedArmorCount;

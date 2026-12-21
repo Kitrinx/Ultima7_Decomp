@@ -35,12 +35,10 @@ ENDGAME.CFG: MAKEFILE
 -Iinclude
 -Imain
 -Imain\mem
+-Imain\palette
+-Imain\video
 -Imain\xmm
 -Isound
--Izevent
--I.
--Imain
--Imain\mem
 -Izevent
 -Iu7\common
 -Iu7\inter
@@ -55,6 +53,7 @@ ENDGAME.CFG: MAKEFILE
 -Iu7\sound\drv
 -Iu7\zevent
 -Iu7\include
+-I..\..\3rdparty\miles\include
 -I$(BC)\include
 | ENDGAME.CFG
 
@@ -76,17 +75,16 @@ U7.CFG: MAKEFILE
 -Iu7\zevent
 -Iu7\include
 -I.
--Imain
--Imain\mem
--Izevent
--I.
 -Icommon
 -Iinclude
 -Imain
 -Imain\mem
+-Imain\palette
+-Imain\video
 -Imain\xmm
 -Isound
 -Izevent
+-I..\..\3rdparty\miles\include
 -I$(BC)\include
 | U7.CFG
 
@@ -135,38 +133,20 @@ BG_MAIN_XMM_ASM = emscheck.obj xmmblock.obj
 $(BG_MAIN_XMM_ASM):
 	$(AS) /mx u7\main\xmm\$&.asm
 
-EG_1GPvi0 = chunknam.obj digital.obj display.obj doshandl.obj endgame.obj \
-	file.obj flic.obj iff.obj shapefnt.obj sounddrv.obj speech.obj \
-	textwin.obj xmidi.obj
+EG_1GPvi0 = display.obj doshandl.obj endgame.obj
 $(EG_1GPvi0):
 	$(CC) -1 -G -P -vi- $&.c
 
-EG_1GPvi0d = options.obj
-$(EG_1GPvi0d):
-	$(CC) -1 -G -P -vi- -d $&.c
-
-EG_O1P = biostext.obj dirdelta.obj dlist.obj \
-	fatal.obj fileio.obj flatflag.obj linefile.obj memfile.obj message.obj \
-	reporter.obj rowtable.obj shutdown.obj strbuf.obj strops.obj vidrest.obj
+EG_O1P = biostext.obj dirdelta.obj dlist.obj flatflag.obj rowtable.obj \
+	strbuf.obj strops.obj vidrest.obj
 $(EG_O1P):
 	$(CC) -O -1 -P $&.c
 
-EG_O1Pd = box.obj cache.obj cachelst.obj cachenod.obj emsmem.obj \
-	farmem.obj framebox.obj memhand.obj memrept.obj memsnap.obj memsys.obj \
-	nearmem.obj palette.obj scrview.obj view.obj
+EG_O1Pd = box.obj
 $(EG_O1Pd):
 	$(CC) -O -1 -P -d $&.c
 
-EG_O1ZP = palstep.obj
-$(EG_O1ZP):
-	$(CC) -O -1 -Z -P $&.c
-
-EG_OGP = fatalerr.obj
-$(EG_OGP):
-	$(CC) -O -G -P $&.c
-
-EG_ASM = dacread.obj dacwrite.obj dosattr.obj emsinit.obj flicbrun.obj \
-	flicclr.obj flicdlta.obj outline.obj xmsflat.obj
+EG_ASM = dacread.obj dosattr.obj emsinit.obj xmsflat.obj
 $(EG_ASM):
 	$(AS) /mx $&.asm
 
@@ -174,19 +154,27 @@ EG_ASMm2 = emsalloc.obj emsstat.obj
 $(EG_ASMm2):
 	$(AS) /mx /m2 $&.asm
 
-# Miles' AIL driver interface, assembled with his own options.
-ail.obj: AIL.ASM AIL.INC AIL.MAC
-	$(AS) /m /w+ /ml AIL.ASM
+FLIC_ASM = flicbrun.obj flicclr.obj flicdlta.obj
+$(FLIC_ASM):
+	$(AS) /mx ..\..\3rdparty\animator\$&.asm
 
-EG_COMMON_1GPvi0 = easyfile.obj strfmt.obj
+# Miles' AIL driver interface, assembled with his own options.
+ail.obj: ..\..\3rdparty\miles\ail200\ail.asm ..\..\3rdparty\miles\include\ail.inc ..\..\3rdparty\miles\include\ail.mac
+	$(AS) /m /w+ /ml /i..\..\3rdparty\miles\include ..\..\3rdparty\miles\ail200\ail.asm
+
+EG_COMMON_1GPvi0 = chunknam.obj easyfile.obj file.obj iff.obj strfmt.obj
 $(EG_COMMON_1GPvi0):
 	$(CC) -1 -G -P -vi- common\$&.c
 
-EG_MAIN_1 = videomd.obj
-$(EG_MAIN_1):
-	$(CC) -1 main\$&.c
+EG_COMMON_O1P = fileio.obj linefile.obj memfile.obj
+$(EG_COMMON_O1P):
+	$(CC) -O -1 -P common\$&.c
 
-EG_MAIN_1GPvi0d = endstats.obj
+EG_MAIN_O1P = fatal.obj message.obj reporter.obj shutdown.obj
+$(EG_MAIN_O1P):
+	$(CC) -O -1 -P main\$&.c
+
+EG_MAIN_1GPvi0d = endstats.obj options.obj
 $(EG_MAIN_1GPvi0d):
 	$(CC) -1 -G -P -vi- -d main\$&.c
 
@@ -198,9 +186,50 @@ EG_MAIN_MEM_O1P = memmgr.obj
 $(EG_MAIN_MEM_O1P):
 	$(CC) -O -1 -P main\mem\$&.c
 
+EG_MAIN_MEM_O1Pd = cache.obj cachelst.obj cachenod.obj emsmem.obj farmem.obj \
+	memhand.obj memrept.obj memsnap.obj memsys.obj nearmem.obj
+$(EG_MAIN_MEM_O1Pd):
+	$(CC) -O -1 -P -d main\mem\$&.c
+
+EG_MAIN_MEM_OGP = fatalerr.obj
+$(EG_MAIN_MEM_OGP):
+	$(CC) -O -G -P main\mem\$&.c
+
+EG_MAIN_PALETTE_O1Pd = palette.obj
+$(EG_MAIN_PALETTE_O1Pd):
+	$(CC) -O -1 -P -d main\palette\$&.c
+
+EG_MAIN_PALETTE_O1ZP = palstep.obj
+$(EG_MAIN_PALETTE_O1ZP):
+	$(CC) -O -1 -Z -P main\palette\$&.c
+
+EG_MAIN_PALETTE_ASM = dacwrite.obj
+$(EG_MAIN_PALETTE_ASM):
+	$(AS) /mx main\palette\$&.asm
+
+EG_MAIN_VIDEO_1 = videomd.obj
+$(EG_MAIN_VIDEO_1):
+	$(CC) -1 main\video\$&.c
+
+EG_MAIN_VIDEO_1GPvi0 = flic.obj shapefnt.obj textwin.obj
+$(EG_MAIN_VIDEO_1GPvi0):
+	$(CC) -1 -G -P -vi- main\video\$&.c
+
+EG_MAIN_VIDEO_O1Pd = framebox.obj scrview.obj view.obj
+$(EG_MAIN_VIDEO_O1Pd):
+	$(CC) -O -1 -P -d main\video\$&.c
+
+EG_MAIN_VIDEO_ASM = outline.obj
+$(EG_MAIN_VIDEO_ASM):
+	$(AS) /mx main\video\$&.asm
+
 EG_MAIN_XMM_ASM = drawfram.obj drawxlat.obj fillrect.obj
 $(EG_MAIN_XMM_ASM):
 	$(AS) /mx main\xmm\$&.asm
+
+EG_SOUND_1GPvi0 = digital.obj sounddrv.obj speech.obj xmidi.obj
+$(EG_SOUND_1GPvi0):
+	$(CC) -1 -G -P -vi- sound\$&.c
 
 EG_SOUND_1GPvi0d = gsound.obj
 $(EG_SOUND_1GPvi0d):
@@ -230,13 +259,15 @@ all_bg_sub: $(BG_MAIN_MEM_ASM) $(BG_MAIN_VIDEO_ASM) $(BG_MAIN_XMM_1G) $(BG_MAIN_
 
 all_bg_xmm: $(BG_MAIN_XMM_OWN_OG) $(BG_MAIN_XMM_ASM)
 
-all_eg: $(EG_1GPvi0) $(EG_1GPvi0d) $(EG_O1P) $(EG_O1Pd) $(EG_O1ZP)
+all_eg: $(EG_1GPvi0) $(EG_O1P) $(EG_O1Pd) $(EG_COMMON_1GPvi0) $(EG_COMMON_O1P)
 
-all_eg_asm: $(EG_ASM) $(EG_ASMm2) ail.obj
+all_eg_asm: $(EG_ASM) $(EG_ASMm2) $(FLIC_ASM) $(EG_MAIN_PALETTE_ASM) $(EG_MAIN_VIDEO_ASM) ail.obj
 
-all_eg_sub: $(EG_COMMON_1GPvi0) $(EG_MAIN_1) $(EG_MAIN_1GPvi0d) $(EG_MAIN_DOS_ASM)
+all_eg_sub: $(EG_MAIN_O1P) $(EG_MAIN_1GPvi0d) $(EG_MAIN_DOS_ASM) $(EG_MAIN_MEM_O1Pd) $(EG_MAIN_MEM_OGP)
 
-all_eg_io: $(EG_MAIN_MEM_O1P) $(EG_MAIN_XMM_ASM) $(EG_SOUND_1GPvi0d) $(EG_ZEVENT_O1P)
+all_eg_vid: $(EG_MAIN_PALETTE_O1Pd) $(EG_MAIN_PALETTE_O1ZP) $(EG_MAIN_VIDEO_1) $(EG_MAIN_VIDEO_1GPvi0) $(EG_MAIN_VIDEO_O1Pd)
+
+all_eg_io: $(EG_MAIN_MEM_O1P) $(EG_MAIN_XMM_ASM) $(EG_SOUND_1GPvi0) $(EG_SOUND_1GPvi0d) $(EG_ZEVENT_O1P)
 
 all_sh: $(SH_ASM) $(SH_MAIN_XMM_ASM)
 
@@ -247,7 +278,7 @@ $(EG_UNLINKED_O1Pd):
 
 # The modules from cachelst on link from a library, members in link order.
 modules.lib: all_bg all_bg_sub all_bg_xmm all_eg all_eg_asm all_eg_sub \
-	all_eg_io all_sh newlist.obj MODULES.RSP
+	all_eg_vid all_eg_io all_sh newlist.obj MODULES.RSP
 	$(BC)\tlib modules.lib @MODULES.RSP
 
 ENDGAME.EXE: modules.lib fatalerr.lib ENDGAME.LNK

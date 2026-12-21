@@ -7,6 +7,7 @@
 struct CursorPos {
 	unsigned char row;
 	unsigned char column;
+	int getRow() { return row; }
 };
 
 #define DISPLAY_CGA     0               /* what DetectDisplay finds */

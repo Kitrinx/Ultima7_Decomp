@@ -46,35 +46,13 @@
 #include "cheat.h"
 #include "flags.h"
 #include "item.h"
+#include "crime.h"
+#include "tools.h"
 
 inline unsigned char IsNpcType(TypeFrame typeFrame)
 {
 	return (ItemTypeClassFlags[gItemTypeInfo[typeFrame.type()].typeClass] & CLASS_NPC) != 0;
 }
-
-extern unsigned char KillNpcMode;
-extern char AvatarInCombat;
-extern unsigned char far Item_getQuality(objref *ref);
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern unsigned char far Item_getQualityFlags(objref *);
-extern void far Item_setQualityFlags(objref *, unsigned char);
-extern void far Item_setInvisible(objref *);
-extern char far Item_getHitPoints(objref *ref);
-extern void far Item_setHitPoints(objref *, unsigned char);
-extern unsigned char far CreateItemInContainer(objref *ref, TypeFrame type, objref container);
-extern char far Item_delete(objref *ref);
-extern unsigned char far CreateItem(objref *, TypeFrame);
-extern void far Item_setQuality(objref *, char);
-extern unsigned char far ZapDetachedItem(objref *ref);
-extern unsigned char far Item_move(objref *ref, Loc x, Loc y, int z);
-extern unsigned char far CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int);
-extern void far Item_setOkayToTake(objref *);
-extern void far Item_setTemporary(objref *);
-extern void far Item_setFrame(objref *, int);
-extern unsigned char far Item_hasQuantity(objref *ref);
-extern void far Item_storeQuantity(objref *, unsigned char);
-extern unsigned char far Item_hasQuality(objref *ref);
 
 /* Not yet in a header. */
 int far GetClothingWarmth(objref npc);
@@ -82,10 +60,6 @@ void far SetPolymorph(objref npc, unsigned shape);
 void far DismissRegionalGuards(void);
 void far GetRegionPosition(int *x, int *y, int *map);
 void far RevertSchedule(int npc);
-extern int LowFn;
-extern int HighFn;
-
-#define NPC(ref) GetNpcBufferForIbo(ref)
 
 /* back to mode 13h without clearing the screen, and the game's palette */
 inline void RestoreGameScreen(void)
@@ -326,7 +300,7 @@ void EditNpcAttackMode(NPCRef *npc)
 	ClearRightPanel();
 	for (i = 0; i < 9; i++)
 		PrintInLeftPanel(1, i, GetGameText(3, 101), i, GetGameText(5, i + 47));
-	if ((char)Item_isAvatar(npc))
+	if (Item_isAvatar(npc))
 		PrintInLeftPanel(1, 9, GetGameText(3, 102), GetGameText(5, 56));
 	PrintInLeftPanel(1, 10, GetGameText(3, 103));
 	PrintInRightPanel(1, 8, GetGameText(3, 104));
@@ -461,7 +435,7 @@ void EditNpcFlags(objref *npc)
 			PrintInRightPanel(27, 2, GetGameText(3, 106), GetGameText(5, 101), Npc_isMale(npc) ? 'M' : 'F');
 		else
 			PrintInRightPanel(27, 2, GetGameText(3, 106), GetGameText(5, 102), YN(Npc_hasMetFlag(npc)));
-		if (!(unsigned char)Item_isAvatar(npc))
+		if (!Item_isAvatar(npc))
 			PrintInRightPanel(27, 3, GetGameText(3, 106), GetGameText(5, 103), YN(Npc_hasNoCastFlag(npc)));
 		else {
 			char skin[4];
@@ -483,11 +457,11 @@ void EditNpcFlags(objref *npc)
 			skin[3] = 0;
 			PrintInRightPanel(27, 3, GetGameText(3, 107), GetGameText(5, 104), skin);
 		}
-		if (!(unsigned char)Item_isAvatar(npc))
+		if (!Item_isAvatar(npc))
 			PrintInRightPanel(27, 4, GetGameText(3, 112), GetGameText(5, 105), Npc_getMagic(npc));
 		else
 			PrintInRightPanel(27, 4, GetGameText(3, 106), GetGameText(5, 106), YN(Npc_hasReadFlag(npc)));
-		if (!(unsigned char)Item_isAvatar(npc))
+		if (!Item_isAvatar(npc))
 			PrintInRightPanel(27, 5, GetGameText(3, 106), GetGameText(5, 107), YN(Npc_hasZombieFlag(npc)));
 		else
 			PrintInRightPanel(27, 5, GetGameText(3, 106), GetGameText(5, 108), YN(Npc_hasFreezeFlag(npc)));
@@ -497,7 +471,7 @@ void EditNpcFlags(objref *npc)
 		}
 		PrintInRightPanel(27, 8, GetGameText(3, 106), GetGameText(5, 111), YN(Npc_hasPolymorphFlag(npc)));
 		PrintInRightPanel(14, 8, GetGameText(3, 106), GetGameText(5, 112), YN(Npc_hasTournamentFlag(npc)));
-		if ((char)Item_isAvatar(npc)) {
+		if (Item_isAvatar(npc)) {
 			PrintInRightPanel(27, 9, GetGameText(3, 106), GetGameText(5, 113), YN(Npc_hasPetraFlag(npc)));
 			PrintInRightPanel(14, 9, GetGameText(3, 106), GetGameText(5, 120), YN(FindShapeRecord(721) > 1029));
 		}
@@ -625,7 +599,7 @@ void EditNpcFlags(objref *npc)
 				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | 4;
 			break;
 		case 'T':
-			if (!(unsigned char)Item_isAvatar(npc)) {
+			if (!Item_isAvatar(npc)) {
 				if (Npc_hasMetFlag(npc))
 					Npc_clearMetFlag(npc);
 				else
@@ -633,7 +607,7 @@ void EditNpcFlags(objref *npc)
 			}
 			break;
 		case 'U':
-			if (!(unsigned char)Item_isAvatar(npc)) {
+			if (!Item_isAvatar(npc)) {
 				if (Npc_hasNoCastFlag(npc))
 					Npc_clearNoCastFlag(npc);
 				else
@@ -641,7 +615,7 @@ void EditNpcFlags(objref *npc)
 			}
 			break;
 		case 'W':
-			if ((char)Item_isAvatar(npc)) {
+			if (Item_isAvatar(npc)) {
 				if (Npc_hasFreezeFlag(npc))
 					Npc_clearFreezeFlag(npc);
 				else
@@ -649,7 +623,7 @@ void EditNpcFlags(objref *npc)
 			}
 			break;
 		case 'V':
-			if (!(unsigned char)Item_isAvatar(npc)) {
+			if (!Item_isAvatar(npc)) {
 				cmd = PromptForIntegerWord(GetGameText(5, 114));
 				if (cmd >= 0 && cmd < 32)
 					Npc_setMagic(npc, cmd);
@@ -663,7 +637,7 @@ void EditNpcFlags(objref *npc)
 			}
 			break;
 		case '1':
-			if ((char)Item_isAvatar(npc)) {
+			if (Item_isAvatar(npc)) {
 				cmd = PromptForIntegerWord(GetGameText(5, 118));
 				if (cmd >= 0 && cmd < 4) {
 					Npc_setSkinColor(npc, cmd);
@@ -687,7 +661,7 @@ void EditNpcFlags(objref *npc)
 				Npc_setTournamentFlag(npc);
 			break;
 		case '4':
-			if ((char)Item_isAvatar(npc)) {
+			if (Item_isAvatar(npc)) {
 				if (Npc_hasReadFlag(npc))
 					Npc_clearReadFlag(npc);
 				else
@@ -695,7 +669,7 @@ void EditNpcFlags(objref *npc)
 			}
 			break;
 		case '5':
-			if ((char)Item_isAvatar(npc)) {
+			if (Item_isAvatar(npc)) {
 				DismissRegionalGuards();
 				if (Npc_hasPetraFlag(npc))
 					Npc_clearPetraFlag(npc);
@@ -713,7 +687,7 @@ void EditNpcFlags(objref *npc)
 			DebugPrintfWait(GetGameText(3, 115), number);
 			break;
 		case '7':
-			if ((char)Item_isAvatar(npc)) {
+			if (Item_isAvatar(npc)) {
 				if (FindShapeRecord(721) > 1029)
 					FindAvatarNpc();
 				else {
@@ -726,7 +700,7 @@ void EditNpcFlags(objref *npc)
 			}
 			break;
 		case 'Z':
-			if (!(unsigned char)Item_isAvatar(npc)) {
+			if (!Item_isAvatar(npc)) {
 				if (Npc_hasZombieFlag(npc))
 					Npc_clearZombieFlag(npc);
 				else
@@ -758,7 +732,7 @@ void EditNpcStats(objref *npc)
 			(unsigned char)(GetNpcBufferForIbo(npc)->strength & 0x1f));
 		PrintInRightPanel(1, 4, GetGameText(3, 100), GetGameText(5, 27),
 			(unsigned char)(GetNpcBufferForIbo(npc)->combat & 0x1f));
-		if ((char)Item_isAvatar(npc))
+		if (Item_isAvatar(npc))
 			PrintInRightPanel(1, 5, GetGameText(3, 100), GetGameText(5, 28),
 				(unsigned char)(GetNpcBufferForIbo(npc)->mana & 0x1f));
 		PrintInRightPanel(1, 6, GetGameText(3, 100), GetGameText(5, 29), Item_getHitPoints(npc));
@@ -787,7 +761,7 @@ void EditNpcStats(objref *npc)
 			GetNpcBufferForIbo(npc)->dexterity = value;
 			break;
 		case 'M':
-			if ((char)Item_isAvatar(npc)) {
+			if (Item_isAvatar(npc)) {
 				value = PromptForIntegerWord(GetGameText(5, 36));
 				GetNpcBufferForIbo(npc)->mana = (unsigned char)value | GetNpcBufferForIbo(npc)->mana & 0xe0;
 			}
@@ -1141,8 +1115,8 @@ void ShowDebugMenu(void)
 					YN(HasStatus(&who, NPC_PARALYZED)),
 					YN(HasStatus(&who, NPC_POISONED)),
 					YN(HasStatus(&who, NPC_PROTECTED)),
-					GetFootprintX(*(TypeFrame far *)&who.ptr()->typeFrame) + 1,
-					GetFootprintY(*(TypeFrame far *)&who.ptr()->typeFrame) + 1,
+					GetFootprintX(who.ptr()->asTypeFrame()) + 1,
+					GetFootprintY(who.ptr()->asTypeFrame()) + 1,
 					gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].height);
 				PrintInLeftPanel(1, 7, GetGameText(3, 146), /* Borland: args right to left, format last; 4 texts can wrap 6 buffers */
 					NPC(&who)->workType == WORK_COMBAT ? GetGameText(5, Item_getQuality(&who) + 47) : "None     ",

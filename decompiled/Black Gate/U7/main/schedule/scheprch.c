@@ -17,9 +17,6 @@
 #include "mapview.h"
 #include "search.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* Preach: at the podium, exhort the congregation, visit one of its members, or pray at the icon. */
 void far RunPreachSchedule(objref *npc)
 {

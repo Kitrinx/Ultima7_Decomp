@@ -22,6 +22,8 @@
 #include "weapons.h"
 #include "ammo.h"
 
+extern "C" int far GetPartyIndex(objref *);
+
 struct Path {
 	unsigned char majorDirection;
 	int initialDistance, stepsRemaining, middleError, middleStep, middleCorrection;
@@ -54,16 +56,6 @@ struct MissileTracker : Path {
 			+ target.off + kind + range + targetX.value + targetY.value + counted;
 	}
 };
-extern "C" int far GetPartyIndex(objref *);
-struct WeaponRef {
-	int index;
-	WeaponRef(int n) { index = n; }
-};
-struct AmmoRef {
-	int index;
-	AmmoRef(int n) { index = n; }
-};
-struct Script { unsigned char length, bytes[127]; Script() { length = 1; } };
 inline Coord GetX(objref ref) { return Item_getX(ref); }
 inline Coord GetY(objref ref) { return Item_getY(ref); }
 
@@ -85,7 +77,7 @@ unsigned char far MissileTracker::fire(ItemId attacker,
 		active = 0;
 		return 0;
 	}
-	if ((unsigned char)Item_hasHitPoints(&objref(missile))) {
+	if (Item_hasHitPoints(&objref(missile))) {
 		DebugPrintfAtCoordsWait(1, 1, "Try to fire breakable msl type %d", objref(missile).type());
 		active = 0;
 		return 0;
@@ -136,7 +128,7 @@ unsigned char far MissileTracker::fire(ItemId attacker,
 					area = 1;
 			}
 			if (returning) {
-				PartyMissileFlags[GetPartyIndex(&NPCRef(attacker.off))] = 1;
+				PartyMissileFlags[GetPartyIndex(&NPCRef(attacker))] = 1;
 				counted = 1;
 				range = record.range * 10;
 				updateChecksum();

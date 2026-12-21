@@ -24,9 +24,9 @@
 #include "colbuf.h"
 #include "init.h"
 #include "item.h"
+#include "npcref.h"
+#include "debug.h"
 
-extern objref AvatarRef;
-extern unsigned char ShouldExitMainGameLoop;
 
 unsigned char RestartRequested = 0;
 unsigned char EndgameRequested = 0;

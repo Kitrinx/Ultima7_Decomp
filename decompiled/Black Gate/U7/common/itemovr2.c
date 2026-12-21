@@ -35,13 +35,6 @@ struct far NpcSaveRecord {
 	NpcBuffer actor;
 };
 
-struct MonsterRef {
-	int index;
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-};
-
-extern int NpcItemRefs[];
-
 inline unsigned char IsLocation(ItemInfo far &info, unsigned char kind) { return info.kind() == kind; }
 
 void far ResetNpcRecords(objref *manager)

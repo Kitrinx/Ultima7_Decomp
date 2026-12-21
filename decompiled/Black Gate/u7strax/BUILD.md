@@ -1,25 +1,26 @@
-# Building U7STRAX.DRV
+# Building `U7STRAX.DRV`
 
 ## Requirements
 
-- Turbo Assembler 2.51 and TLINK (5.0 used; any TLINK with `/t`), on the `PATH`.
-- Borland MAKE (3.5 used) and DOS `COPY`, or DOSBox-X.
+- **Turbo Assembler 2.51** (`TASM.EXE`) and **Borland `TLINK`** (any version supporting `/t` binary `.COM` output)
+- **Borland `MAKE` 3.5** and DOS `COPY`, under DOS or DOSBox-X
 
-The Borland tools are commercial. Supply your own copy; never commit it.
+The Borland tools are commercial software and are not included in this repository.
 
-## Build
+## Building
 
-```
+Run `make` in this directory:
+
+```bat
 make
 ```
 
-Each `.ASM` assembles and links to a `.COM` image; `COPY /B` joins the header and the two records
-into `U7STRAX.DRV`.
+Each `.ASM` file is assembled and linked into a flat `.COM` binary, and `COPY /B` concatenates the Flex header (`U7STRAX.COM`) with the two driver records (`MT32DRV.COM` and `ADLIBDRV.COM`) to form `U7STRAX.DRV`.
 
 ## Output
 
-`U7STRAX.DRV` equals the shipped file: 5,379 bytes, SHA-256
-`d31f1697e91b8e13c70b9b94ccd14bcac1ae00280589ff1f7f431f0ae5620393`. Each record also equals its
-slice of the shipped file: `MT32DRV.COM` 1,207 bytes at 0x90, `ADLIBDRV.COM` 4,028 bytes at 0x547.
+The build produces a byte-exact `U7STRAX.DRV` (**5,379 bytes**, SHA-256 `d31f1697e91b8e13c70b9b94ccd14bcac1ae00280589ff1f7f431f0ae5620393`):
 
-Checked 2026-10-10 under DOSBox-X (TASM 2.51, TLINK 5.0, MAKE 3.5): identical.
+- `U7STRAX.COM`: 144 bytes at offset `0x000` (Flex header and two-entry table)
+- `MT32DRV.COM`: 1,207 bytes at offset `0x090` (Record 0 — Roland MT-32 / MPU-401 driver)
+- `ADLIBDRV.COM`: 4,028 bytes at offset `0x547` (Record 1 — AdLib / Yamaha OPL2 driver)

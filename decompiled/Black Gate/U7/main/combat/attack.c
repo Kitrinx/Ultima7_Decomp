@@ -25,19 +25,16 @@
 #include "actqueue.h"
 #include "legalmov.h"
 #include "mapview.h"
+#include "crime.h"
 
 #define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 
 unsigned char SchedulePeriod;
 unsigned char AvatarStepRequested, AutorouteActive;
 /* Declared char where it is defined; this module reads it unsigned. */
-extern unsigned char KillNpcMode;
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define NPC_FLAG(n, bit) ((unsigned char) (((n)->status & (bit)) != 0))
 #define ALIGNMENT(n) ((char) (((n)->status & 0x18) >> 3))
-#define IS_ATTACK_MODE(r, m) ((unsigned char) ((unsigned char)Item_getQuality(r) == (m)))
+#define IS_ATTACK_MODE(r, m) ((unsigned char) (Item_getQuality(r) == (m)))
 #define HAS_PRIMARY(n) ((unsigned char) ((n)->primaryTarget != -1))
 #define HAS_SECONDARY(n) ((unsigned char) ((n)->secondaryTarget != -1))
 #define HAS_OPPRESSOR(n) ((unsigned char) ((n)->oppressor != -1))
@@ -139,7 +136,7 @@ void far UpdateCombatNPCs()
 				continue;
 			if (NPC_FLAG(NPC(&actor), NPC_PARALYZED))
 				continue;
-			if ((unsigned char) ((char)Item_getHitPoints(&actor) <= 0))
+			if ((unsigned char) (Item_getHitPoints(&actor) <= 0))
 				continue;
 			if (NPC_FLAG(NPC(&actor), NPC_DEAD))
 				continue;
@@ -147,16 +144,16 @@ void far UpdateCombatNPCs()
 				continue;
 			if (DoScheduleNpc != -1 && DoScheduleNpc != i && i != 0)
 				continue;
-			if ((unsigned char)Item_isAvatar(&actor)) {
+			if (Item_isAvatar(&actor)) {
 				if (!AutorouteActive && !AvatarStepRequested) {
 					if (IsInCombat(&actor)) {
-						if ((unsigned char) ((unsigned char)Item_getQuality(&actor) != ATTACK_MANUAL)) {
+						if ((unsigned char) (Item_getQuality(&actor) != ATTACK_MANUAL)) {
 							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
 							GetNpcIbo(&target, NPC(&actor)->primaryTarget);
 							if (!HAS_PRIMARY(NPC(&actor))) {
-								mode = (unsigned char)Item_getQuality(&actor);
+								mode = Item_getQuality(&actor);
 								if (mode == ATTACK_DEFEND) {
-									if ((char)Item_getHitPoints(&actor) <= NPC(&actor)->strength / 2)
+									if (Item_getHitPoints(&actor) <= NPC(&actor)->strength / 2)
 										mode = ATTACK_WEAKEST;
 									else
 										mode = ATTACK_NEAREST;
@@ -244,7 +241,7 @@ void far UpdateCombatNPCs()
 						}
 					} else {
 						NPC(&actor)->face++;
-						fleeing = (unsigned char)Item_getQuality(&actor) == ATTACK_FLEE;
+						fleeing = Item_getQuality(&actor) == ATTACK_FLEE;
 						if (NPC(&actor)->face == (fleeing ? 100 : 30)) {
 							NPC(&actor)->face = 0;
 							GetNpcIbo(&oppressor, NPC(&actor)->oppressor);

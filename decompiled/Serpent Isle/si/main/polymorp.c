@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 234 (file offsets 0x065fa0 to 0x0663a4, 1028 bytes).
  * Borland C++ 2.0 -mm -O -G -P -d -Y rebuilds it byte for byte as C++.
  */
-
-/* path: polymorp.c */
 #include "objref.h"
 #include "itemrec.h"
 #include "coord.h"
@@ -29,8 +27,6 @@
 
 #define BANES_RELEASED      4
 #define MOONSHADE_RAVAGED   792
-
-extern objref AvatarRef;
 
 inline unsigned char IsGroundTile(int shape) { return shape < 150; }
 
@@ -108,7 +104,7 @@ void SetPolymorph(objref npc, unsigned shape)
 		}
 	} else {
 		Npc_clearPolymorphFlag(&npc);
-		if ((unsigned char)Item_isAvatar(&npc))
+		if (Item_isAvatar(&npc))
 			FindAvatarNpc();
 		else {
 			ChangeShape(npc.type(), shape);

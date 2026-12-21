@@ -2,6 +2,7 @@
  * Borland C++ 2.0 -mm -O -G -P -d rebuilds it byte for byte as C++.
  */
 
+#include <dos.h>
 #include <string.h>
 #include "u7event.h"
 #include "item.h"
@@ -10,39 +11,30 @@
 #include "sprite.h"
 #include "look.h"
 
-#define MK_FP(seg, ofs) ((void _seg *) (seg) + (void near *) (ofs))
 #define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
-#define IS_VALID(r) ((char) ((r) != 0))
-
-/* a line of text read in pieces from pos */
-struct LookScanner {
-	char text[80];
-	int pos;
-	LookScanner() { text[0] = 0; pos = 0; }
-};
 
 /* bark the name of the item PickWorldItem returns */
 void far LookAtItem(void)
 {
-	int obj;
+	objref obj;
 	unsigned char quantity;
 	int type;
 	unsigned char counted;
 
-	if (!PickWorldItem((objref *)&obj)) {
+	if (!PickWorldItem(&obj)) {
 		MouseState unusedState;
 
-		if (IS_VALID(obj)) {
-			type = TYPE(ITEM(obj));
-			counted = TYPE_CLASS(ITEM(obj)) == TYPE_CLASS_QUANTITY;
+		if (obj.valid()) {
+			type = TYPE(ITEM(obj.off));
+			counted = TYPE_CLASS(ITEM(obj.off)) == TYPE_CLASS_QUANTITY;
 			if (!counted)
 				quantity = 0;
 			else
-				quantity = Item_getQuantity((objref *)&obj);
+				quantity = Item_getQuantity(&obj);
 			LookScanner name;
-			ProduceItemDisplayName(name.text, &objref(obj), quantity);
+			ProduceItemDisplayName(name.text, &objref(obj.off), quantity);
 			SpriteManager_barkOnItem(&gSpriteManager, obj, name.text, 0, 15, 1);
 		}
 	}

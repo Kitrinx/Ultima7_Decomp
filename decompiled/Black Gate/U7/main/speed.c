@@ -5,14 +5,6 @@
 
 #include "systimer.h"
 
-struct Stopwatch {
-	char running;
-	long startTime;
-	long total;
-	Stopwatch() { total = startTime = 0; }
-	void start() { total = 0; startTime = TickCount; running = 1; }
-};
-
 unsigned long FrameTimeTotal = 0;
 unsigned long FrameCount = 0;
 

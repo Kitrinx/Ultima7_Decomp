@@ -14,31 +14,18 @@
 #include "party.h"
 #include "search.h"
 #include "item.h"
-#include "itemrec.h"
 #include "coord.h"
 #include "mapview.h"
 #include "dosio.h"
 #include "typefram.h"
 #include "type.h"
 #include "u7manage.h"
+#include "npcref.h"
 
 unsigned char far BringNpcNearAvatar(objref member, int unused, int limit);
 
-#define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define IS_VALID(r) ((char) ((r) != 0))
-
 /* a container whose contents the party cannot give up */
 #define LOCKED_CHEST_TYPE   522
-
-extern objref AvatarRef;
-
-extern objref far Item_getContainer(objref *);
-extern unsigned char far Item_getQuantity(objref *ref);
-extern char far Item_delete(objref *ref);
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -112,7 +99,7 @@ void far UC_GetNPCName(Value *args, Value *ret)
 		if ((unsigned)Item_getNpcNumber(&r) < 256)
 			ret->appendFarString(GetNpcBufferForIbo(&r)->name);
 		else {
-			sprintf(buf, "Type0x%x", TYPE(ITEM(r.off)));
+			sprintf(buf, "Type0x%x", r.type());
 			ret->appendFarString(buf);
 		}
 	}
@@ -148,8 +135,8 @@ void far UC_RemovePartyItems(Value *args, Value *ret)
 		for (i = 0; i < n; i++) {
 			FindItemInContainer(&iter, PartyMembers[i], 0, type, quality, frame);
 			while (iter.found() && left) {
-				if (IS_VALID(Item_getContainer(&iter.current).off)
-					&& TYPE(ITEM(Item_getContainer(&iter.current).off)) == LOCKED_CHEST_TYPE)
+				if (Item_getContainer(&iter.current).valid()
+					&& Item_getContainer(&iter.current).type() == LOCKED_CHEST_TYPE)
 					iter.current.next();    /* fetched and dropped: the search does not move */
 				else if (Item_getQuantity(&iter.current) <= left) {
 					left -= Item_getQuantity(&iter.current);

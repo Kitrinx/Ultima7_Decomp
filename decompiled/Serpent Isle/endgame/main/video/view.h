@@ -63,7 +63,6 @@ struct View : ViewId, ViewRows {
 
 /* Makes the screen view the first time the display opens. */
 struct ScreenMaker {
-	int unused;
 	void open();
 };
 

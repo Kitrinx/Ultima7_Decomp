@@ -34,16 +34,9 @@
 #include "worldpal.h"
 #include "gtimer.h"
 #include "colorreg.h"
+#include "savegame.h"
+#include "memapi.h"
 
-/* the BIOS video mode to go back to; 3 is color text */
-struct VideoMode {
-	unsigned char mode;
-	VideoMode() : mode(3) {}
-};
-
-extern unsigned char SaveLoadActive;
-extern "C" int StartFarHeap(int unused);
-extern "C" void CloseFarHeap(int unused);
 extern "C" long OpenExtendedMemory(void);
 extern "C" long GetExtendedMemorySize(void);
 

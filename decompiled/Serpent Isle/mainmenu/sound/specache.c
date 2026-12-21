@@ -22,8 +22,6 @@ struct VocHeader {
 
 char *SpecacheErrorFormat = "%s line#%d";
 
-#define SPECACHE_ERROR(line)    FatalError(SpecacheErrorFormat, __FILE__, line)
-
 SpeechCache::SpeechCache()
 {
 	started = primed = 0;
@@ -112,7 +110,7 @@ void SpeechCache::playWhole(char *name)
 	if (isOpen())
 		close();
 	if (!open(name)) {
-		SPECACHE_ERROR(227);
+		FatalError(SpecacheErrorFormat, __FILE__, 227);
 		ReportFileNotFound(name);
 	}
 	block = SpeechCard.blockSize();

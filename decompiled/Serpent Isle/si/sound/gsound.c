@@ -6,25 +6,7 @@
 #include <ctype.h>
 #include "chkfile.h"
 #include "vstring.h"
-
-/* The sound setup: a music device with its port, and a digital device. */
-struct SoundConfig {
-	char device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int musicPort;
-	int speechPort;
-	int irq;
-	int dma;
-	char speechEnabled;
-	char optionEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int isRoland();
-	int isAdlib();
-	int isSoundBlaster();
-	int hasMusic();
-};
+#include "preload.h"
 
 int ParseHexSuffix(char *s);
 
@@ -53,7 +35,7 @@ void SoundConfig::readConfig(char *name)
 	char *p;
 
 	reset();
-	if (!(unsigned char)f.open(name, 1))
+	if (!f.open(name, 1))
 		return;
 	n = f.readUntil('\r', buf, 80L);
 	if (n == 0)
@@ -114,22 +96,22 @@ void SoundConfig::close()
 {
 }
 
-int SoundConfig::isRoland()
+unsigned char SoundConfig::isRoland()
 {
 	return device == 'r';
 }
 
-int SoundConfig::isAdlib()
+unsigned char SoundConfig::isAdlib()
 {
 	return device == 'a';
 }
 
-int SoundConfig::isSoundBlaster()
+unsigned char SoundConfig::isSoundBlaster()
 {
 	return device == 's' || speechEnabled != 0;
 }
 
-int SoundConfig::hasMusic()
+unsigned char SoundConfig::hasMusic()
 {
 	return device != 'p';
 }

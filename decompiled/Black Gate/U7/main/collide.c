@@ -25,6 +25,7 @@
 #include "mapview.h"
 #include "search.h"
 #include "collide.h"
+#include "colbuf.h"
 
 #define ITEM(ref) ((ItemRecord far *)MK_FP(ItemBufferSegment, (ref).off))
 #define TYPE(s) ((s).bits & 0x3ff)
@@ -43,7 +44,6 @@
 
 inline void ChangeNpcFlags(objref &npc, unsigned clear, unsigned set) { NPCRef(npc).changeFlags(clear, set); }
 
-extern long CollisionGrid;
 
 unsigned char BlockedByDoor = 0;
 unsigned char InDungeon = 0;

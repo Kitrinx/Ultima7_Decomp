@@ -89,7 +89,7 @@ int InitializeFarHeap(void)
 			FarHeapReady++;
 			FarHeapStart = PointerToLinear(FarHeapMemory);
 			/* With 624 KB of base memory, move what lies above the heap down below 0x98000. */
-			if (*(int far *) MK_FP(0x40, 0x13) == 624) {
+			if (peek(0x40, 0x13) == 624) {
 				FarHeapMovedSize = 0x9c000L - (FarHeapSize + FarHeapStart);
 				FarHeapSize = 0x98000L - (FarHeapMovedSize + FarHeapStart);
 				if (FarHeapSpareEntries * ENTRY_SIZE < FarHeapSize)

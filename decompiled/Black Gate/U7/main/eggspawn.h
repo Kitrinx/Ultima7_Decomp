@@ -20,5 +20,8 @@ int far Egg_rollChance(EggRecord far *egg);
 void far Egg_setHatched(objref *ref);
 void far Egg_clearHatched(objref *ref);
 }
+#ifdef __cplusplus
+inline void Egg_clearHatched(objref ref) { Egg_clearHatched(&ref); }
+#endif
 
 #endif

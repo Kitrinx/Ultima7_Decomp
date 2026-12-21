@@ -46,84 +46,19 @@
 #include "type.h"
 #include "preload.h"
 #include "systimer.h"
+#include "lsgump.h"
 #include "iteminfo.h"
 #include "collide.h"
 #include "u7map.h"
+#include "slider.h"
+#include "view.h"
 
 #define TYPE(p) ((p)->typeFrame & 0x3ff)
 #define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
 #define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
 #define IS_CLASS(p, f) ((char) (TYPE_CLASS(p) == (f)))
 
-struct String {
-	char *str;
-	int len;
-	String() { str = 0; len = 0; }
-	~String();
-};
-
-struct GumpList : DoubleList {
-	GumpList() : DoubleList() {}
-	~GumpList() { List_removeAndDestroyAll(this); }
-	void prepend(Gump *);
-	void append(Gump *);
-	void bringToFront(DoubleLink *);
-};
-
-/* floating text over the world or a dialog */
-struct Caption : Control {
-	int x, y;
-	String message;
-	Timer delay;
-	Caption(int, int, char *);
-	unsigned char showing() { return x != -1 && !Timer_hasFinished(&delay); }
-	void draw(View *);
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-};
-
-/* the save, load and options dialog */
-struct SaveGump : Control {
-	SaveGump();
-	~SaveGump();
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-	void draw(View *);
-};
-
-struct Button : Control {
-	int x, y, shape, frame, image, width, height;
-	Button(int);
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-	void draw(View *);
-	virtual int getFrame();
-	virtual void setFrame(int);
-	virtual int getShape();
-	virtual void size(int *, int *);
-	virtual void press();
-	virtual void release();
-};
-
-struct RepeatButton : Button {
-	RepeatButton(int shape) : Button(shape) {}
-	unsigned char handle(MouseState *);
-};
-
 /* a dialog that asks for a number */
-struct SliderGump : Control {
-	ProportionalTextPrinter text;
-	Button accept;
-	RepeatButton down, up;
-	int thumbShape, backgroundShape, endShape;
-	int minimum, maximum, step;
-	int left, right, x, y, value;
-	SliderGump(int, int, int, int, int, int);
-	void moveTo(int, int);
-	void draw(View *);
-	unsigned char handle(MouseState *);
-};
-
 struct GumpFile : DataNode {
 	char *name();
 	void load(char *dir);
@@ -135,7 +70,6 @@ struct GumpMgr {
 	GumpMgr();
 };
 
-extern View Viewport;
 
 GumpMgr GumpManager;
 GumpList OpenItemDialogsList;
@@ -431,12 +365,12 @@ void DropDraggedItem(objref obj, Panel *from, Panel *to, unsigned char quantity,
 	to->setDragY(dy);
 	x = Item_getX(obj);
 	y = Item_getY(obj);
-	if (quantity && (unsigned char)Item_getQuantity(&obj) > 1 && (from != to || !gump)) {
+	if (quantity && Item_getQuantity(&obj) > 1 && (from != to || !gump)) {
 		objref dragged;
 		int count;
 		int total;
 
-		total = (unsigned char)Item_getQuantity(&obj);
+		total = Item_getQuantity(&obj);
 		CloneItem(&obj);
 		GetItemBeingDragged(&dragged);
 		count = RunSliderGump(0, total, 1, total, -1, -1);
@@ -503,7 +437,7 @@ void DragItem(Panel *from, MouseState *state)
 		result = node->dialog->handle(GetLastMouseState());
 		if (result == GUMP_NO_DROP) {
 			if (quantity) {
-				ReturnDraggedItem(from, (unsigned char)Item_getQuantity(&obj));
+				ReturnDraggedItem(from, Item_getQuantity(&obj));
 				return;
 			}
 			ReturnDraggedItem(from, -1);
@@ -768,7 +702,7 @@ unsigned char HandleWorldClick(MouseState *state, objref *out)
 	switch (result) {
 	case GUMP_OPEN_ITEM:
 		objref selected = WorldArea->selected();
-		if ((unsigned char)Item_isAvatar(&NPCRef(selected)) && IsNpcUnconscious(&NPCRef(selected))) {
+		if (Item_isAvatar(&NPCRef(selected)) && IsNpcUnconscious(&NPCRef(selected))) {
 			RunSaveDialog(&ShouldExitMainGameLoop);
 		} else {
 			DisplayItemDialog(selected, 0);
@@ -837,7 +771,7 @@ void ShowItemNameCaption(objref obj, MouseState *state)
 		frame = FRAME(ITEM(obj.off));
 		counted = IS_CLASS(ITEM(obj.off), TYPE_CLASS_QUANTITY);
 		if (counted)
-			quantity = (unsigned char)Item_getQuantity(&obj);
+			quantity = Item_getQuantity(&obj);
 		else
 			quantity = 0;
 		ProduceItemDisplayName(name, shape, quantity, frame);

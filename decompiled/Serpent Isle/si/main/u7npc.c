@@ -37,24 +37,10 @@
 #include "worldpal.h"
 #include "init.h"
 #include "gtimer.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define IS_VALID(r) ((char) ((r).off != 0))
 #define NPC_COUNT 356
 
 /* The U7NBUF.DAT file in a saved game: every NPC buffer and equip list. */
-struct NpcSaver : DataNode {
-	int unused;
-	char *name();
-	void load(char *dir);
-	void save(char *dir);
-	void refresh(char *dir);
-};
-
-extern int NpcItemRefs[];
-
 
 char *NpcSaver::name()
 {
@@ -149,7 +135,7 @@ void far ResetNpcSchedules(void)
 
 	for (npcNum = 0; npcNum < NPC_COUNT; npcNum++) {
 		GetNpcIbo(&npc, npcNum);
-		if (IS_VALID(npc)) {
+		if (npc.valid()) {
 			previous = NPC(&npc)->workType;
 			if (npcNum < 256 && NPC(&npc)->workType != WORK_WAIT) {
 				workType = Schedule_getWorkType(&ScheduleTable, npcNum, GameTime.getHour() / 3);

@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 351 (file offsets 0x0aaec0 to 0x0ab879, 2489 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: combaux.c */
 #include "activity.h"
 #include "lowlevel.h"
 #include "iteminfo.h"
@@ -50,15 +48,11 @@
 #include "mapview.h"
 #include "combatai.h"
 #include "wihh.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
 #define NPCNUM(p) (unsigned)Item_getNpcNumber(p)
 #define IN_PARTY(n) ((unsigned char) (((n)->status & NPC_IN_PARTY) != 0))
 #define ALIGNMENT(n) ((unsigned char) (((n)->status & 0x18) >> 3))
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-#define DEAD(p) ((unsigned char) ((char)Item_getHitPoints(p) <= 0))
+#define DEAD(p) ((unsigned char) (Item_getHitPoints(p) <= 0))
 
-inline unsigned char HasOppressor(objref *p) { return NPC(p)->oppressor != -1; }
 
 void far RemoveFromCombat(NPCRef &self)
 {
@@ -75,7 +69,7 @@ void far RemoveFromCombat(NPCRef &self)
 
 	active = CanVisit(&self);
 	dead = (NPC(&self)->status & NPC_DEAD) != 0;
-	avatar = (unsigned char)Item_isAvatar(&self);
+	avatar = Item_isAvatar(&self);
 	npc = NPCNUM(&self);
 	align = ALIGNMENT(NPC(&self));
 	work = NPC(&self)->workType;
@@ -110,10 +104,10 @@ void far RemoveFromCombat(NPCRef &self)
 			} else if (dead || avatar && unconscious) {
 				if (NPC(&other)->primaryTarget == npc) {
 					Npc_setTarget(&other, -1, 1);
-					if ((unsigned char)Item_isAvatar(&other))
+					if (Item_isAvatar(&other))
 						KillNpcMode = 0;
 					if (!IsInMode(&other, ATTACK_FLEE) && !IsInMode(&other, ATTACK_PROTECT) && !DEAD(&other)
-						&& (unsigned char) (NPC(&other)->typeFlagsHigh & 1) && !(unsigned char)Item_isAvatar(&other)
+						&& (unsigned char) (NPC(&other)->typeFlagsHigh & 1) && !Item_isAvatar(&other)
 						&& !ChooseTarget(other, 100) && HasSecondary(&other))
 						NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh & ~1;
 				} else if (NPC(&other)->secondaryTarget == npc) {

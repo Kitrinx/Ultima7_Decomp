@@ -7,7 +7,9 @@
 struct ShapeExtent;
 
 struct Coord;
-struct WorldMask;
+struct WorldMask {
+	WorldMask();
+};
 
 extern WorldMask *WorldMaskObject;
 extern int OcclusionBoxX;

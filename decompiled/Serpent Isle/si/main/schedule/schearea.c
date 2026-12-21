@@ -8,9 +8,6 @@
 #include "actmove.h"
 #include "random.h"
 #include "combat.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define IN_PARTY(n) ((unsigned char) (((n)->status & NPC_IN_PARTY) != 0))
 
 /* the check picked in state 1 */

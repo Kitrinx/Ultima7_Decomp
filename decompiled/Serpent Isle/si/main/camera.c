@@ -196,7 +196,7 @@ void Camera::render()
 	int npcNum;
 
 	beginFrame();
-	FinishFrame(GameTime.hold == 0);
+	FinishFrame(GameTime.running());
 	if (ShowNpcNumbers) {
 		for (npcNum = 0; npcNum < NPC_COUNT; npcNum++) {
 			GetNpcIbo(&item, npcNum);
@@ -204,7 +204,7 @@ void Camera::render()
 			y = MainWorldView.centerY + 12 - Item_getY(item);
 			screenX = x.value;
 			screenY = y.value;
-			if ((char) (item.off != 0) && screenX >= 0 && screenX <= 39
+			if (item.valid() && screenX >= 0 && screenX <= 39
 				&& screenY >= 0 && screenY <= 24)
 				ConsolePrintAt(40 - screenX, 25 - screenY, "%d", Item_getNpcNumber(&item));
 		}

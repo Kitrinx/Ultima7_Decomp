@@ -24,6 +24,9 @@
 #include "text.h"
 #include "camera.h"
 #include "type.h"
+#include "npcref.h"
+#include "movepath.h"
+#include "sche.h"
 
 /* the two kinds of bed, and the gargoyle futons that stand in for them */
 #define TYPE_BED        1011
@@ -31,13 +34,7 @@
 #define TYPE_FUTON      312
 #define TYPE_FUTON_2    363
 
-extern objref AvatarRef;
-extern int DiscardedPathLength[2];
 /* the bed usecode sends the avatar to */
-extern int NapBed;
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 /* the type of bed the sleeper has chosen */
 #define BED_TYPE(p) NPC(p)->scheduleValue
 

@@ -14,9 +14,6 @@
 #include "actutil.h"
 #include "search.h"
 #include "script.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FACING(p) ((unsigned char) (NPC(p)->status & 7))
 
 /* Sew: spin wool into thread, weave the thread into cloth at the loom, then cut the cloth into clothes. */

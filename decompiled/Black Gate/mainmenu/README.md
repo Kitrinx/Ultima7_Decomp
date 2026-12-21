@@ -1,19 +1,13 @@
-# Recovered Black Gate routines
+# *The Black Gate* Main Menu (`MAINMENU.EXE`) Source Code
 
-Each admitted source recompiles under Borland C++ 2.0 to the shipped bytes exactly.
-Land a routine with `agents/tools/land.py`; check the whole corpus with
-`agents/tools/verify_corpus.py`. RELOC means every relocated operand was also checked by name.
-EXACT requires separate evidence for bindings the gate cannot resolve.
-Complete compiled units follow the original source layout; compound and library segments remain qualified.
-The top-level folders are the directories BG paths name (`common/`, `inter/`, `sound/`, `zevent/`,
-`usecode/`), plus `main/` (the build directory), `include/` and `runtime/` (identified library code).
-A file joins a folder by a BG path, an SI link group, a compiler-flag group, or its subsystem; each
-source header and the layout registry say which. The shipped paths name no sub-folder, so
-`main/combat/`, `main/schedule/`, `main/palette/`, `main/overlay/`, `main/xmm/`, `main/dos/`,
-`main/mem/`, `main/video/` and `sound/drv/` are inferred groupings.
-Inferred 8.3 filenames are marked in the layout registry; assembly remains `.asm`.
-Partial units land in `staging/`, unverified ones in `staging/pending/`; both exist only while in use.
-A module's header has its name and sits beside it; `include/` holds only headers for shared types.
+This directory contains the reconstructed C, C++, and assembly source code for *The Black Gate*'s main menu, character creation screen, credits roll, and sound/configuration front end (`MAINMENU.EXE`). It compiles with Borland C++ 2.0 and Turbo Assembler 2.51 into a byte-exact match of the shipped executable. See [BUILD.md](BUILD.md) for build instructions.
+
+## Organization
+
+- Menu-specific code (`mainmenu.c`, `credits.c`, `menu.c`, `install.c`, `textfld.c`, `textbox.c`, `scroll.c`, `dosmem.c`, etc.) lives at the root and in `main/`, `sound/`, `zevent/`, and `include/`.
+- Engine modules shared unchanged with `U7.EXE` live under `u7/` with their corresponding `U7` headers.
+
+## Module Index
 
 | file | segment | file offset | bytes | form | flags | status |
 | --- | --- | --- | --- | --- | --- | --- |

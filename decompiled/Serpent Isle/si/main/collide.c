@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, resident segment 10 (file offsets 0x00f3f3 to 0x010af0, 5885 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: collide.c */
 #include <dos.h>
 #include "typefram.h"
 #include "iteminfo.h"
@@ -26,6 +24,7 @@
 #include "mapview.h"
 #include "search.h"
 #include "collide.h"
+#include "colbuf.h"
 
 #define ITEM(ref) ((ItemRecord far *)MK_FP(ItemBufferSegment, (ref).off))
 #define TYPE(s) ((s).bits & 0x3ff)
@@ -34,7 +33,6 @@
 #define IS_CLASS(s, n) ((unsigned char)(TYPE_CLASS(s) == (n)))
 #define IS_NPC(s) ((unsigned char)((ItemTypeClassFlags[TYPE_CLASS(s)] & CLASS_NPC) != 0))
 #define IS_SET(f, mask) ((char)(((f) & (mask)) != 0))
-#define IS_VALID(r) ((char)((r) != 0))
 #define IS_SOLID(s) ((char) gItemTypeInfo[TYPE(s)].solid)
 #define IS_CONTACT(s) ((char) gItemTypeInfo[TYPE(s)].field)
 #define IS_DOOR(s) ((char) gItemTypeInfo[TYPE(s)].door)
@@ -43,8 +41,6 @@
 #define COLLISION_CELLS 80
 
 inline void ChangeNpcFlags(objref &npc, unsigned clear, unsigned set) { NPCRef(npc).changeFlags(clear, set); }
-
-extern long CollisionGrid;
 
 unsigned char BlockedByDoor = 0;
 unsigned char InDungeon = 0;
@@ -289,7 +285,7 @@ unsigned char far IsUnderMountain(ItemId id)
 {
 	unsigned char found = 0;
 
-	if (IS_VALID(id.off)) {
+	if (id.valid()) {
 		objref p, item = id.off;
 		TypeFrame typeFrame;
 		unsigned char chunk;

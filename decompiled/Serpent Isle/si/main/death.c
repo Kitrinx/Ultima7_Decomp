@@ -35,6 +35,9 @@
 #include "ready.h"
 #include "weapons.h"
 #include "armor.h"
+#include "collide.h"
+#include "sortitem.h"
+#include "voice.h"
 
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
@@ -42,26 +45,13 @@
 #define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
 #define IS_NPC(rec) ((unsigned char) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
-
-#define NPC(p) GetNpcBufferForIbo(p)
 #define NPC_FLAG(n, bit) ((unsigned char) (((n)->status & (bit)) != 0))
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /* 10-byte armour records */
-struct ArmorRecord {
-	int type;
-	char protection;
-	char unusedTail[7];
-};
-
 extern int DeadPartyCount;
 extern objref DeadPartyMembers[];
 
 extern int far PlaceItem(objref *, Loc, Loc, char);
-extern unsigned char far IsTypeBlockedAt(CellCoord x, CellCoord y, int z, TypeFrame typeFrame);
-extern unsigned char far ShapeCrossesChunkX(TypeFrame far &, unsigned char);
-extern unsigned char far ShapeCrossesChunkY(TypeFrame far &, unsigned char);
-extern unsigned char IsSpeechPlaying(void);
 
 /* a record number looked up by type; zero means none */
 inline unsigned char IsNone(int type)
@@ -173,9 +163,9 @@ int far KnockOut(NPCRef who, char hp)
 	type = MonsterLookup.get(TYPE(ITEM(who.off)));
 	if ((char) MonsterRecords.get(type)->cantDie || NPC_FLAG(NPC(&who), NPC_DEAD))
 		return 0;
-	if ((unsigned char)Item_isAvatar(&who) && PowerAvatar)
+	if (Item_isAvatar(&who) && PowerAvatar)
 		return 0;
-	if (NPC_FLAG(NPC(&who), NPC_ASLEEP) && (char)Item_getHitPoints(&who) <= 0) {
+	if (NPC_FLAG(NPC(&who), NPC_ASLEEP) && Item_getHitPoints(&who) <= 0) {
 		Item_setHitPoints(&who, hp);
 		return 0;
 	}
@@ -208,12 +198,12 @@ int far KillNpc(objref target, int attacker)
 	}
 	if (NPC_FLAG(NPC(&who), NPC_DEAD))
 		return 0;
-	hp = (char)Item_getHitPoints(&who);
+	hp = Item_getHitPoints(&who);
 	AreaSearch spellSearch;
 	objref body = 0;
 	strangeMover = gItemTypeInfo[TYPE(ITEM(who.off))].strangeMovement;
 	type = MonsterLookup.get(TYPE(ITEM(target.off)));
-	if (NPC_FLAG(NPC(&who), NPC_ASLEEP) && (char)Item_getHitPoints(&who) <= 0)
+	if (NPC_FLAG(NPC(&who), NPC_ASLEEP) && Item_getHitPoints(&who) <= 0)
 		result = 0;
 	else
 		result = GetCombatStrength(target, 0);
@@ -283,7 +273,7 @@ int far KillNpc(objref target, int attacker)
 		Item_storeQuantity(&body, quantity);
 		Item_setOkayToTake(&body);
 	}
-	if (!(unsigned char)Item_isAvatar(&who)) {
+	if (!Item_isAvatar(&who)) {
 		if (body.valid() && (char) (CLASS_FLAGS(ITEM(body.off)) & CLASS_CONTENTS)) {
 			FindItemInContainer(&contentsSearch, who, 0, -1, 255, 255);
 			while (contentsSearch.found()) {
@@ -346,8 +336,8 @@ int far GetBodyNpc(objref body)
 	unsigned char quantity;
 	int n;
 
-	quality = (unsigned char)Item_getQuality(&body);
-	quantity = (unsigned char)Item_getQuantity(&body);
+	quality = Item_getQuality(&body);
+	quantity = Item_getQuantity(&body);
 	n = (quality & 3) * 0x80 + (quantity & 0x7f);
 	GetNpcIbo(&npc, n);
 	if (n == 1 && (TYPE(ITEM(body.off)) != 414 || FRAME(ITEM(body.off)) != 20))

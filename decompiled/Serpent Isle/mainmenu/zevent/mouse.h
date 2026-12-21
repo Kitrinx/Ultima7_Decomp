@@ -16,7 +16,6 @@ typedef void (far *MouseFunc)(int, int, int, int);
 
 /* Resets the driver and centers the pointer. */
 struct Mouse {
-	int unusedField1;
 	Mouse();
 };
 

@@ -46,4 +46,31 @@ extern unsigned char PlainErrors;
 extern long ViewportFirstRow;
 extern int FlatModeFlags;
 
+#ifdef __cplusplus
+/* The BIOS video mode to go back to; 3 is color text. */
+struct VideoMode {
+	unsigned char mode;
+	VideoMode() : mode(3) {}
+	void set(unsigned char value) { mode = value; }
+};
+
+/* The sound setup: a music device with its port, and a digital device. */
+struct SoundConfig {
+	char device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
+	int musicPort;
+	int speechPort;
+	int irq;
+	int dma;
+	char speechEnabled;
+	SoundConfig();
+	void reset();
+	void readConfig(char *name);
+	void close();
+	unsigned char isRoland();
+	unsigned char isAdlib();
+	unsigned char isSoundBlaster();
+	unsigned char hasMusic();
+};
+#endif
+
 #endif

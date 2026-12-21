@@ -10,19 +10,13 @@
 /* The width of the shape's widest frame. */
 int far GetMaxFrameWidth(long shape, int flags)
 {
-	Rect *rect;
 	int count;
 	int max;
 	int width;
-	Rect bounds;
 	int i;
 
 	max = 0;
-	rect = &bounds;
-	rect->x0 = 0;
-	rect->y0 = 0;
-	rect->x1 = 0;
-	rect->y1 = 0;
+	Rect bounds;
 	count = GetShapeFrameCount(shape, flags);
 	for (i = 0; i < count; i++) {
 		GetFrameBounds(&bounds, 0, 0, shape, i, flags);

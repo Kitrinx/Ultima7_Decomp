@@ -22,8 +22,6 @@
 #include "use.h"
 #include "item.h"
 
-extern objref AvatarRef;
-
 #define PARTY_SIZE ((int)PartySize)
 
 ProportionalTextPrinter CombatTextPrinter;

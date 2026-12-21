@@ -29,9 +29,9 @@
 #include "ammo.h"
 #include "armor.h"
 #include "damage.h"
+#include "item.h"
 
-extern unsigned char far Item_getQuantity(objref *ref);
-extern char far Item_getHitPoints(objref *ref);
+extern "C" void far HandleNpcHit(objref, NPCRef, char);
 
 /* Searches that answer yes or no. */
 inline unsigned char Find(AreaSearch *search, objref container, int flags, int type, char quality, int frame)
@@ -42,46 +42,6 @@ inline unsigned char Find(AreaSearch *search, Loc x, Loc y, int flags, int type,
 {
 	return FindItemInArea(search, x, y, flags, type, quality, frame);
 }
-
-struct ArmorRecord {
-	int type;
-	signed char armor;
-	unsigned char unusedByte, immunities;
-	char rest[5];
-	unsigned char immuneTo(unsigned char kind) { return (immunities >> kind) & 1; }
-};
-struct WeaponRef {
-	int index;
-	WeaponRef(int n) { index = n; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-	unsigned char none() { return index == -1; }
-};
-struct AmmoRef {
-	int index;
-	AmmoRef(int n) { index = n; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-};
-struct ArmorRef {
-	int index;
-	ArmorRef() {}
-	ArmorRef(int n) { index = n; }
-	ArmorRecord *operator->() { return ArmorRecords.get(index); }
-};
-struct MonsterRef {
-	int index;
-	MonsterRef() {}
-	MonsterRef(int n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	unsigned char none() { return index == 0; }
-};
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern unsigned char far CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int);
-extern void far Item_setTemporary(objref *);
-extern void far Item_setHitPoints(objref *, unsigned char);
-
-extern unsigned char far Item_getCharges(objref *ref);
-extern "C" void far HandleNpcHit(objref, NPCRef, char);
 
 unsigned char far RollToWin(unsigned char attack, unsigned char defence)
 {
@@ -239,7 +199,7 @@ int far DealDamage(unsigned char strength, int damage, int type, objref target, 
 			do {
 				if (GetItemInSlot(target, 3) != items.current) {
 					armor = GetArmorNumber(items.current);
-					protection += armor->armor;
+					protection += armor->protection;
 					if (armor->immuneTo(kind)) {
 						PlaySoundAtItem(5, target);
 						HandleNpcHit(attacker, target, Item_getHitPoints(&target));
@@ -304,7 +264,7 @@ int far ReduceHealth(objref target, int damage, int type, objref attacker)
 			return 0;
 		}
 		monster = MonsterLookup.get(target.type());
-		if (!monster.none())
+		if (!monster.isNull())
 			MonsterRecords.read(monster.index, &details);
 		else
 			FillFarBytes(&details, 25, 0);

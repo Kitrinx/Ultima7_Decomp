@@ -46,8 +46,6 @@ ProportionalTextPrinter InventoryTextPrinter;
 
 inline objref Gump::object() { return displayed; }
 
-struct PointOffset { int x, y; };
-
 /* where each slot sits on the male and the female paperdoll */
 PointOffset far MaleSlotOffsets[SLOT_COUNT] = {
 	{ 94, 44 }, { 61, 66 }, { 72, 33 }, { 72, 44 }, { 72, 22 }, { 94, 44 },
@@ -237,7 +235,7 @@ void StatsGump::draw(View *target)
 				break;
 			case 6:
 				textY = 72;
-				sprintf(text, GetGameText(3, 239), (signed char)Item_getHitPoints(&NPCRef(Gump::object())));
+				sprintf(text, GetGameText(3, 239), Item_getHitPoints(&NPCRef(Gump::object())));
 				break;
 			case 8:
 				textY = 81;
@@ -1517,36 +1515,35 @@ unsigned char InventoryGump::handle(MouseState *event)
 		default: return result;
 		}
 	}
-	if (PickingItem)
-		goto done;
-	if ((result = statsButton.handle(event)) != 0) {
-		switch (result) {
-		case BUTTON_CLICKED: return GUMP_STATS;
-		default: return result;
+	if (PickingItem == 0) {
+		if ((result = statsButton.handle(event)) != 0) {
+			switch (result) {
+			case BUTTON_CLICKED: return GUMP_STATS;
+			default: return result;
+			}
+		} else if ((result = combatStatsButton.handle(event)) != 0) {
+			switch (result) {
+			case BUTTON_CLICKED: return GUMP_COMBAT_STATS;
+			default: return result;
+			}
+		} else if (diskButton.isVisible() && (result = diskButton.handle(event)) != 0) {
+			switch (result) {
+			case BUTTON_CLICKED: return GUMP_SAVE_DIALOG;
+			default: return result;
+			}
+		} else if (combatButton.isVisible() && (result = combatButton.handle(event)) != 0) {
+			if (result == GUMP_HANDLED)
+				return result;
+			unsigned char combat = IsAvatarInCombat();
+			if (combat && combatButton.getFrame() == 0)
+				BreakOffCombat();
+			else if (!combat && combatButton.getFrame() == 1) {
+				BeginCombat();
+				return GUMP_REFRESH;
+			}
+			return GUMP_HANDLED;
 		}
-	} else if ((result = combatStatsButton.handle(event)) != 0) {
-		switch (result) {
-		case BUTTON_CLICKED: return GUMP_COMBAT_STATS;
-		default: return result;
-		}
-	} else if (diskButton.isVisible() && (result = diskButton.handle(event)) != 0) {
-		switch (result) {
-		case BUTTON_CLICKED: return GUMP_SAVE_DIALOG;
-		default: return result;
-		}
-	} else if (combatButton.isVisible() && (result = combatButton.handle(event)) != 0) {
-		if (result == GUMP_HANDLED)
-			return result;
-		unsigned char combat = IsAvatarInCombat();
-		if (combat && combatButton.getFrame() == 0)
-			BreakOffCombat();
-		else if (!combat && combatButton.getFrame() == 1) {
-			BeginCombat();
-			return GUMP_REFRESH;
-		}
-		return GUMP_HANDLED;
 	}
-done:
 	return hit && event->action == MOUSE_CLICK ? GUMP_MOVE : 0;
 }
 

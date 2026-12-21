@@ -18,11 +18,8 @@
 #include "text.h"
 #include "npcpath.h"
 #include "script.h"
+#include "movepath.h"
 
-extern int DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /* Thief: follow the avatar, and when close enough pick his pack for gold. */
 void far RunThiefSchedule(objref *npc)

@@ -2,8 +2,7 @@
 #define U7MANAGE_H
 
 #include "lowlevel.h"
-
-struct RecordCache;
+#include "rescache.h"
 
 /* The shape manager's handles: the types (0-1023; below 150 ground tiles), then the records of
  * SPRITES.VGA, FONTS.VGA, FACES.VGA and GUMPS.VGA, eight whole files, and 40 blocks of its own
@@ -15,46 +14,6 @@ struct RecordCache;
 #define FIRST_FILE_BLOCK    1434
 #define FIRST_BLOCK         1442
 #define SHAPE_HANDLES       1482
-
-class CacheManager;
-
-/* A block in the memory pool: its handle, where its data sits and how big it is. */
-struct CacheEntry {
-	int id;
-	long data;
-	unsigned long size;
-	CacheEntry *previous;
-	CacheEntry *next;
-	CacheEntry *older;
-};
-
-/* The memory pool the managers load into. */
-struct RecordCache {
-	char entryPool[6];
-	unsigned long capacity;
-	CacheManager *manager;
-	unsigned long allocation;
-	unsigned long end;
-	CacheEntry *firstGap;
-	CacheEntry *first;
-	CacheEntry *mru;
-	int count;
-	long used;
-	char checking;
-	unsigned long blocks() { return count; }
-	void charge(long n) { used += n; }
-	int percentage() { return 100UL * used / capacity; }
-};
-
-void far Cache_touchEntry(RecordCache *, CacheEntry *);
-void far Cache_releaseEntry(RecordCache *, CacheEntry *);
-
-class CacheManager {
-public:
-	RecordCache *own;
-	virtual void setSlot(int i, CacheEntry *p) = 0;
-	virtual void releaseSlot(int i, CacheEntry *p, unsigned char keep) = 0;
-};
 
 /* A table of blocks, each loaded on demand by the derived class. */
 class ResourceManager : public CacheManager {
@@ -124,7 +83,7 @@ public:
 			return 0;
 		if (!isCurrent())
 			Cache_touchEntry(own, cur);
-		return cur->data;
+		return cur->address;
 	}
 };
 
@@ -144,7 +103,7 @@ public:
 	void drawTile(int type, int frame, int x, int y)
 	{
 		find(type);
-		DrawTile(cur->data + (frame << 6), x, y);
+		DrawTile(cur->address + (frame << 6), x, y);
 	}
 };
 
@@ -190,9 +149,9 @@ public:
 	{
 		find(shape);
 		if (!IsTileShape(shape))
-			if (PeekLong(cur->data + (f + 1) * sizeof(long)) == 0)
+			if (PeekLong(cur->address + (f + 1) * sizeof(long)) == 0)
 				ShapeManager_reloadFrame(this, f);
-		return cur->data;
+		return cur->address;
 	}
 };
 

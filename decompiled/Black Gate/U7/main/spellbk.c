@@ -21,12 +21,11 @@
 #include "type.h"
 #include "camera.h"
 #include "spellbk.h"
-
-struct View;
-
-extern View Viewport;
+#include "view.h"
 
 extern unsigned char far SpellCastCounts[];
+
+struct View;
 
 struct SpellRef : objref {
 	SpellRef(objref ref) { off = ref.off; }

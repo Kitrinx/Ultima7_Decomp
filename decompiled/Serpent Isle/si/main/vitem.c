@@ -23,14 +23,12 @@
 #include "mapview.h"
 #include "maps.h"
 #include "eggspawn.h"
+#include "item.h"
 
 #define ITEM(r) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (r).off))
 #define TYPE(p) ((p)->typeFrame & 0x3ff)
 #define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
 #define IS_CLASS(r, c) ((char) (TYPE_CLASS(ITEM(r)) == (c)))
-#define IS_VALID(n) ((char) ((n) != 0))
-#define NPC(r) GetNpcBufferForIbo(r)
-#define CUR_SCHED(r) (NPC(r)->schedules[NPC(r)->currentSchedule])
 #define IS_NPC(r) ((char) ((ItemTypeClassFlags[TYPE_CLASS(ITEM(r))] & CLASS_NPC) != 0))
 
 /* How far a lies past b, counting forward round the map. */
@@ -46,8 +44,6 @@ struct IfixEntry {
 	unsigned typeFrame;
 };
 
-extern int ChunkItemLists[4][16][16];
-
 /* One of four cached U7IFIX region files, reused oldest first. */
 struct IfixCache : VoodooFlex {
 	unsigned char chunk;
@@ -56,15 +52,7 @@ struct IfixCache : VoodooFlex {
 	void markUsed();
 };
 
-extern int far FindRegionSlot(Loc, Loc);
-extern objref far GetContainedItem(objref *);
-extern char far Item_spillContents(objref *ref);
-extern char far Item_delete(objref *ref);
 extern "C" void far Egg_activate(objref *, char);
-extern unsigned char far Item_getQuality(objref *ref);
-extern void far Item_setQuality(objref *, char);
-extern unsigned char far CreateItem(objref *, TypeFrame);
-extern unsigned char far CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int);
 
 char *IfixFileFormat = "u7ifix%02x";
 char *IfixFilePattern = "u7ifix*.";
@@ -151,7 +139,7 @@ void LoadChunkItems(Coord x, Coord y, WorldView *map)
 	cx = (x & 0xff) >> 4;
 	cy = (y & 0xff) >> 4;
 	if (slot != 255)
-		for (ref = ChunkItemLists[slot][cy][cx]; IS_VALID(ref.off); ref = ref.next()) {
+		for (ref = ChunkItemLists[slot][cy][cx]; ref.valid(); ref = ref.next()) {
 			if (IS_CLASS(ref, TYPE_CLASS_EGG) && RemoteViewActive == 0) {    /* an egg */
 				objref egg = ref;
 
@@ -246,8 +234,8 @@ void RemoveContents(objref container)
 		if ((unsigned char)(GetItemZAndStuff(&search.current).flags & 8))
 			ref = search.current;
 		FindItem(&search);
-		if (IS_VALID(ref.off)) {
-			if (IS_VALID(GetContainedItem(&ref).off)) {
+		if (ref.valid()) {
+			if (GetContainedItem(&ref).valid()) {
 				again = 1;
 				Item_spillContents(&ref);
 			}
@@ -273,7 +261,7 @@ void UnloadChunk(Coord x, Coord y)
 		if (slot == 255)
 			return;
 		item = ChunkItemLists[slot][cy][cx];
-		while (IS_VALID(item.off)) {
+		while (item.valid()) {
 			cur = item;
 			item = item.next();
 			if (!(IS_CLASS(cur, TYPE_CLASS_NONE) || IS_CLASS(cur, TYPE_CLASS_BUILDING)
@@ -283,8 +271,8 @@ void UnloadChunk(Coord x, Coord y)
 				DetachItem(cur.off);
 				cur.off = 0;
 			}
-			if (IS_VALID(cur.off)) {
-				if (IS_VALID(GetContainedItem(&cur).off))
+			if (cur.valid()) {
+				if (GetContainedItem(&cur).valid())
 					RemoveContents(cur);
 				Item_delete(&cur);
 			}

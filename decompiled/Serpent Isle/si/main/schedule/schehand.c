@@ -11,9 +11,6 @@
 #include "actutil.h"
 #include "equip.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /*
  * Take an item of the wanted type into the hand (slot 1): from the pack, else from nearby, else, when
  * the second argument asks for it, a new one.

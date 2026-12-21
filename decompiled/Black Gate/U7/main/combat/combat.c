@@ -16,9 +16,6 @@
 #include "combpick.h"
 #include "combmode.h"
 #include "combat.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define IS_VALID(r) ((char) ((r).off != 0))
 #define IN_PARTY(n) ((char) (((n)->status & NPC_IN_PARTY) != 0))
 #define IS_CONJURED(n) ((unsigned char) ((n)->typeFlagsHigh & 0x40))

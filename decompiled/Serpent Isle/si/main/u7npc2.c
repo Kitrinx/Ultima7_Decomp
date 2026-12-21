@@ -34,9 +34,6 @@
 #include "voonpc.h"
 #include "actitem.h"
 #include "worldpal.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CURRENT(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define NPC_FLAG(r, mask) ((unsigned char)((NPC(r)->status & (mask)) != 0))
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define VISIBLE(r) ((char)(GetItemKind(r) == LOCATION_OFF_MAP) ? 0 : IsItemInCellWindow((r)->off))
@@ -49,26 +46,17 @@ inline unsigned char IsFighting(NPCRef r)
 }
 
 /* The U7NBUF.DAT file in a saved game: every NPC buffer and equip list. */
-struct NpcSaver : DataNode {
-	int unused;
-	char *name();
-	void load(char *dir);
-	void save(char *dir);
-	void refresh(char *dir);
-};
-
-extern int NpcItemRefs[];
 
 char *U7NBufFileName = "U7NBUF.DAT";
 NpcSaver NpcBufferFile;
 
 void Npc_runSchedule(objref *who)
 {
-	if (CURRENT(who).kind <= 0)
+	if (CUR_SCHED(who).kind <= 0)
 		return;
-	if (CURRENT(who).kind >= 53)
+	if (CUR_SCHED(who).kind >= 53)
 		return;
-	if (WorkTypeHandlers[CURRENT(who).kind] == 0)
+	if (WorkTypeHandlers[CUR_SCHED(who).kind] == 0)
 		return;
 
 	int x = Item_getX(*who);
@@ -79,7 +67,7 @@ void Npc_runSchedule(objref *who)
 		if (!GameScreen.isDark()) {
 			if (Item_greatestDeltaToItem(*who, AvatarRef) < 20) {
 				Npc_setSchedule(who, WORK_COMBAT);
-				CURRENT(who).state = 1;
+				CUR_SCHED(who).state = 1;
 				Npc_setTarget(&NPCRef(*who), Item_getNpcNumber(&AvatarRef), 1);
 				SpriteManager_barkOnItem(&gSpriteManager, who->off,
 					GetGameText(1, GenerateRandomIntegerInRange(2) + 198), 5, 15, 0);
@@ -89,7 +77,7 @@ void Npc_runSchedule(objref *who)
 		} else {
 			if (Item_greatestDeltaToItem(*who, AvatarRef) < 5) {
 				Npc_setSchedule(who, WORK_COMBAT);
-				CURRENT(who).state = 1;
+				CUR_SCHED(who).state = 1;
 				Npc_setTarget(&NPCRef(*who), Item_getNpcNumber(&AvatarRef), 1);
 				SpriteManager_barkOnItem(&gSpriteManager, who->off,
 					GetGameText(1, 198), 5, 15, 0);
@@ -100,7 +88,7 @@ void Npc_runSchedule(objref *who)
 	}
 	objref ref;
 	ref = objref(who->off);
-	(*WorkTypeHandlers[CURRENT(who).kind])(&ref);
+	(*WorkTypeHandlers[CUR_SCHED(who).kind])(&ref);
 }
 
 void Npc_clearTargets(objref *who)
@@ -118,7 +106,7 @@ void Npc_setSchedule(objref *who, char activity)
 	objref other;
 	unsigned char bark;
 
-	if ((unsigned char)Item_isAvatar(who)) {
+	if (Item_isAvatar(who)) {
 		if (activity == WORK_FOLLOW_AVT)
 			ResetPartyFormation();
 		AvatarInCombat = activity == WORK_COMBAT;
@@ -128,11 +116,11 @@ void Npc_setSchedule(objref *who, char activity)
 	NPC(who)->iVr[0] = -1;
 	NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh & ~0x20;
 	NPC(who)->currentSchedule = 0;
-	CURRENT(who).state = 0;
-	CURRENT(who).kind = activity;
-	CURRENT(who).x = 0;
-	CURRENT(who).y = 0;
-	CURRENT(who).counter = 0;
+	CUR_SCHED(who).state = 0;
+	CUR_SCHED(who).kind = activity;
+	CUR_SCHED(who).x = 0;
+	CUR_SCHED(who).y = 0;
+	CUR_SCHED(who).counter = 0;
 	NPC(who)->scheduleValue = 0;
 	NPC(who)->scheduleToggle = 0;
 	NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh | 1;
@@ -156,7 +144,7 @@ void Npc_setSchedule(objref *who, char activity)
 		NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh & ~4;
 		NPC(who)->face = 0;
 		SelectWeapon(*who, 0, 0);
-		if (!(unsigned char)Item_isAvatar(who) && RollChance(3)) {
+		if (!Item_isAvatar(who) && RollChance(3)) {
 			if (NPC_FLAG(who, NPC_IN_PARTY) || (unsigned char)(NPC(who)->typeFlagsHigh & 0x40)) {
 				bark = 0;
 				for (i = 0; i < NPC_COUNT; i++) {
@@ -195,7 +183,7 @@ void Npc_setSchedule(objref *who, char activity)
 			NPC(who)->setAlignment(2);
 		if (!NPC_FLAG(who, NPC_DEAD) && VISIBLE(who) &&
 			(GetAlignment(who) == 3 || GetAlignment(who) == 2)) {
-			if (!(int)SpecialMusicPlaying)
+			if (!SpecialMusicPlaying)
 				PlayMusic(1);
 			CombatGroups.battleMusic = 1;
 		}
@@ -208,11 +196,11 @@ void Npc_pushSchedule(objref *who, char activity, int x, int y, char counter)
 {
 	if (NPC(who)->currentSchedule < 5) {
 		NPC(who)->currentSchedule++;
-		CURRENT(who).kind = activity;
-		CURRENT(who).state = 0;
-		CURRENT(who).x = x;
-		CURRENT(who).y = y;
-		CURRENT(who).counter = counter;
+		CUR_SCHED(who).kind = activity;
+		CUR_SCHED(who).state = 0;
+		CUR_SCHED(who).x = x;
+		CUR_SCHED(who).y = y;
+		CUR_SCHED(who).counter = counter;
 	}
 }
 
@@ -222,6 +210,6 @@ void Npc_popSchedule(objref *who, int result)
 	if (NPC(who)->currentSchedule > 0) {
 		NPC(who)->currentSchedule--;
 		if (!IsFighting(*who))
-			CURRENT(who).state++;
+			CUR_SCHED(who).state++;
 	}
 }

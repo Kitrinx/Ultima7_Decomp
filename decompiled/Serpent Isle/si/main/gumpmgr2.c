@@ -179,12 +179,12 @@ void DropDraggedItem(objref obj, Panel *from, Panel *to, unsigned char quantity,
 	to->setDragY(dy);
 	x = Item_getX(obj);
 	y = Item_getY(obj);
-	if (quantity && (unsigned char)Item_getQuantity(&obj) > 1 && (from != to || !gump)) {
+	if (quantity && Item_getQuantity(&obj) > 1 && (from != to || !gump)) {
 		objref dragged;
 		int count;
 		int total;
 
-		total = (unsigned char)Item_getQuantity(&obj);
+		total = Item_getQuantity(&obj);
 		CloneItem(&obj);
 		GetItemBeingDragged(&dragged);
 		count = RunSliderGump(0, total, 1, total, -1, -1);
@@ -259,7 +259,7 @@ void DragItem(Panel *from, MouseState *state)
 		result = node->dialog->handle(GetLastMouseState());
 		if (result == GUMP_NO_DROP) {
 			if (quantity) {
-				ReturnDraggedItem(from, (unsigned char)Item_getQuantity(&obj));
+				ReturnDraggedItem(from, Item_getQuantity(&obj));
 				return;
 			}
 			ReturnDraggedItem(from, -1);

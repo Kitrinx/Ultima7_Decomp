@@ -18,7 +18,7 @@
 #define VOC_REPEAT          6
 #define VOC_END_REPEAT      7
 
-static int useSecond = 0;
+static int UseSecond = 0;
 
 void StreamSound::init(SoundDriver *d, long from, long size, unsigned buffer)
 {
@@ -46,7 +46,7 @@ void StreamSound::service()
 			if (AIL_sound_buffer_status(driver->getHandle(), i) == DAC_DONE && sound.len) {
 				buffer.len = bufferSize < sound.len ? bufferSize : sound.len;
 				sound.len -= buffer.len;
-				if ((useSecond ^= 1) == 0) {
+				if ((UseSecond ^= 1) == 0) {
 					readLinear(sample.pointer(), buffer.len);
 					buffer.data = sample.pointer();
 				} else {

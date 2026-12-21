@@ -13,9 +13,6 @@
 #include "script.h"
 #include "search.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* Read: sit at a book, with the one in front set to the reading frame of its three until done. */
 void far DoWorkRead(objref *npc)
 {

@@ -58,7 +58,7 @@ objref far CreateCarriedItem(TypeFrame far &wanted, objref container)
 	else if (type == 377)   /* food item */
 		frame = FoodFrames[GenerateRandomIntegerInRange(17)];
 	else if (type == 675) {     /* desk item */
-		frame = (wanted.bits & 0x7c00) >> 10;
+		frame = wanted.frame();
 		for (i = 0; i < 13; i++)
 			if (DeskItemFrames[i] == frame)
 				break;
@@ -66,8 +66,8 @@ objref far CreateCarriedItem(TypeFrame far &wanted, objref container)
 			frame = DeskItemFrames[GenerateRandomIntegerInRange(13)];
 	} else if (type == 863)     /* kitchen items */
 		frame = KitchenItemFrames[GenerateRandomIntegerInRange(6)];
-	else if ((char)((wanted.bits & 0x8000) == 0x8000))
-		frame = (wanted.bits & 0x7c00) >> 10;
+	else if (wanted.flipped())
+		frame = wanted.frame();
 	else
 		frame = 255;
 	CreateItemInContainer(&item, type, container);
@@ -163,7 +163,7 @@ void far WakeUpNpc(objref *npc)
 	AreaSearch found;
 	unsigned collision;
 	Coord x, y;
-	if ((unsigned char)((char)Item_getHitPoints(npc) <= 0))
+	if ((unsigned char)(Item_getHitPoints(npc) <= 0))
 		return;
 	SetStatusFlags(npc, NPC_ASLEEP, 0);
 	if (!CanVisit(npc))

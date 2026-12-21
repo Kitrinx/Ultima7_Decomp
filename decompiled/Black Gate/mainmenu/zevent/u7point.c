@@ -12,7 +12,7 @@
 #include "flex.h"
 #include "u7point.h"
 
-int CursorTarget = 0;
+View *CursorTarget = 0;
 int ArrowCenterX = 0;
 int ArrowCenterY = 0;
 int CursorFrame = 0;
@@ -77,7 +77,7 @@ void DrawCursorAt(int x, int y)
 	CursorRect.y0 = r.y0;
 	SaveRect(CursorTarget, CursorSaveBuffer, &CursorRect, CursorSaveMode);
 	if (MousePresent)
-		DrawFrame((void *) CursorTarget, x, y, PointerShapes, CursorFrame, CursorDrawFlags);
+		DrawFrame(CursorTarget, x, y, PointerShapes, CursorFrame, CursorDrawFlags);
 	CursorX = x;
 	CursorY = y;
 }
@@ -120,7 +120,7 @@ void SetCursorTarget(View *buffer)
 	CursorTracking = 0;
 	if ((drawn = CursorDrawn) != 0)
 		HideCursor();
-	CursorTarget = (int) buffer;
+	CursorTarget = buffer;
 	if (drawn)
 		ShowCursor();
 	CursorTracking = 1;
@@ -128,20 +128,20 @@ void SetCursorTarget(View *buffer)
 
 void DrawCursorInto(View *buffer)
 {
-	int old;
+	View *old;
 
 	old = CursorTarget;
-	CursorTarget = (int) buffer;
+	CursorTarget = buffer;
 	DrawCursorAt(GetMouseX() >> 1, GetMouseY());
 	CursorTarget = old;
 }
 
 void EraseCursorFrom(View *buffer)
 {
-	int old;
+	View *old;
 
 	old = CursorTarget;
-	CursorTarget = (int) buffer;
+	CursorTarget = buffer;
 	EraseCursor();
 	CursorTarget = old;
 }

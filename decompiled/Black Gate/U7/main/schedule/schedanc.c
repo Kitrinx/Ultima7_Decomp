@@ -13,11 +13,8 @@
 #include "npcpath.h"
 #include "usehook.h"
 #include "script.h"
+#include "movepath.h"
 
-extern int DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /* the NPC's facing, and that facing turned by n eighths, as SCRIPT_FACE operands */
 #define FACE_AHEAD(p) ((unsigned char) (NPC(p)->status & 7) + 48)

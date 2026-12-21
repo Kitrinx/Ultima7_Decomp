@@ -46,4 +46,12 @@ extern unsigned char PlainErrors;
 extern long ViewportFirstRow;
 extern int FlatModeFlags;
 
+#ifdef __cplusplus
+/* The BIOS video mode to go back to; 3 is color text. */
+struct VideoMode {
+	unsigned char mode;
+	VideoMode() : mode(3) {}
+};
+#endif
+
 #endif

@@ -27,29 +27,6 @@
 #include "weapons.h"
 #include "ammo.h"
 
-struct WeaponRef {
-	int index;
-	WeaponRef(int n) { index = n; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-	unsigned char none() { return index == -1; }
-};
-struct AmmoRef {
-	int index;
-	AmmoRef(int n) { index = n; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-	unsigned char none() { return index == 0; }
-	unsigned char damageType() { return AmmoRecords.get(index)->damageType; }
-	unsigned char explodes() { return AmmoRecords.get(index)->explodes; }
-	unsigned char sleep() { return AmmoRecords.get(index)->sleep; }
-	unsigned char charm() { return AmmoRecords.get(index)->charm; }
-	unsigned char curse() { return AmmoRecords.get(index)->curse; }
-	unsigned char poison() { return AmmoRecords.get(index)->poison; }
-	unsigned char paralyze() { return AmmoRecords.get(index)->paralyze; }
-	unsigned char drainMana() { return AmmoRecords.get(index)->drainMana; }
-	unsigned char drainHealth() { return AmmoRecords.get(index)->drainHealth; }
-	unsigned char noDamage() { return AmmoRecords.get(index)->noDamage; }
-};
-
 objref HitTargetItem;
 Coord HitX, HitY;
 int HitMissile;
@@ -156,7 +133,7 @@ static void far ApplyHit(objref attacker, int weaponNumber, int ammoNumber)
 		drainMana = weapon->drainMana;
 		drainHealth = weapon->drainHealth;
 		effect7 = weapon->noDamage;
-		if (!ammo.none()) {
+		if (!ammo.isNull()) {
 			damage += ammo->damage;
 			if (ammo.damageType())
 				damageType = ammo.damageType();

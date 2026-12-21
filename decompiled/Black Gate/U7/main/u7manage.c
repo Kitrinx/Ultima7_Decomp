@@ -23,6 +23,9 @@
 #include "frameflg.h"
 #include "u7manage.h"
 
+extern View ScreenView;
+extern View Viewport;
+
 struct Rect {
 	int x0, y0, x1, y1;
 	void set(int a, int b, int c, int d) { x0 = a; y0 = b; x1 = c; y1 = d; }
@@ -48,7 +51,6 @@ struct View : ViewId, ViewPixels {
 
 /* Slots 0-2 of the table hold views, slots 3-39 blocks; each keeps a 15-bit key and a flag
  * marking the block discardable. Key 0x7fff marks an anonymous block. */
-extern int BlockSlotKeys[];
 
 inline unsigned GetSlotKey(int i) { return BlockSlotKeys[i] & 0x7fff; }
 inline unsigned char IsSlotInUse(int i) { return GetSlotKey(i) != 0; }
@@ -57,8 +59,6 @@ inline unsigned char IsDiscardable(int i) { return (BlockSlotKeys[i] & 0x8000) =
 
 RecordCache ShapeCache;
 int BlockSlotKeys[40];
-extern View ScreenView;
-extern View Viewport;
 
 extern "C" char far TestShapeHit(long, int, const Point far *, const Point far *, int);
 extern unsigned char far GetShapeFrameKind(unsigned type);
@@ -116,7 +116,7 @@ unsigned char U7ShapeManager::isFrameEmpty(int shape, unsigned f)
 	if (ShapeManager_getFrameCount(this, shape) <= f)
 		return 1;
 	offset = PeekLong(frame(shape, f) + (f + 1) * sizeof(long));
-	width = PeekWord(cur->data + offset + 8);
+	width = PeekWord(cur->address + offset + 8);
 	return width == 0;
 }
 
@@ -416,7 +416,7 @@ void U7ShapeManager::releaseSlot(int h, CacheEntry *p, unsigned char keep)
 		if (!keep) {
 			k = h - FIRST_BLOCK;
 			if (!IsDiscardable(k))
-				writeBlockFile(BuildNumberedTempPath(CurrentDirectory, TempFileFormat, k, 1), h, p->data,
+				writeBlockFile(BuildNumberedTempPath(CurrentDirectory, TempFileFormat, k, 1), h, p->address,
 					p->size);
 			else
 				BlockSlotKeys[k] = 0;

@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 240 (file offsets 0x068e70 to 0x06913b, 715 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: special.c */
 #include "lowlevel.h"
 #include "u7npc.h"
 #include "item.h"
@@ -85,11 +83,11 @@ char far GetEffectiveHitPoints(ItemId id)
 	unsigned frame;
 	unsigned char quality;
 
-	hitPoints = (char)Item_getHitPoints(&ref);
+	hitPoints = Item_getHitPoints(&ref);
 	if (hitPoints)
 		return hitPoints;
 	frame = FRAME(ref.ptr());
-	quality = (unsigned char)Item_getQuality(&ref);
+	quality = Item_getQuality(&ref);
 	switch (TYPE(ref.ptr())) {
 	case 522:   /* locked chest */
 		if (quality == 0 || quality == 255)

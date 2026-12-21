@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 348 (file offsets 0x0a4270 to 0x0a839e, 16686 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: combatai.c */
 #include "activity.h"
 #include "lowlevel.h"
 #include "iteminfo.h"
@@ -56,31 +54,10 @@
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 
 /* a weapon number, -1 for none */
-struct WeaponRef {
-	int index;
-	WeaponRef() {}
-	WeaponRef(int n) { index = n; }
-	operator int() { return index; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-	unsigned char none() { return index == -1; }
-	unsigned char unset() { return index == 0; }
-};
-
-struct MonsterRef {
-	int index;
-	MonsterRef() {}
-	MonsterRef(int n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	unsigned char none() { return index == 0; }
-};
-
 unsigned char PartyMissileFlags[8];
-
-#define NPC(p) GetNpcBufferForIbo(p)
 #define NPCNUM(p) (unsigned)Item_getNpcNumber(p)
 #define IN_PARTY(n) ((unsigned char) (((n)->status & NPC_IN_PARTY) != 0))
 #define ALIGNMENT(n) ((unsigned char) (((n)->status & 0x18) >> 3))
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 const char TRUE = 1;
 const char FALSE = 0;
@@ -96,10 +73,9 @@ inline void SpendAttackPoints(objref *p)
 	CombatGroups.movePoints[NPCNUM(p)] -= 24;
 }
 
-inline unsigned char HasOppressor(objref *p) { return NPC(p)->oppressor != -1; }
 
 /* the health byte has run out */
-#define DEAD(p) ((unsigned char) ((char)Item_getHitPoints(p) <= 0))
+#define DEAD(p) ((unsigned char) (Item_getHitPoints(p) <= 0))
 
 inline unsigned char IsOnFirstSchedule(objref *p)
 {
@@ -108,7 +84,7 @@ inline unsigned char IsOnFirstSchedule(objref *p)
 
 inline char HasFallen(objref *p)
 {
-	return (char)Item_getHitPoints(p) <= 0;
+	return Item_getHitPoints(p) <= 0;
 }
 
 /* an NPC number field in use */
@@ -201,7 +177,7 @@ char CallForHelpChance[] = { 100, 85, 70, 55 };
 inline unsigned char IsDying(char hp) { return hp <= 0; }
 inline unsigned char IsNpcInMode(NPCRef &npc, unsigned char mode)
 {
-	return (unsigned char)Item_getQuality(&npc) == mode;
+	return Item_getQuality(&npc) == mode;
 }
 inline int GetPrimaryTarget(NPCRef &npc) { return NPC(&npc)->primaryTarget; }
 inline unsigned char HasLeader(unsigned char side) { return CombatGroups.leaders[side] != -1; }
@@ -216,7 +192,7 @@ extern "C" void far HandleNpcHit(objref attacker, objref victim, char hp)
 	monster.index = GetMonsterNumber(victim);
 	alive = !IsDying(hp);
 	side = ALIGNMENT(NPC(&victim));
-	if (RollChance(3) && (char)Item_getHitPoints(&victim) != hp) {
+	if (RollChance(3) && Item_getHitPoints(&victim) != hp) {
 		switch (TYPE(ITEM(victim.off))) {
 		case 478: case 354: case 691: case 725: case 744:
 			SpriteManager_barkOnItem(&gSpriteManager, victim, GetGameText(1, 204), 1, 15, 0);
@@ -232,10 +208,10 @@ extern "C" void far HandleNpcHit(objref attacker, objref victim, char hp)
 			survived = RespondToAttack(victim, -1, hp);
 	} else {
 		survived = RespondToAttack(victim, NPCNUM(&attacker), hp);
-		if (alive && IsDying((char)Item_getHitPoints(&victim)) && !(monster->extraFlags & 0x20))
+		if (alive && IsDying(Item_getHitPoints(&victim)) && !(monster->extraFlags & 0x20))
 			SpriteManager_barkOnItem(&gSpriteManager, victim, GetGameText(1, 47), 5, 15, 0);
 		if (ALIGNMENT(NPC(&attacker)) != side) {
-			if (IsSentient(victim) && IsDying((char)Item_getHitPoints(&victim)) && !IsDead(&victim)
+			if (IsSentient(victim) && IsDying(Item_getHitPoints(&victim)) && !IsDead(&victim)
 				&& !HasLeader(side) && GenerateRandomIntegerInRange(100) < ProtectChance[side])
 				RallyProtectors(victim);
 			else if (IsSentient(victim) && GenerateRandomIntegerInRange(100) < CallForHelpChance[side])
@@ -254,14 +230,14 @@ int far GetNpcWeapon(objref *npc)
 	item = GetItemInSlot(*npc, 1);
 	if (item.valid()) {
 		weapon = WeaponLookup.get(GetItemType(item));
-		if (weapon.unset()) {
+		if (weapon.isNull()) {
 			weapon = WeaponLookup.get(GetItemType(*npc));
-			if (weapon.unset())
+			if (weapon.isNull())
 				weapon = -1;
 		}
 	} else {
 		weapon = WeaponLookup.get(GetItemType(*npc));
-		if (weapon.unset())
+		if (weapon.isNull())
 			weapon = -1;
 	}
 	return weapon;
@@ -278,7 +254,7 @@ unsigned far GetAttackRange(NPCRef *npc)
 	unsigned result;
 
 	item = GetItemInSlot(*npc, 1);
-	if (item.valid() && TYPE(ITEM(item.off)) == 761 /* spellbook */ && (unsigned char)Item_isAvatar(npc))
+	if (item.valid() && TYPE(ITEM(item.off)) == 761 /* spellbook */ && Item_isAvatar(npc))
 		result = 9;
 	else
 		result = GetWeaponRange(*npc, GetNpcWeapon(npc));
@@ -287,7 +263,7 @@ unsigned far GetAttackRange(NPCRef *npc)
 
 inline unsigned char IsFleeing(objref *npc)
 {
-	return (unsigned char)Item_getQuality(npc) == ATTACK_FLEE;
+	return Item_getQuality(npc) == ATTACK_FLEE;
 }
 
 int far GetCombatTarget(objref *npc)
@@ -322,15 +298,13 @@ void far CallForHelp(NPCRef &self)
 	}
 }
 
-
-
 void far Npc_setTarget(NPCRef *npc, int target, char primary)
 {
 	objref victim;
 	NPCRef attacker;
 	int monster;
 
-	if (primary && (unsigned char)Item_isAvatar(npc))
+	if (primary && Item_isAvatar(npc))
 		RemoveFromCombat(*npc);
 	if (!IsInCombat(npc) && target != -1) {
 		Npc_setSchedule(npc, WORK_COMBAT);
@@ -379,7 +353,7 @@ unsigned char far PrepareAttack(NPCRef *npc)
 	partyMember = IN_PARTY(NPC(npc));
 	item = GetItemInSlot(*npc, 1);
 	GetNpcIbo(&target, GetCombatTarget(npc));
-	if ((unsigned char)Item_isAvatar(npc) && item.valid() && TYPE(ITEM(item.off)) == 761 /* spellbook */) {
+	if (Item_isAvatar(npc) && item.valid() && TYPE(ITEM(item.off)) == 761 /* spellbook */) {
 		if (CanCastSpell(*npc, (unsigned char)GetSpellbookBookmark(&NPCRef(item.off)), 1, 1)) {
 			casting = 1;
 			range = 9;
@@ -435,8 +409,6 @@ unsigned char far IsTargetInReach(NPCRef *attacker, objref target)
 		return 1;
 	return 0;
 }
-
-
 
 unsigned char far FindSpotNextToItem(objref *self, objref item, Coord *outX, Coord *outY, int *outZ)
 {
@@ -692,14 +664,14 @@ void far TakeCombatTurn(NPCRef *npc)
 
 	skill = Npc_getIntelligence(npc);
 	GetNpcIbo(&target, GetCombatTarget(npc));
-	fleeing = (unsigned char)Item_getQuality(npc) == ATTACK_FLEE;
+	fleeing = Item_getQuality(npc) == ATTACK_FLEE;
 	if (IN_PARTY(NPC(npc)) && fleeing && ALIGNMENT(NPC(npc)) == ALIGNMENT(NPC(&target))) { /* Borland: npc's buffer read before target's (miss rolls random) */
 		NPC(npc)->oppressor = -1;
 		SpendAttackPoints(npc);
 		return;
 	}
 	item = GetItemInSlot(*npc, 1);
-	if (item.valid() && TYPE(ITEM(item.off)) == 761 /* spellbook */ && (unsigned char)Item_isAvatar(npc)) {
+	if (item.valid() && TYPE(ITEM(item.off)) == 761 /* spellbook */ && Item_isAvatar(npc)) {
 		casting = 1;
 	} else {
 		ammoCount = CountWeaponAmmo(*npc, weapon);
@@ -847,14 +819,14 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 	monster.index = GetMonsterNumber(self);
 	GetNpcIbo(&target, attacker);
 	align = ALIGNMENT(NPC(&self));
-	health = (char)Item_getHitPoints(&self);
+	health = Item_getHitPoints(&self);
 	targetAlign = ALIGNMENT(NPC(&target));
 	down = IsNpcUnconscious(&self);
 	type = TYPE(ITEM(self.off));
 	partyIndex = GetPartyIndex(self);
 	if (IN_PARTY(NPC(&self)) && PartyMissileFlags[partyIndex])
 		PartyMissileFlags[partyIndex] = 0;
-	if (down && (unsigned char)Item_isAvatar(&self) && NPC(&self)->workType)
+	if (down && Item_isAvatar(&self) && NPC(&self)->workType)
 		BeginCombat();
 	if (attacker != -1) {
 		if (IN_PARTY(NPC(&target)) && (align == 2 || align == 3) && !CombatGroups.partyAttacked) {
@@ -941,7 +913,7 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 					Npc_setTarget(&self, attacker, 1);
 				}
 			}
-		} else if (!(unsigned char)Item_isAvatar(&self) && !IsInMode(&self, ATTACK_BERSERK)
+		} else if (!Item_isAvatar(&self) && !IsInMode(&self, ATTACK_BERSERK)
 			&& !IsInMode(&self, ATTACK_FLEE) &&
 			!Npc_hasTournamentFlag(&self) && (unsigned char)(NPC(&self)->strength & 0x1f) / 4 >= health) {
 			SetAttackMode(self, ATTACK_FLEE);
@@ -1011,8 +983,6 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 	return result;
 }
 
-
-
 unsigned char far FleeStep(objref *npc, char panic, char spend, char mayTeleport)
 {
 	AreaSearch inventory, contents;
@@ -1048,7 +1018,7 @@ unsigned char far FleeStep(objref *npc, char panic, char spend, char mayTeleport
 			ITEM(npc->off)->typeFrame, step, stride, NPC(npc)->typeFlags);
 		if (STEPPED(collision)
 			&& (panic || CheckPath(target, Coord(Item_getX(*npc) + DirDeltaX[step]),
-				Coord(Item_getY(*npc) + DirDeltaY[step]), Item_getZ(npc) + (int) (char) collision))) {
+				Coord(Item_getY(*npc) + DirDeltaY[step]), Item_getZ(npc) + (char) collision))) {
 			AddTypeToCollision(*npc);
 			if (spend) {
 				CombatGroups.someoneActed = 1;
@@ -1129,8 +1099,6 @@ int far GetMoveStride(objref *p)
 		return 2;
 	return 1;
 }
-
-
 
 int far Npc_getScheduleVariable0(objref *npc)
 {

@@ -7,18 +7,8 @@
 #include "dosio.h"
 #include "vooalloc.h"
 #include "memapi.h"
+#include "view.h"
 #include "screen.h"
-
-struct Rect {
-	int x0, y0, x1, y1;
-};
-
-/* A drawing surface: a table of row addresses and the rectangle drawing is clipped to. */
-struct View {
-	int segment;
-	long rowTable;
-	struct Rect clip;
-};
 
 /* Give the view's clip rectangle a pixel buffer, then a table of row addresses after it. DRAW_IN_XMS
  * takes the buffer from Voodoo's XMS block instead of the far heap. A color other than 0xff fills it. */

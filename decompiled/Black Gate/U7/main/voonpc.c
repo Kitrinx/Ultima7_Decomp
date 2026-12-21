@@ -24,8 +24,6 @@ int NpcCacheFaultIndex;
 int NpcCacheFaultValue;
 int LastNpcSlot;
 
-#define RECURSION_ERROR(line)   HaltWithMessage(__FILE__, line, "recursive voodoo")
-
 static int NpcCacheSize = 0;
 
 /* Checks that the NPC table and the slot table agree; on failure NpcCacheFaultIndex and
@@ -72,7 +70,7 @@ void LoadNpcSlot(unsigned npc, int slot)
 	static char busy = 0;
 
 	if (busy)
-		RECURSION_ERROR(124);
+		HaltWithMessage(__FILE__, 124, "recursive voodoo");
 	busy = 1;
 	CopyLinearToFar(&NpcCacheBuffers[slot], NpcStore + npc * sizeof(struct NpcBuffer), sizeof(struct NpcBuffer));
 	NpcSlotOf[npc] = slot;
@@ -88,7 +86,7 @@ void SaveNpcSlot(int slot)
 	unsigned npc;
 
 	if (busy)
-		RECURSION_ERROR(158);
+		HaltWithMessage(__FILE__, 158, "recursive voodoo");
 	busy = 1;
 	npc = NpcInSlot[slot];
 	CopyFarToLinear(NpcStore + npc * sizeof(struct NpcBuffer), &NpcCacheBuffers[slot], sizeof(struct NpcBuffer));
@@ -105,7 +103,7 @@ extern "C" struct NpcBuffer far *GetCachedNpcBuffer(NpcBufferPool *pool, int npc
 	int i;
 
 	if (busy)
-		RECURSION_ERROR(203);
+		HaltWithMessage(__FILE__, 203, "recursive voodoo");
 	busy = 1;
 	slot = NpcSlotOf[npc];
 	if (slot == 255) {

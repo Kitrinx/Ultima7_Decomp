@@ -2,6 +2,7 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
+#include <dos.h>
 #include "lowlevel.h"
 #include "itemrec.h"
 #include "objref.h"
@@ -18,37 +19,19 @@
 #include "missile.h"
 #include "weapons.h"
 #include "ammo.h"
+#include "item.h"
 
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
+#undef ITEM
 #define ITEM(ref) ((ItemRecord far *)MK_FP(ItemBufferSegment, (ref).off))
 #define IS_NPC(ref) \
 	((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[ITEM(ref)->typeFrame & 0x3ff].typeClass] & CLASS_NPC) != 0))
 #define NPC_FLAG(ref, flag) ((unsigned char)((GetNpcBufferForIbo(&NPCRef(ref))->status & (flag)) != 0))
-
-struct WeaponRef {
-	int index;
-	WeaponRef(int n) { index = n; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-	unsigned char passesBlockers() { return WeaponRecords.get(index)->passesBlockers; }
-};
-
-struct AmmoRef {
-	int index;
-	AmmoRef(int n) { index = n; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-	unsigned char passesBlockers() { return AmmoRecords.get(index)->passesBlockers; }
-	unsigned char removeOnStop() { return AmmoRecords.get(index)->removeOnStop; }
-	unsigned char keepOnStop() { return AmmoRecords.get(index)->keepOnStop; }
-};
 
 /* each explosive type has an effect and a sound; each effect has a radius */
 unsigned char ExplosionRadii[62] = { 3, 3, 3, 3, 7, 7, 3, 14, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 3, 3, 0, 6, 2 };
 int ExplosiveTypes[] = { 554, 856, 32, 621, 704, 639, 399, 287, -1 };
 unsigned char ExplosionEffects[] = { 19, 5, 4, 4, 4, 8, 13, 23, 5 };
 char ExplosionSounds[] = { 40, 65, 41, 42, 42, -128, 65, 20, -1 };
-
-extern unsigned char far Item_getQuality(objref *ref);
-extern void far Item_setQuality(objref *, char);
 
 inline int PlaySprite(SpriteManager *manager, CellCoord x, CellCoord y, int dx, int dy, int shape, char frame,
 	int lifetime, char mode)

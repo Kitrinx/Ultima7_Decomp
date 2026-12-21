@@ -14,11 +14,8 @@
 #include "npcpath.h"
 #include "actitem.h"
 #include "script.h"
+#include "movepath.h"
 
-extern int DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FLAG(v, m) ((unsigned char) ((v) & (m)))
 
 inline int RandomInRange(int lo, int hi)

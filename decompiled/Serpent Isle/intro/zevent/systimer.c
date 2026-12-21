@@ -8,13 +8,6 @@
 
 #define TICKS_PER_SECOND    60
 
-/* A stopwatch that can be stopped and restarted. */
-struct Stopwatch {
-	char running;
-	unsigned long start;
-	unsigned long total;
-};
-
 SysTimer SystemTimer;
 static unsigned char TimerInstalled = 0;
 unsigned long TickCount = 0;
@@ -88,7 +81,7 @@ SysTimer::~SysTimer()
 void Stopwatch_stop(Stopwatch *w)
 {
 	if (w->running) {
-		w->total += TickCount - w->start;
+		w->total += TickCount - w->startTime;
 		w->running = 0;
 	}
 }
@@ -96,13 +89,13 @@ void Stopwatch_stop(Stopwatch *w)
 unsigned long Stopwatch_getElapsed(Stopwatch *w)
 {
 	if (w->running)
-		return w->total + TickCount - w->start;
+		return w->total + TickCount - w->startTime;
 	return w->total;
 }
 
 void Stopwatch_waitUntil(Stopwatch *w, unsigned long t)
 {
-	while (t + w->start - TickCount > 0)
+	while (t + w->startTime - TickCount > 0)
 		;
 }
 

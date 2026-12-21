@@ -13,18 +13,11 @@
 #include "random.h"
 #include "explode.h"
 #include "search.h"
+#include "npcref.h"
 
 #define FRAME(ref) ((ITEM((ref).off)->typeFrame & 0x7c00) >> 10)
 
-struct Script {
-	unsigned char length;
-	char data[127];
-	Script() { length = 1; }
-};
-
 unsigned char PowderKegExploding = 0;
-
-extern objref AvatarRef;
 
 /* Sets off every powder keg within 5 cells, each after a delay by distance, and blows away about
  * half the doors within 6. */

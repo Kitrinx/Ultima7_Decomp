@@ -12,9 +12,6 @@
 #include "search.h"
 #include "script.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* Lab work: stir at the cauldron and now and then carry a potion to a table. */
 void far RunLabSchedule(objref *npc)
 {

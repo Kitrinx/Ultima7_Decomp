@@ -13,9 +13,6 @@
 #include "search.h"
 #include "script.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* Desk work: sit at the nearer desk, or take a new desk item to one of the tables in reach. */
 void far RunDeskWorkSchedule(objref *npc)
 {

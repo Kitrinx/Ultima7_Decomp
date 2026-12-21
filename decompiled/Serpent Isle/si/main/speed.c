@@ -5,7 +5,6 @@
 #include "systimer.h"
 #include "speed.h"
 
-
 unsigned long FrameTimeTotal = 0;
 unsigned long FrameCount = 0;
 Stopwatch FrameTimer;

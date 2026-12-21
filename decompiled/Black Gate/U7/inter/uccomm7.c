@@ -27,14 +27,8 @@
 #include "midiplay.h"
 #include "usehook.h"
 #include "u7sound.h"
+#include "npcref.h"
 
-extern objref AvatarRef;
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
 
 #define TYPE_CLASS(ref) (gItemTypeInfo[(ref).type()].typeClass)
 
@@ -122,7 +116,7 @@ void far UC_SetOrrery(Value *args)
 	Coord nearX = ARG(args - 1, 1);
 	Coord nearY = ARG(args - 1, 2);
 
-	if (!(int)(unsigned char)FindNearestItem(&items, nearX, nearY, 25, 0x10, BRITANNIA_TYPE, 255, 255))
+	if (!FindNearestItem(&items, nearX, nearY, 25, 0x10, BRITANNIA_TYPE, 255, 255))
 		CheatPrintfWait("Called orrery code but there's no britannia near.");
 	int phase = ARG(args - 2, 1);
 	Coord x = Item_getX(items.current);

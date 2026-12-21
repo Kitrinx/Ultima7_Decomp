@@ -32,7 +32,7 @@ int UnusedItemGlobal;
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define RECORD_KIND(rec) (*(unsigned char *)&ItemTypeClassFlags[TYPE_CLASS(rec)] & CLASS_RECORDS)
+#define RECORD_KIND(rec) ((unsigned char)ItemTypeClassFlags[TYPE_CLASS(rec)] & CLASS_RECORDS)
 #define TYPE_FLAGS(ref) CLASS_FLAGS(ITEM((ref)->off))
 #define IS_VALID(ref) ((char)((ref) != 0))
 #define IS_CLASS(rec, n) ((unsigned char)(TYPE_CLASS(rec) == (n)))
@@ -166,7 +166,7 @@ void far Item_clearTemporary(objref *ref)
 	MaskItemZAndStuff(ref, 0xf7);
 }
 
-int far Item_hasHitPoints(objref *ref)
+unsigned char far Item_hasHitPoints(objref *ref)
 {
 	return CLASS_FLAGS(ITEM(ref->off)) & CLASS_HIT_POINTS;
 }
@@ -190,7 +190,7 @@ unsigned char far Item_isOkayToTake(objref *ref)
 	if ((unsigned char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
 		return Item_getQualityFlags(ref) & QUALITY_OKAY_TO_TAKE;
 	}
-	if ((unsigned char)Item_hasQuantity(ref)) {
+	if (Item_hasQuantity(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			flag = EXTRA(extra)->flags & 0x80;
@@ -208,7 +208,7 @@ void far Item_setOkayToTake(objref *ref)
 
 	if ((unsigned char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
 		Item_setQualityFlags(ref, Item_getQualityFlags(ref) | QUALITY_OKAY_TO_TAKE);
-	} else if ((unsigned char)Item_hasQuantity(ref)) {
+	} else if (Item_hasQuantity(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			EXTRA(extra)->flags |= 0x80;
@@ -224,7 +224,7 @@ void far Item_clearOkayToTake(objref *ref)
 
 	if ((unsigned char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
 		Item_setQualityFlags(ref, Item_getQualityFlags(ref) & ~QUALITY_OKAY_TO_TAKE);
-	} else if ((unsigned char)Item_hasQuantity(ref)) {
+	} else if (Item_hasQuantity(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			EXTRA(extra)->flags &= ~0x80;
@@ -315,7 +315,7 @@ void far Item_unequip(objref *ref)
 	unsigned char slot;
 	int npc;
 
-	if ((char)((unsigned char)((unsigned)info.flags & 7) == LOCATION_EQUIPPED)) {
+	if (IsEquipped(info)) {
 		Item_setLocationKind(ref, LOCATION_CONTAINED);
 		container = Item_getContainer(ref);
 		npc = Item_getNpcNumber(&NPCRef(container));
@@ -336,7 +336,7 @@ char far Item_getHitPoints(objref *ref)
 {
 	int extra;
 
-	if ((unsigned char)Item_hasHitPoints(ref)) {
+	if (Item_hasHitPoints(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			return EXTRA(extra)->hitPoints;
@@ -352,7 +352,7 @@ void far Item_setHitPoints(objref *ref, unsigned char value)
 {
 	int extra;
 
-	if ((unsigned char)Item_hasHitPoints(ref)) {
+	if (Item_hasHitPoints(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			EXTRA(extra)->hitPoints = value;
@@ -974,7 +974,7 @@ unsigned char far ZapDetachedItem(objref *ref)
 			DetachItem(ref->off);
 		DetachedItems.off = ITEM(ref->off)->next;
 		if (IS_NPC(ITEM(ref->off))) {
-			GetNpcIbo(&npc, Item_getNpcNumber(&NPCRef(ref->off)));
+			GetNpcIbo(&npc, NPCRef(*ref).number());
 			if (npc == *ref) {
 				if (IS_CLASS(ITEM(ref->off), TYPE_CLASS_MONSTER))
 					Npc_freeMonsterNumber(&npc);
@@ -999,13 +999,10 @@ unsigned char far ZapDetachedItem(objref *ref)
 	return result;
 }
 
-int far GetItemBeingDragged(objref *ref)
+unsigned char far GetItemBeingDragged(objref *ref)
 {
 	ref->off = DetachedItems.off;
-	if (ref->off != 0) {
-		return 1;
-	}
-	return 0;
+	return ref->off != 0;
 }
 
 unsigned char far IsItemDetached(objref *ref)

@@ -29,8 +29,8 @@ void far SetRowAddress(unsigned, long, long);
 long far GetRowAddress(int, long);
 int far GetFrameBounds(void far *, int, int, long, int, int);
 int far GetShapeFrameCount(long, int);
-void far RestoreRect(int, long, void *, int);
-void far SaveRect(int, long, void *, int);
+void far RestoreRect(struct View *, long, void *, int);
+void far SaveRect(struct View *, long, void *, int);
 void far DrawFrame(void *, int, int, long, int, int);
 
 void far RaiseDepthRect(long, int, int, int);

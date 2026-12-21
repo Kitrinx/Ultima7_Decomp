@@ -23,22 +23,12 @@
 #include "item.h"
 #include "npcref.h"
 
-/* a script built for the action queue: its length byte, then the actions */
-struct Script {
-	unsigned char length;
-	char data[127];
-	Script() { length = 1; }
-};
-
 /* runs a usable: the number follows as a word */
 #define SCRIPT_USABLE   85
 
 int SpeechTrack;
 
 #define IS_NULL(v) ((unsigned char) ((v) == 0))
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 #define LORD_BRITISH_TYPE   466
 #define BATLIN_TYPE         482

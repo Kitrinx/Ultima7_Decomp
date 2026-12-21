@@ -6,14 +6,11 @@
 
 #include "lowlevel.h"
 #include "view.h"
+#include "vidmode.h"
 #include "screen.h"
 
 #define CRTC_INDEX      3d4h
 #define CRTC_START_HIGH 0ch
-
-extern "C" {
-extern char DisplayMode;
-}
 
 View *VgaScreen;
 View *BackScreen;

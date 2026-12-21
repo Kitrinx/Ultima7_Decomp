@@ -255,7 +255,7 @@ void SoundBlaster::stop()
 /* Start playing a sound through the first half of the DMA buffer. */
 void SoundBlaster::play(SpeechCache *sound)
 {
-	if (!(unsigned char)sound->primed)
+	if (!sound->primed)
 		return;
 	setRate(sound->rate);
 	SpeechStreaming = sound->streaming;

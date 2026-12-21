@@ -1,4 +1,4 @@
-; Serpent Isle INTRO.EXE, resident segment 87 (file offsets 0x015cdc to 0x015d14, 56 bytes).
+; Autodesk Animator / Jim Kent public-domain FLI codec primitive (56 bytes; Black Gate ENDGAME.EXE seg 91, Serpent Isle INTRO.EXE & ENDGAME.EXE).
 ; Turbo Assembler 2.51 /mx rebuilds it byte for byte.
 
 	.MODEL  MEDIUM, C

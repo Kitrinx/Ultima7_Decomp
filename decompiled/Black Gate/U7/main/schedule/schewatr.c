@@ -12,9 +12,6 @@
 #include "actutil.h"
 #include "script.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* Fill the water trough: carry buckets from the well and pour them in until it shows full (frame 3). */
 void far DoWorkFillWaterTrough(objref *npc)
 {

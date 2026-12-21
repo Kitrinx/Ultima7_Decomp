@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 209 (file offsets 0x0516f0 to 0x05239e, 3246 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: actutil.c */
 #include "iteminfo.h"
 #include "item.h"
 #include "coord.h"
@@ -67,7 +65,7 @@ objref far CreateCarriedItem(TypeFrame far &wanted, objref container)
 			frame = DeskItemFrames[GenerateRandomIntegerInRange(13)];
 	} else if (type == 863 && !wanted.flipped())     /* kitchen items */
 		frame = KitchenItemFrames[GenerateRandomIntegerInRange(5)];
-	else if ((char)((wanted.bits & 0x8000) == 0x8000))
+	else if (wanted.flipped())
 		frame = (wanted.bits & 0x7c00) >> 10;
 	else
 		frame = 255;
@@ -164,7 +162,7 @@ void far WakeUpNpc(objref *npc)
 	AreaSearch found;
 	unsigned collision;
 	Coord x, y;
-	if ((unsigned char)((char)Item_getHitPoints(npc) <= 0))
+	if ((unsigned char)(Item_getHitPoints(npc) <= 0))
 		return;
 	SetStatusFlags(npc, NPC_ASLEEP, 0);
 	if (!CanVisit(npc))

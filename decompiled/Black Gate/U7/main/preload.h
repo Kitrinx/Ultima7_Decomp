@@ -2,7 +2,20 @@
 #define PRELOAD_H
 
 struct AudioOptions;
-struct SoundConfig;
+/* The sound setup: a music device with its port, and a digital device. */
+struct SoundConfig {
+	char device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
+	int musicPort, speechPort, irq, dma;
+	unsigned char speechEnabled;
+	SoundConfig();
+	void reset();
+	void readConfig(char *name);
+	void close();
+	unsigned char isRoland();
+	unsigned char isAdlib();
+	unsigned char isSoundBlaster();
+	unsigned char hasMusic();
+};
 struct Speech;
 
 /* Audio settings: each is 0 unset, AUDIO_OFF or AUDIO_ON. */

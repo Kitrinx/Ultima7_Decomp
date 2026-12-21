@@ -13,11 +13,7 @@
 #include "npcpath.h"
 #include "actitem.h"
 #include "script.h"
-
-extern int DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
 
 /* Wander to random spots within fifteen cells; after three failed walks, pause a while. */
 void far RunWanderSchedule(NPCRef *npc)

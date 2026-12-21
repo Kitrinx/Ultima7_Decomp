@@ -8,8 +8,6 @@
 #include "oops.h"
 #include "u7manage.h"
 
-#define MANAGER_ERROR(line) FatalError(__FILE__, line)
-
 void ResourceManager::init(RecordCache *cache, int entries)
 {
 	int i;
@@ -32,8 +30,8 @@ long ResourceManager::checksum(int i)
 
 	fetch(i);
 	cur = slots[i];
-	MANAGER_ERROR(56);
-	data = (long far *)cur->data;
+	FatalError(__FILE__, 56);
+	data = (long far *)cur->address;
 	longs = cur->size >> 2;
 	sum = 0;
 	while (longs > 0) {
@@ -52,6 +50,6 @@ void ResourceManager::setSlot(int i, CacheEntry *entry)
 void ResourceManager::releaseSlot(int i, CacheEntry *entry, unsigned char)
 {
 	if (i < 0 || i > 3072 || slots[i] != entry || slots[i]->id != i)
-		MANAGER_ERROR(118);
+		FatalError(__FILE__, 118);
 	slots[i] = 0;
 }

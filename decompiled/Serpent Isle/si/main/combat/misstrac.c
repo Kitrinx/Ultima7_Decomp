@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 358 (file offsets 0x0b30e0 to 0x0b43e4, 4868 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: misstrac.c */
 #include "itemrec.h"
 #include "iteminfo.h"
 #include "lowlevel.h"
@@ -56,15 +54,6 @@ struct MissileTracker : Path {
 	}
 };
 extern "C" int far GetPartyIndex(objref *);
-struct WeaponRef {
-	int index;
-	WeaponRef(int n) { index = n; }
-};
-struct AmmoRef {
-	int index;
-	AmmoRef(int n) { index = n; }
-};
-struct Script { unsigned char length, bytes[127]; Script() { length = 1; } };
 inline Coord GetX(objref ref) { return Item_getX(ref); }
 inline Coord GetY(objref ref) { return Item_getY(ref); }
 
@@ -85,7 +74,7 @@ unsigned char far MissileTracker::fire(ItemId attacker,
 		active = 0;
 		return 0;
 	}
-	if ((unsigned char)Item_hasHitPoints(&objref(missile))) {
+	if (Item_hasHitPoints(&objref(missile))) {
 		active = 0;
 		return 0;
 	}

@@ -4,6 +4,7 @@
 
 #include <io.h>
 #include <string.h>
+#include "dosio.h"
 #include "oops.h"
 #include "chkfile.h"
 
@@ -11,18 +12,6 @@
 #define NOT_OPEN    0x7001
 #define READ_ONLY   0x7002
 #define NO_MEMORY   0x70e0
-
-/* The DOS calls, declared here because this file uses the write result as an int. */
-extern "C" {
-extern int far pascal WriteFileBlock(int, long, long, void far *);
-extern long far pascal ReadFileBlock(int, long, long, void far *);
-extern int far pascal DosOpen(const char far *);
-extern void far pascal DosClose(int);
-extern int far pascal DosCreate(const char far *);
-extern long far pascal DosSeek(int, long, char);
-}
-
-extern "C" void ReportError(int code);
 
 void DataFile::fail(int code)
 {

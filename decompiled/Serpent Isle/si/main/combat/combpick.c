@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 350 (file offsets 0x0a92b0 to 0x0aad21, 6769 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: combpick.c */
 #include "lowlevel.h"
 #include "item.h"
 #include "npcref.h"
@@ -20,16 +18,6 @@
 #include "combmode.h"
 #include "mapview.h"
 #include "combpick.h"
-
-struct MonsterRef {
-	int index;
-	MonsterRef() {}
-	MonsterRef(int n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	unsigned char none() { return index == 0; }
-};
-
-#define NPC(p) GetNpcBufferForIbo(p)
 
 /* Whether self, a monster of the given type, may attack other within distance. */
 #define CAN_ATTACK(self, other, allowTargeted, allowHelpless, type, distance) \
@@ -75,7 +63,7 @@ void far RallyProtectors(NPCRef &self)
 			GetAlignment(&npc) == GetAlignment(&self) && IsSentient(npc) && /* Borland: npc's buffer before self's (miss rolls random) */
 			!IsInMode(&npc, ATTACK_FLEE) && !IsInMode(&npc, ATTACK_BERSERK) &&
 			ProtectChance[GetAlignment(&self)] > GenerateRandomIntegerInRange(100) && /* Borland: GetAlignment(&self) before random(100) */
-			!(unsigned char)Item_isAvatar(&npc) && (!IsInParty(&npc) || IsAvatarInCombat()) &&
+			!Item_isAvatar(&npc) && (!IsInParty(&npc) || IsAvatarInCombat()) &&
 			(HasLineOfFire(self, npc) || Item_greatestDeltaToItem(self, npc) <= 25)) {
 			SetAttackMode(npc, ATTACK_PROTECT);
 			count++;
@@ -205,19 +193,19 @@ int far ChooseWeakestTarget(objref *self, char allowTargeted, char allowHelpless
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&other, i);
 		if (CAN_ATTACK(self, other, allowTargeted, allowHelpless, type, distance)) {
-			if ((char)Item_getHitPoints(&other) < health || weakest == 0 && IsNpcUnconscious(&AvatarRef)) {
-				health = (char)Item_getHitPoints(&other);
+			if (Item_getHitPoints(&other) < health || weakest == 0 && IsNpcUnconscious(&AvatarRef)) {
+				health = Item_getHitPoints(&other);
 				weakest = i;
 			} else {
 				GetNpcIbo(&current, weakest);
-				if ((char)Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
+				if (Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
 					!IsTargeting(self, current)) {
-					health = (char)Item_getHitPoints(&other);
+					health = Item_getHitPoints(&other);
 					weakest = i;
-				} else if ((char)Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
+				} else if (Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
 					IsTargeting(self, current) &&
 					Item_getNpcNumber(&other) == NPC(self)->primaryTarget) {
-					health = (char)Item_getHitPoints(&other);
+					health = Item_getHitPoints(&other);
 					weakest = i;
 				}
 			}
@@ -237,19 +225,19 @@ int far ChooseStrongestTarget(objref *self, char allowTargeted, char allowHelple
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&other, i);
 		if (CAN_ATTACK(self, other, allowTargeted, allowHelpless, type, distance)) {
-			if ((char)Item_getHitPoints(&other) > health || strongest == 0 && IsNpcUnconscious(&AvatarRef)) {
-				health = (char)Item_getHitPoints(&other);
+			if (Item_getHitPoints(&other) > health || strongest == 0 && IsNpcUnconscious(&AvatarRef)) {
+				health = Item_getHitPoints(&other);
 				strongest = i;
 			} else {
 				GetNpcIbo(&current, strongest);
-				if ((char)Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
+				if (Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
 					!IsTargeting(self, current)) {
-					health = (char)Item_getHitPoints(&other);
+					health = Item_getHitPoints(&other);
 					strongest = i;
-				} else if ((char)Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
+				} else if (Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
 					IsTargeting(self, current) &&
 					Item_getNpcNumber(&other) == NPC(self)->primaryTarget) {
-					health = (char)Item_getHitPoints(&other);
+					health = Item_getHitPoints(&other);
 					strongest = i;
 				}
 			}
@@ -307,7 +295,7 @@ int far FindNearestNpc(objref *self, int x, int y, unsigned char alignments, int
 		GetNpcIbo(&other, i);
 		if (other.valid() && CanVisit(&other) && !IsDead(&other) &&
 			(alignments & (1 << GetAlignment(&other))) &&
-			(modes & (1 << (unsigned char)Item_getQuality(&other))) &&
+			(modes & (1 << Item_getQuality(&other))) &&
 			(targeted || !HasTarget(&other))) {
 			distance = Item_greatestDeltaToCoords(other, x, y, 0);
 			if (distance < best) {
@@ -326,11 +314,11 @@ unsigned char far ChooseTarget(NPCRef &self, int distance)
 
 	if (!WantsPrimary(&self))
 		mode = ATTACK_NEAREST;
-	else if ((unsigned char)Item_getQuality(&self) == ATTACK_DEFEND
-		&& (char)Item_getHitPoints(&self) <= (unsigned char)(NPC(&self)->strength & 0x1f) / 2)
+	else if (Item_getQuality(&self) == ATTACK_DEFEND
+		&& Item_getHitPoints(&self) <= (unsigned char)(NPC(&self)->strength & 0x1f) / 2)
 		mode = ATTACK_WEAKEST;
 	else
-		mode = (unsigned char)Item_getQuality(&self);
+		mode = Item_getQuality(&self);
 	switch (mode) {
 	case ATTACK_NEAREST:
 		target = ChooseNearestTarget(&self, 0, 1, distance);

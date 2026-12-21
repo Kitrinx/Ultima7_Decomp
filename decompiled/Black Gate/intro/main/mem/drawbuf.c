@@ -7,26 +7,14 @@
 #include "lowlevel.h"
 #include "dosio.h"
 #include "memapi.h"
+#include "view.h"
 #include "screen.h"
+#include "vidmode.h"
 #include "vidpage.h"
 
 #define VGA_SEGMENT     0xa000
 #define PAGE_SIZE       256         /* bytes in one page of video memory */
 #define NO_PAGE         65535
-
-struct Rect {
-	int x0, y0, x1, y1;
-};
-
-/* A drawing surface: its segment, a near table of row offsets, and the rectangle drawing is
- * clipped to. */
-struct View {
-	int segment;
-	unsigned *rows;
-	struct Rect clip;
-};
-
-extern char DisplayMode;
 
 /* Give the view's clip rectangle a pixel buffer and a table of row offsets. In EGA mode the
  * buffer is spare video memory; otherwise it comes from the far heap. A color other than 0xff

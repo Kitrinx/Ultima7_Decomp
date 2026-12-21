@@ -7,7 +7,6 @@ struct objref;
 
 /* How many of each reagent an NPC carries, and so how often each spell can be cast. */
 class ReagentCounter {
-	int unusedField1;
 public:
 	ReagentCounter();
 	void countReagentsInPossession(NPCRef npc);

@@ -18,32 +18,11 @@
 #include "cflxbuf.h"
 #include "debug.h"
 #include "credits.h"
-
-/* Defined by the main menu. */
-extern char *MusicFlex;
-extern char SpeechEnabled;
-extern int FadeTicks;
-extern FlexTextPrinter MenuFont;
-extern MusicSystem Music;
-extern FlexSpeechCache SpeechCache;
-extern RgbColor Black;
-extern RgbColor Red;
-
-char *DataPath(char *dir, char *name);
-void Delay(unsigned ticks);
-void CreateFlag(char *name);
+#include "mainmenu.h"
 
 #define SCROLL_LINES    21      /* lines on screen at once, reused as they scroll off */
 #define CENTRE_X        159
 #define FLIGHT_POINTS   96
-
-/* A stopwatch that can be stopped and restarted. */
-struct Stopwatch {
-	char running;
-	unsigned long start, total;
-	Stopwatch() { total = start = 0; }
-	void begin() { start = TickCount; running = 1; }
-};
 
 /* The thunderclap of the bolt that ends the butterfly. */
 SoundEffect ZapSound(0, 116, 60, 127, 60, 0, 0);

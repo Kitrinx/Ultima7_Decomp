@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 208 (file offsets 0x0504f0 to 0x0515d1, 4321 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: actmove.c */
 #include "itemrec.h"
 #include "iteminfo.h"
 #include "lowlevel.h"
@@ -32,9 +30,7 @@
 #include "voolook.h"
 #include "search.h"
 #include "actmove.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
 
 extern unsigned char far Item_moveIntoContainer(objref *ref, objref container);
 extern Coord far Item_getX(objref &);
@@ -42,7 +38,6 @@ extern Coord far Item_getY(objref &);
 extern unsigned char far Item_getQualityFlags(objref *);
 extern "C" int far Item_greatestDeltaToItem(objref &, objref);
 extern unsigned char far Item_move(objref *, CellCoord, CellCoord);
-extern int DiscardedPathLength[2];
 
 inline unsigned char GetScheduleKind(objref *p) { return CUR_SCHED(p).kind; }
 inline unsigned char GetScheduleState(objref *p) { return CUR_SCHED(p).state; }
@@ -233,56 +228,58 @@ void far WalkToScheduleSchedule(objref *ref)
 			return;
 		}
 		if (StartPath(*ref, targetX, targetY, 0, 150, DiscardedPathLength, 0)) {
-		retry:
-			x = Item_getX(*ref);
-			y = Item_getY(*ref);
-			if (x != targetX) {
-				if (x < targetX) {
-					x += step;
-					if (x > targetX)
-						x = targetX;
-				} else {
-					x -= step;
-					if (x < targetX)
-						x = targetX;
+			for (;;) {
+				x = Item_getX(*ref);
+				y = Item_getY(*ref);
+				if (x != targetX) {
+					if (x < targetX) {
+						x += step;
+						if (x > targetX)
+							x = targetX;
+					} else {
+						x -= step;
+						if (x < targetX)
+							x = targetX;
+					}
 				}
-			}
-			if (y != targetY) {
-				if (y < targetY) {
-					y += step;
-					if (y > targetY)
-						y = targetY;
-				} else {
-					y -= step;
-					if (y < targetY)
-						y = targetY;
+				if (y != targetY) {
+					if (y < targetY) {
+						y += step;
+						if (y > targetY)
+							y = targetY;
+					} else {
+						y -= step;
+						if (y < targetY)
+							y = targetY;
+					}
 				}
-			}
-			result = StartPath(*ref, x, y, 0, 150, DiscardedPathLength, 0);
-			if (result != 2)
-				return;
-			if (step >= 6) {
-				step -= 4;
-				goto retry;
-			} else {
-				if (GetDistance(Item_getX(AvatarRef), Item_getY(AvatarRef), Item_getZ(&AvatarRef),
-						targetX, targetY, 0) >= 24
-					&& GetDistance(Item_getX(AvatarRef), Item_getY(AvatarRef), Item_getZ(&AvatarRef),
-						Item_getX(*ref), Item_getY(*ref), Item_getZ(ref)) >= 24)
-					Item_move(ref, targetX, targetY);
-				else if (GetDistance(Item_getX(*ref), Item_getY(*ref), Item_getZ(ref),
-						targetX, targetY, 0) <= 5)
-					Npc_popSchedule(ref, 0);
-				else {
-					FindItemInArea(&search, x, y, x, y, 32, -1, 255, 255);
-					if (search.found())
-						if (FindSpotNextToItem(ref, search.current, &x, &y, &targetZ)) {
-							result = StartPath(*ref, x, y, targetZ, 150, DiscardedPathLength, 0);
-							if (result == 0 || result == 1)
-								return;
-						}
-					Npc_setSchedule(ref, WORK_WANDER);
-					CUR_SCHED(ref).state = 1;
+				result = StartPath(*ref, x, y, 0, 150, DiscardedPathLength, 0);
+				if (result != 2)
+					return;
+				if (step >= 6) {
+					step -= 4;
+					continue;
+				} else {
+					if (GetDistance(Item_getX(AvatarRef), Item_getY(AvatarRef), Item_getZ(&AvatarRef),
+							targetX, targetY, 0) >= 24
+						&& GetDistance(Item_getX(AvatarRef), Item_getY(AvatarRef), Item_getZ(&AvatarRef),
+							Item_getX(*ref), Item_getY(*ref), Item_getZ(ref)) >= 24)
+						Item_move(ref, targetX, targetY);
+					else if (GetDistance(Item_getX(*ref), Item_getY(*ref), Item_getZ(ref),
+							targetX, targetY, 0) <= 5)
+						Npc_popSchedule(ref, 0);
+					else {
+						FindItemInArea(&search, x, y, x, y, 32, -1, 255, 255);
+						if (search.found())
+							if (FindSpotNextToItem(ref, search.current, &x, &y, &targetZ)) {
+								result = StartPath(*ref, x, y, targetZ, 150, DiscardedPathLength, 0);
+								if (result == 0 || result == 1)
+									return;
+							}
+						Npc_setSchedule(ref, WORK_WANDER);
+						CUR_SCHED(ref).state = 1;
+					}
+					break;
 				}
 			}
 		} else

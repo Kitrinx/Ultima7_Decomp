@@ -2,13 +2,13 @@
  * Borland C++ 2.0 -mm -O -G -P -1 -Y rebuilds it byte for byte as C++.
  */
 
+/* path: systimer.c */
 #include "redscrn.h"
 #include "systimer.h"
 #include "init.h"
 #include "ail.h"
 
 #define TICKS_PER_SECOND 60
-
 
 unsigned char TimerSystemInstalled = 0;
 unsigned long TickCount = 0;
@@ -96,7 +96,7 @@ void SysTimer::install()
 			AIL_set_timer_frequency(handle, 60L);
 			AIL_start_timer(handle);
 		} else
-			FatalError("systimer.c", 208);
+			FatalError(__FILE__, 208);
 		TimerSystemInstalled = 1;
 	}
 }

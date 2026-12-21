@@ -42,37 +42,13 @@
 #include "cheat.h"
 #include "flags.h"
 #include "item.h"
+#include "crime.h"
 
 inline unsigned char IsNpcType(TypeFrame typeFrame)
 {
 	return (ItemTypeClassFlags[gItemTypeInfo[typeFrame.type()].typeClass] & CLASS_NPC) != 0;
 }
 
-extern unsigned char KillNpcMode;
-extern char AvatarInCombat;
-extern unsigned char far Item_getQuality(objref *ref);
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern unsigned char far Item_getQualityFlags(objref *);
-extern void far Item_setQualityFlags(objref *, unsigned char);
-extern void far Item_setInvisible(objref *);
-extern char far Item_getHitPoints(objref *ref);
-extern void far Item_setHitPoints(objref *, unsigned char);
-extern unsigned char far CreateItemInContainer(objref *ref, TypeFrame type, objref container);
-extern char far Item_delete(objref *ref);
-extern unsigned char far CreateItem(objref *, TypeFrame);
-extern void far Item_setQuality(objref *, char);
-extern unsigned char far ZapDetachedItem(objref *ref);
-extern unsigned char far Item_move(objref *ref, Loc x, Loc y, int z);
-extern unsigned char far CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int);
-extern void far Item_setOkayToTake(objref *);
-extern void far Item_setTemporary(objref *);
-extern void far Item_setFrame(objref *, int);
-extern unsigned char far Item_hasQuantity(objref *ref);
-extern void far Item_storeQuantity(objref *, unsigned char);
-extern unsigned char far Item_hasQuality(objref *ref);
-
-#define NPC(ref) GetNpcBufferForIbo(ref)
 #define YN(c) ((c) ? 'Y' : 'N')
 
 char CheatsEnabled;
@@ -304,7 +280,7 @@ void EditNpcAttackMode(NPCRef *npc)
 	ClearRightPanel();
 	for (i = 0; i < 9; i++)
 		PrintInLeftPanel(1, i, "[%d]  %s", i, GetGameText(5, i + 47));
-	if ((char)Item_isAvatar(npc))
+	if (Item_isAvatar(npc))
 		PrintInLeftPanel(1, 9, "[9]  %s    ", GetGameText(5, 56));
 	PrintInLeftPanel(1, 10, "[X]  Abort");
 	PrintInRightPanel(1, 8, "[X]it");
@@ -961,8 +937,8 @@ void ShowDebugMenu(void)
 					YN(HasStatus(&who, NPC_PARALYZED)),
 					YN(HasStatus(&who, NPC_POISONED)),
 					YN(HasStatus(&who, NPC_PROTECTED)),
-					GetFootprintX(*(TypeFrame far *)&who.ptr()->typeFrame) + 1,
-					GetFootprintY(*(TypeFrame far *)&who.ptr()->typeFrame) + 1,
+					GetFootprintX(who.ptr()->asTypeFrame()) + 1,
+					GetFootprintY(who.ptr()->asTypeFrame()) + 1,
 					gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].height);
 				PrintInLeftPanel(1, 7, "AM=%s DAM=%s Aln=%s",
 					NPC(&who)->workType == WORK_COMBAT ? GetGameText(5, Item_getQuality(&who) + 47) : "None     ",

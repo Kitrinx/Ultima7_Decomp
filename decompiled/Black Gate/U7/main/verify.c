@@ -10,6 +10,7 @@
 #include "wihh.h"
 #include "u7npc.h"
 #include "type.h"
+#include "item.h"
 
 /* The item buffer holds 6668 records of 8 bytes; the first 7 are reserved. */
 #define ITEM_RECORDS    6668
@@ -56,12 +57,6 @@ struct ItemCounter {
 	void run();
 };
 
-extern int ItemFreeList;
-extern objref DetachedItems;
-extern int ChunkItemLists[4][16][16];
-extern int ItemFreeCount;
-extern objref far GetContainedItem(objref *);
-extern int far Item_getExtraRecord(objref *);
 
 #define ITEM(off) ((ItemRecord far *)MK_FP(ItemBufferSegment, (off)))
 #define TYPE_CLASS(p) (gItemTypeInfo[(p)->typeFrame & 0x3ff].typeClass)
@@ -172,12 +167,12 @@ void ItemCheck::markContents(objref r)
 {
 	objref cur;
 	int far *unusedPrev;
-	unusedPrev = (int far *)MK_FP(ItemBufferSegment, Item_getExtraRecord((objref *)&r));
-	cur = GetContainedItem((objref *)&r);
+	unusedPrev = (int far *)MK_FP(ItemBufferSegment, Item_getExtraRecord(&r));
+	cur = GetContainedItem(&r);
 	while (cur.valid()) {
 		if (markItem(cur) != 0)
 			break;
-		if (GetContainedItem((objref *)&cur).valid()) {
+		if (GetContainedItem(&cur).valid()) {
 			markContents(cur);
 		}
 		unusedPrev = (int far *)MK_FP(ItemBufferSegment, cur.off);
@@ -214,13 +209,13 @@ void ItemCheck::markChunkLists()
 void ItemCheck::markNpcs()
 {
 	int i, idx;
-	unsigned npc;
+	objref npc;
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
-		if ((char)(npc != 0)) {
+		GetNpcIbo(&npc, i);
+		if (npc.valid()) {
 			if (isBadRef(npc) == 0) {
 				if (markItem(npc) == 0) {
-					idx = npc >> 3;
+					idx = (unsigned)npc.off >> 3;
 					map[idx] |= MARK_NPC;
 					markContents(npc);
 				}
@@ -333,11 +328,11 @@ void ItemCounter::countContents(objref container)
 {
 	objref cur;
 
-	cur = GetContainedItem((objref *)&container);
+	cur = GetContainedItem(&container);
 	while (cur.valid()) {
 		if (countItem(cur, 0) != 0)
 			break;
-		if (GetContainedItem((objref *)&cur).valid()) {
+		if (GetContainedItem(&cur).valid()) {
 			countContents(cur);
 		}
 		cur = cur.next();
@@ -370,12 +365,12 @@ void ItemCounter::countChunkLists()
 
 void ItemCounter::countNpcs()
 {
-	int npc;
+	objref npc;
 	int i;
 
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
-		if ((char) (npc != 0)) {
+		GetNpcIbo(&npc, i);
+		if (npc.valid()) {
 			if (countItem(npc, 1) == 0)
 				countContents(npc);
 		}
@@ -405,7 +400,7 @@ void CheckEquippedTypes(char *bad)
 	int i;
 
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
+		GetNpcIbo(&npc, i);
 		if (npc.valid()) {
 			unusedCount = 0;
 			for (j = 0; j < 12; j++) {

@@ -8,25 +8,27 @@
 #include <string.h>
 #include "dosio.h"
 
-/* printf into WorkString; the argument list starts at first */
-char *FormatWorkstring(char *fmt, int first, ...)
+/* printf into WorkString */
+char *FormatWorkstring(char *fmt, ...)
 {
 	va_list args;
 
 	if (fmt != WorkString) {
-		args = (va_list) &first;
+		args = _va_ptr;
 		vsprintf(WorkString, fmt, args);
+		va_end(args);
 	}
 	return WorkString;
 }
 
-char *FormatString(char *dest, char *fmt, int first, ...)
+char *FormatString(char *dest, char *fmt, ...)
 {
 	va_list args;
 
 	if (fmt != WorkString) {
-		args = (va_list) &first;
+		args = _va_ptr;
 		vsprintf(WorkString, fmt, args);
+		va_end(args);
 	}
 	strcpy(dest, WorkString);
 	return dest;

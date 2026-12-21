@@ -5,11 +5,6 @@
 
 #include "script.h"
 
-struct ScriptBuffer {
-	unsigned char length;
-	unsigned char data[127];
-};
-
 ScriptBuffer ScriptPacket;
 
 void AppendScriptByte(unsigned char *buf, unsigned char c)

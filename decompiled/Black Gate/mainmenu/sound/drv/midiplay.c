@@ -88,16 +88,6 @@ struct Voice {
 };
 
 /* What the driver's entry returns. */
-struct SoundDriver {
-	char unusedField1;
-	unsigned char keepTimbres;
-	long oldTimer;
-	char unusedField2[4];
-	long (far *hookInterrupt)(int, InterruptHandler, HookRecord *, long far *);
-	void (far *delay)(unsigned long);
-	int first;
-};
-
 unsigned far *SoundDriverImage;
 SoundDriver far *SoundDriverInfo;
 SoundDriver far *(far *DriverDescribeEntry)(void);

@@ -10,20 +10,16 @@
 #include "sortitem.h"
 #include "npcpath.h"
 #include "type.h"
+#include "u7ibuf.h"
 #include "legalmov.h"
 #include "actitem.h"
+#include "movepath.h"
 
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 #define IS_SOLID(rec) ((char) gItemTypeInfo[TYPE(rec)].solid)
 
 /* A type number with its frame bits. */
-struct TypeNumber {
-	unsigned bits;
-	TypeNumber(unsigned type) { bits = type; }
-	int height() { return gItemTypeInfo[bits & 0x3ff].height; }
-};
-
 /* Where to stand to operate a type, and which way to face. */
 struct OperateSpot {
 	char dx;
@@ -32,7 +28,6 @@ struct OperateSpot {
 	unsigned char dir;
 };
 
-extern int DiscardedPathLength[2];
 
 /* The types that can be operated; the spots for entry n run from OperateSpotStarts[n] up to
  * OperateSpotStarts[n + 1]. Each spot's comment names its type. */

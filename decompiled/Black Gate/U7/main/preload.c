@@ -44,18 +44,6 @@ struct AudioOptions {
 	unsigned char music, speech, effects;
 };
 
-struct SoundConfig {
-	char device;
-	int musicPort, speechPort, irq, dma;
-	unsigned char speechEnabled;
-	SoundConfig();
-	void readConfig(char *name);
-	int isRoland();
-	int isAdlib();
-	int isSoundBlaster();
-	int hasMusic();
-};
-
 extern unsigned _ovrbuffer;
 
 static char far *far FormatToFar(char far *, char *, ...);
@@ -64,8 +52,6 @@ inline char UpperCase(char c)
 {
 	return c >= 'a' && c <= 'z' ? c + ('A' - 'a') : c;
 }
-
-struct WorldMask { WorldMask(); };
 
 int CursorX = 0, CursorY = 0;
 unsigned char CursorDrawn = 0, CursorTracking = 0;
@@ -216,7 +202,7 @@ unsigned char far GetAudioOptions(unsigned char *music, unsigned char *speech, u
 	*music = 0;
 	*speech = 0;
 	*effects = 0;
-	if (!(unsigned char)SoundSetup.hasMusic() && !SoundSetup.speechEnabled) {
+	if (!SoundSetup.hasMusic() && !SoundSetup.speechEnabled) {
 		return 0;
 	}
 	*music = *speech = *effects = AUDIO_ON;
@@ -243,7 +229,7 @@ static char far *far FormatToFar(char far *destination, char *format, ...)
 
 unsigned char far SetAudioState(unsigned char music, unsigned char speech, unsigned char effects)
 {
-	if (!(unsigned char)SoundSetup.hasMusic() && !SoundSetup.speechEnabled) {
+	if (!SoundSetup.hasMusic() && !SoundSetup.speechEnabled) {
 		return 0;
 	}
 	DataFile options;
@@ -283,10 +269,10 @@ extern "C" void far ConfigureSound(char *configuration, char *preferences)
 {
 	SoundSetup.readConfig(configuration);
 	MusicDevice = 0;
-	if ((unsigned char)SoundSetup.isAdlib() != 0 || (unsigned char)SoundSetup.isSoundBlaster() != 0) {
+	if (SoundSetup.isAdlib() || SoundSetup.isSoundBlaster()) {
 		MusicDevice = 2;
 	}
-	if ((unsigned char)SoundSetup.isRoland() != 0) {
+	if (SoundSetup.isRoland()) {
 		MusicDevice = 1;
 	}
 	if (SoundSetup.speechEnabled) {
@@ -298,7 +284,7 @@ extern "C" void far ConfigureSound(char *configuration, char *preferences)
 	} else {
 		SpeechOn = 0;
 	}
-	if ((unsigned char)SoundSetup.hasMusic() != 0) {
+	if (SoundSetup.hasMusic()) {
 		EnableMusic(1);
 		EnableSfx(1);
 	}

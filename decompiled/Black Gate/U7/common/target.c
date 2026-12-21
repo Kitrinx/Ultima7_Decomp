@@ -42,7 +42,6 @@ extern "C" char far TestShapeHit(long, int, const Point far *, const Point far *
 #define INFO(sf) (gItemTypeInfo[ITEM_TYPE(sf)])
 #define IS_NPC(sf) ((unsigned char) ((ItemTypeClassFlags[INFO(sf).typeClass] & CLASS_NPC) != 0))
 #define IS_CLASS0(sf) ((char) (INFO(sf).typeClass == TYPE_CLASS_NONE))
-#define IS_VALID(r) ((char) ((r) != 0))
 
 void far AllocateNPCPoses(long *table)
 {
@@ -61,7 +60,7 @@ void far GetNPCPose(long *table, int i, struct NPCPose *buf)
  * and transparent types wait for pass 3; opaqueOnly runs pass 3 alone, without them. */
 char far FindItemAtScreenPoint(objref *hit, int x, int y, WorldView *view, ShapeManager *shapes, char opaqueOnly)
 {
-	int obj;
+	objref obj;
 	unsigned sf;
 	int type;
 	int x0;
@@ -79,8 +78,8 @@ char far FindItemAtScreenPoint(objref *hit, int x, int y, WorldView *view, Shape
 
 	for (pass = opaqueOnly ? 3 : 0; pass <= 3; pass++) {
 		*hit = 0;
-		for (obj = ItemRenderOrder.first(); IS_VALID(obj); obj = ItemRenderOrder.nextItem()) {
-			sf = ITEM(obj)->typeFrame;
+		for (obj = ItemRenderOrder.first(); obj.valid(); obj = ItemRenderOrder.nextItem()) {
+			sf = ITEM(obj.off)->typeFrame;
 			if (pass < 3 && (char) INFO(sf).transparent)
 				continue;
 			if (pass == 0) {
@@ -92,17 +91,17 @@ char far FindItemAtScreenPoint(objref *hit, int x, int y, WorldView *view, Shape
 			}
 			if (opaqueOnly && (char) INFO(sf).transparent)
 				continue;
-			x0 = view->cellToScreenX(Item_getX((objref &)obj)) - Item_getZ((objref *)&obj) * 4;
-			y0 = view->cellToScreenY(Item_getY((objref &)obj)) - Item_getZ((objref *)&obj) * 4;
+			x0 = view->cellToScreenX(Item_getX(obj)) - Item_getZ(&obj) * 4;
+			y0 = view->cellToScreenY(Item_getY(obj)) - Item_getZ(&obj) * 4;
 			type = ITEM_TYPE(sf);
 			if (shapes->get(type) == 0)
 				continue;
 			if (IS_NPC(sf)) {
-				npc = Item_getNpcNumber((objref *)&NPCRef(obj));
+				npc = NPCRef(obj).number();
 				GetNPCPose(&ShadowNpcBuffer, npc, &pose);
 				flipped = FLIPPED(pose.typeFrame);
 			} else
-				flipped = FLIPPED(ITEM(obj)->typeFrame);
+				flipped = FLIPPED(ITEM(obj.off)->typeFrame);
 			/* test the point, in the shape's own axes, against its pixels */
 			{
 				if (flipped) {
@@ -119,7 +118,7 @@ char far FindItemAtScreenPoint(objref *hit, int x, int y, WorldView *view, Shape
 					x0 = view->cellToScreenX(pose.x) - z * 4;
 					y0 = view->cellToScreenY(pose.y) - z * 4;
 				} else
-					frame = FRAME(ITEM(obj)->typeFrame);
+					frame = FRAME(ITEM(obj.off)->typeFrame);
 				if (TestShapeHit(shapes->get(type), frame, &Point(x0, y0), &Point(px, py), 0x101)) {
 					*hit = obj;
 					found = 1;

@@ -6,6 +6,9 @@
 
 struct ColorMap {
 	unsigned char *map;
+#ifdef __cplusplus
+	unsigned char loaded() { return map != 0; }
+#endif
 };
 
 #ifdef __cplusplus

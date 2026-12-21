@@ -24,7 +24,6 @@
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-extern objref AvatarRef;
 int NearestPathDistance[2];
 
 /* Saves and restores the routes in progress. */

@@ -16,15 +16,9 @@
 #include "gtimer.h"
 #include "u7ibuf.h"
 #include "u7sound.h"
+#include "npcref.h"
 
 #define CONTINUOUS_SOUNDS   12
-
-struct Stopwatch {
-	char running;
-	unsigned long start, total;
-	Stopwatch() { total = start = 0; }
-	void restart() { total = 0; start = TickCount; running = 1; }
-};
 
 /* A clock strikes the hour: one chime every ten steps, as many as the hour on a twelve-hour clock. */
 inline unsigned char ChimeDue()
@@ -34,7 +28,6 @@ inline unsigned char ChimeDue()
 	return step % 10 == 0 && step / 10 <= (GameTime.getHour() + 11) % 12;
 }
 
-extern objref AvatarRef;
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);
 
 inline ItemRecord far *GetItemRecord(objref ref)
@@ -239,7 +232,7 @@ void PlayAmbientSounds()
 		MillStonePlayed = 0;
 	}
 	ready = 0;
-	interval.restart();
+	interval.start();
 }
 
 void PlaySoundAt(unsigned char sound, CellCoord x, CellCoord y)

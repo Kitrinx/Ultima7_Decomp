@@ -11,7 +11,7 @@ struct SpeechCache {
 	long unusedField1;
 	unsigned block;
 	unsigned char started;
-	char primed;                /* a block is ready */
+	unsigned char primed;       /* a block is ready */
 	int rate;
 	long buffer;
 	char streaming;             /* refill the buffer block by block; 0 plays a file loaded whole */

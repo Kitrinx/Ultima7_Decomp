@@ -14,23 +14,17 @@
 #include "cast.h"
 #include "party.h"
 #include "search.h"
+#include "npcref.h"
+#include "item.h"
 
 #define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define IS_VALID(r) ((char) ((r) != 0))
 
 /* containers whose contents the party cannot give up */
 #define LOCKED_CHEST_TYPE   522
 #define SEALED_BOX_TYPE     798
 
-extern objref AvatarRef;
 
-extern objref far Item_getContainer(objref *);
-extern unsigned char far Item_getQuantity(objref *ref);
-extern char far Item_delete(objref *ref);
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -136,7 +130,7 @@ void far UC_RemovePartyItems(Value *args, Value *ret)
 		for (i = 0; i < n; i++) {
 			FindItemInContainer(&iter, PartyMembers[i], 0, type, quality, frame);
 			while (iter.found() && left) {
-				if (IS_VALID(Item_getContainer(&iter.current).off)
+				if (Item_getContainer(&iter.current).valid()
 					&& (TYPE(ITEM(Item_getContainer(&iter.current).off)) == LOCKED_CHEST_TYPE
 					|| TYPE(ITEM(Item_getContainer(&iter.current).off)) == SEALED_BOX_TYPE))
 					iter.current.next();    /* fetched and dropped: the search does not move */

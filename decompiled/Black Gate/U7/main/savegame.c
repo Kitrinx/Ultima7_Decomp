@@ -27,16 +27,6 @@
 /* The version stamped in a saved game's header. */
 #define SAVE_VERSION    300
 
-/* A saved game: a Flex file of the files in the game directory. */
-struct SaveGameFile : FlexWriter {
-	int pending, next;
-	int *slots;
-	SaveGameFile();
-	~SaveGameFile();
-	void extract(char *name, char *dir);
-	void save(char *dir, char *name, char *title, int version, int count);
-};
-
 GameFiles SaveGameFiles;
 
 unsigned char SaveLoadActive = 0;

@@ -3,9 +3,9 @@
  * Folder inferred from Serpent Isle's link groups.
  */
 
+#include <dos.h>
 #include "random.h"
 
-#define MK_FP(seg, ofs) ((void _seg *) (seg) + (void near *) (ofs))
 #define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
 #define EGG(off) ((struct EggRecord far *) MK_FP(ItemBufferSegment, (off)))
 

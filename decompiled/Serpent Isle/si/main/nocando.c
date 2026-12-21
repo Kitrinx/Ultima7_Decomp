@@ -6,8 +6,7 @@
 #include "mouse.h"
 #include "text.h"
 #include "systimer.h"
-
-extern "C" void far PlaySfx(unsigned char number, unsigned volume, int pan);
+#include "u7sound.h"
 
 /* Shows the cursor for why an action failed, plays a sound, waits, then restores the cursor. */
 extern "C" void ReportNoCanDo(unsigned char why)

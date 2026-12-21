@@ -39,8 +39,6 @@ ProportionalTextPrinter InventoryTextPrinter;
 
 inline objref Gump::object() { return displayed; }
 
-struct PointOffset { int x, y; };
-
 /* where each equipment slot sits on the paperdoll */
 PointOffset far PaperdollSlotOffsets[] = {
 	{ 116, 24 },
@@ -208,7 +206,7 @@ void StatsGump::draw(View *target)
 				break;
 			case 6:
 				textY = 72;
-				sprintf(text, "%2d", (signed char)Item_getHitPoints(&NPCRef(Gump::object())));
+				sprintf(text, "%2d", Item_getHitPoints(&NPCRef(Gump::object())));
 				break;
 			case 8:
 				textY = 81;
@@ -574,10 +572,10 @@ unsigned char InventoryGump::handle(MouseState *event)
 			}
 		}
 		NPCRef npc(NPCRef(object()));
-		if (attackModeButton.getFrame() != Item_getDefaultAttackMode(&objref(npc.off))) {
-			Item_setDefaultAttackMode(&objref(npc.off), attackModeButton.getFrame());
+		if (attackModeButton.getFrame() != Item_getDefaultAttackMode(npc)) {
+			Item_setDefaultAttackMode(npc, attackModeButton.getFrame());
 			if (IsAvatarInCombat())
-				Item_setAttackMode(&objref(npc.off), attackModeButton.getFrame());
+				Item_setAttackMode(npc, attackModeButton.getFrame());
 		}
 	} else
 		goto done;

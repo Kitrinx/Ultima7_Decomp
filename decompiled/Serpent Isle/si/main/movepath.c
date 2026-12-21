@@ -2,6 +2,7 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
+#include <dos.h>
 #include "typefram.h"
 #include "activity.h"
 #include "itemrec.h"
@@ -23,8 +24,9 @@
 #include "search.h"
 #include "movepath.h"
 #include "route.h"
+#include "combatai.h"
+#include "collide.h"
 
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define ITEM(r) ((ItemRecord far *)MK_FP(ItemBufferSegment, (r).off))
 #define TYPE(r) (ITEM(r)->typeFrame & 0x3ff)
@@ -61,14 +63,11 @@ extern "C" void far *_fmemcpy(void far *, const void far *, unsigned);
 extern unsigned char far Item_getQualityFlags(objref *);
 extern unsigned GetCursorLength();
 
-extern unsigned char far IsSentient(NPCRef &npc);
 extern unsigned char far Item_detach(objref *ref);
 extern int far PlaceItem(objref *, Loc, Loc, int);
 extern int far PlaceItem(objref *, Loc, Loc, char);
 extern "C" int far Item_greatestDeltaToItem(objref &, objref *);
 extern void far Item_move(objref *, unsigned char, int);
-
-extern unsigned char far IsPointInItem(ItemId id, Coord x, Coord y, int z);
 
 extern "C" void far RunItemScript(unsigned char *, NPCRef);
 
@@ -78,10 +77,10 @@ void far StepAvatar(char direction, int count)
 
 	if (Autoroute != 0)
 		StopAutoroute(2);
-	if (!((unsigned char)Item_getQualityFlags(&AvatarRef) & 0x20)) {
+	if (!(Item_getQualityFlags(&AvatarRef) & 0x20)) {
 		if (CombatGroups.battleMusic | AvatarInCombat) {
-			while ((char)(CombatGroups.movePoints[Item_getNpcNumber((objref *)&NPCRef(AvatarRef))] >= 16)) {
-				CombatGroups.movePoints[Item_getNpcNumber((objref *)&NPCRef(AvatarRef))] -= 16;
+			while ((char)(CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] >= 16)) {
+				CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] -= 16;
 				MoveParty(direction);
 				if (GetCursorLength() == 1)
 					return;
@@ -141,9 +140,9 @@ char far ContinueAutoroute()
 	if (Autoroute == 0 || (unsigned char)(Item_getQualityFlags(&AvatarRef) & 0x20))
 		return 0;
 	if (CombatGroups.battleMusic | AvatarInCombat) {
-		while ((char)(CombatGroups.movePoints[Item_getNpcNumber((objref *)&NPCRef(AvatarRef))] >= 16)) {
+		while ((char)(CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] >= 16)) {
 			status = Autoroute->walk(1);
-			CombatGroups.movePoints[Item_getNpcNumber((objref *)&NPCRef(AvatarRef))] -= 16;
+			CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] -= 16;
 		}
 	} else {
 		status = Autoroute->walk(1);
@@ -296,7 +295,7 @@ void Route::toggleDoor()
 	frame = FRAME(held);
 	state = frame & 3;
 	if ((state != 1 && state != 0) || (IS_NPC(actor) && !IsSentient(actor))) {
-		if ((unsigned char)Item_isAvatar((objref *)&NPCRef(actor)))
+		if (Item_isAvatar(&NPCRef(actor)))
 			SpriteManager_barkOnItem(&gSpriteManager, actor, GetGameText(3, 212), 5, 15, 0);
 		held.off = 0;
 		return;
@@ -430,15 +429,14 @@ objref Route::findDoor(Coord x, Coord y, char z, char direction)
 			for (Coord cx = left; cx <= right; ++cx) {
 				for (Coord cy = top; cy <= bottom; ++cy) {
 					if (IsPointInItem(items.current, cx, cy, z)) {
-						result.off = items.current.off;
-						goto found;
+						result = items.current;
+						return result;
 					}
 				}
 			}
 		}
 		FindItem(&items);
 	}
-found:
 	return result;
 }
 
@@ -451,7 +449,7 @@ char Route::walk(int steps)
 	int length;
 	unsigned char moved;
 	int maxSteps = 30;
-	unsigned char isAvatar = Item_isAvatar((objref *)&NPCRef(actor));
+	unsigned char isAvatar = Item_isAvatar(&NPCRef(actor));
 	Walker stepper(actor, destX, destY, destZ, 0);
 
 	for (int i = 0; i < steps; ++i) {
@@ -561,7 +559,7 @@ char Route::walk(int steps)
 		checkDoorDistance();
 	}
 	if (IS_NPC(actor)) {
-		if (IsNpcUnconscious((objref *)&NPCRef(actor)))
+		if (IsNpcUnconscious(&NPCRef(actor)))
 			result = 2;
 	}
 	if (result != 2 && !isAvatar) {

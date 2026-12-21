@@ -3,6 +3,7 @@
  * Filename and folder inferred.
  */
 
+#include <dos.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -13,18 +14,9 @@
 #include "npcref.h"
 #include "death.h"
 #include "u7manage.h"
+#include "look.h"
 
-#define MK_FP(seg, ofs) ((void _seg *) (seg) + (void near *) (ofs))
 #define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
-
-/* a line of text read in pieces from pos */
-struct LookScanner {
-	char text[80];
-	int pos;
-	LookScanner() { text[0] = 0; pos = 0; }
-	unsigned char empty() { return strcmp(text, "") == 0; }
-	unsigned char has(char c) { return strchr(text, c) != 0; }
-};
 
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
@@ -155,7 +147,7 @@ void far ProduceItemDisplayName(char *out, objref *item, unsigned char quantity)
 	char npcName[20];
 
 	if (Item_hasQuality(item))
-		quality = (unsigned char)Item_getQuality(item);
+		quality = Item_getQuality(item);
 	if (item->isNpc() && !NPCRef(item->off).isAvatar()) {
 		NPCRef npc(item->off);
 		if (Npc_hasPolymorphFlag(&npc)) {

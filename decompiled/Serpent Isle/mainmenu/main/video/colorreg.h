@@ -8,6 +8,9 @@
 /* Maps color operands to palette indexes; with no table, each maps to itself. */
 struct ColorMap {
 	unsigned char *map;
+#ifdef __cplusplus
+	unsigned char isLoaded() { return map != 0; }
+#endif
 };
 
 extern int ColorByteCount;

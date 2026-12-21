@@ -9,21 +9,15 @@
 #include "easyfile.h"
 #include "oops.h"
 #include "datanode.h"
+#include "cacheent.h"
 #include "frameflg.h"
 
 /* a table of long offsets at block: the total size, then one offset per record */
 struct Flex {
-	char unusedHead[2];
+	int unusedField;
 	long block;
 	long offset(int i) { return PeekLong(block + (i + 1) * sizeof(long)); }
 	int count() { return (offset(0) >> 2) - 1; }
-};
-
-/* the start of a shape cache entry */
-struct CacheEntry {
-	int id;
-	void far *data;
-	long size;
 };
 
 unsigned char TrimmedShapeBits[128] = { 0 };
@@ -96,7 +90,7 @@ void far TrimShapeFrames(CacheEntry *entry)
 {
 	int n;
 
-	entry->size = PackShapeFrames(entry->data, FrameFlagTable.data + ((long) entry->id << 2));
+	entry->size = PackShapeFrames((void far *)entry->address, FrameFlagTable.data + ((long) entry->id << 2));
 	n = entry->id;
 	TrimmedShapeBits[n >> 3] |= 1 << (n & 7);
 }

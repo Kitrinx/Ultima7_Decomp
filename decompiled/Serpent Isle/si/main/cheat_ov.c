@@ -100,11 +100,11 @@ void ShowTargetReport(void)
 		for (i = 1; i < 12; i++)
 			ConsoleBlankLine(1, i);
 		ConsolePrintAt(1, 1, GetGameText(3, 90));
-		ConsolePrintAt(1, 3, GetGameText(3, 91), (unsigned char)Item_getQuality(&selected));
-		ConsolePrintAt(1, 5, GetGameText(3, 92), GetGameText(4, (unsigned char)Item_getQuality(&selected) & 31));
+		ConsolePrintAt(1, 3, GetGameText(3, 91), Item_getQuality(&selected));
+		ConsolePrintAt(1, 5, GetGameText(3, 92), GetGameText(4, Item_getQuality(&selected) & 31));
 		for (line = 0, i = 32; i <= 128; i <<= 1, line++)
 			ConsolePrintAt(1, line + 7, GetGameText(3, 93), GetGameText(4, line + 26),
-				(char)YN((unsigned char)Item_getQuality(&selected) & i));
+				(char)YN(Item_getQuality(&selected) & i));
 		ConsolePrintAndWait(1, 11, GetGameText(3, 89));
 		ShowPointer();
 	} else {
@@ -114,7 +114,7 @@ void ShowTargetReport(void)
 		CheatPrintfAtCoords(1, 4, GetGameText(3, 178), selected.ptr()->typeFrame & 0x3ff,
 			(selected.ptr()->typeFrame & 0x7c00) >> 10);
 		CheatPrintfAtCoords(1, 5, GetGameText(3, 179), Item_getHitPoints(&selected),
-			(unsigned char)Item_getQuality(&selected), Item_getQuantity(&selected),
+			Item_getQuality(&selected), Item_getQuantity(&selected),
 			YN((unsigned char)(Item_getQualityFlags(&selected) & QUALITY_BUSY)));
 		CheatPrintfAtCoords(1, 6, GetGameText(3, 180), YN(Item_isOkayToTake(&selected)),
 			YN(IsTemporary(&selected)));

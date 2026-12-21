@@ -320,7 +320,7 @@ void Cache::dump()
 	printf("Cache mem ptr  = %ld\n", PointerToLinear(memory));
 	printf("EMS blocks (if any) = %d\n", blocks);
 	for (n = 0; list; list = (CacheList *) list->next, n++) {
-		count = (int) list->count();
+		count = list->count();
 		node = (CacheNode *) list->head;
 		printf("List %d mem free = %ld\n", n, list->free);
 		printf("List %d mem ptr  = %x\n", n, list->base);

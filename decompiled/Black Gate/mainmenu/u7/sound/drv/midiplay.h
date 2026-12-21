@@ -1,7 +1,18 @@
 #ifndef MIDIPLAY_H
 #define MIDIPLAY_H
 
-struct SoundDriver;
+#include "init.h"
+
+/* The start of a loaded sound driver's description block. */
+struct SoundDriver {
+	char unusedField1;
+	unsigned char keepTimbres;
+	long oldTimer;
+	char unusedField2[4];
+	long (far *hookInterrupt)(int, InterruptHandler, HookRecord *, long far *);
+	void (far *delay)(unsigned long);
+	int first;              /* first voice channel */
+};
 
 struct Voice;
 
@@ -27,6 +38,7 @@ void far SetMusicVolume(int volume);
 
 extern unsigned far *SoundDriverImage;
 extern SoundDriver far *SoundDriverInfo;
+extern void (far pascal *DriverSysexEntry)(long, int, void far *);
 extern void far *TimbreBank;
 extern char unused_global_7[20];
 extern int SongFormat;

@@ -90,11 +90,11 @@ unsigned char MissileHitThisPass = 0;
 unsigned FirstMissileThisPass = 0;
 int ActiveMissiles = 0;
 MissileFile MissTracFile;
-signed char PathStepX[6] = { 1, -1, 0, 0, 0, 0 };
-signed char PathStepY[6] = { 0, 0, 1, -1, 0, 0 };
-signed char PathStepZ[6] = { 0, 0, 0, 0, 1, -1 };
+char PathStepX[6] = { 1, -1, 0, 0, 0, 0 };
+char PathStepY[6] = { 0, 0, 1, -1, 0, 0 };
+char PathStepZ[6] = { 0, 0, 0, 0, 1, -1 };
 unsigned char MissileFrames[6] = { 12, 20, 16, 8, 22, 14 };
-signed char MissileFrameTurns[4][4] = {
+char MissileFrameTurns[4][4] = {
 	{ 0, 0, 1, -1 }, { 0, 0, -1, 1 }, { -1, 1, 0, 0 }, { 1, -1, 0, 0 }
 };
 
@@ -394,17 +394,17 @@ unsigned char far MissileTracker::update()
 				}
 				if (missile != 0)
 					Item_detach(&projectile);
-				targetHit = target.valid() && (unsigned char)IsPointInItem(target, nextX, nextY, nextZ);
+				targetHit = target.valid() && IsPointInItem(target, nextX, nextY, nextZ);
 				if (targetHit || IsBoxBlockedAt(nextX, nextY, nextZ, 1, 1, 1) || BlockedByDoor) {
 					if (targetHit)
 						state = 1;
-					if (state != 1 && !area && !(unsigned char)IsPointInItem(attacker, nextX, nextY, nextZ)) {
+					if (state != 1 && !area && !IsPointInItem(attacker, nextX, nextY, nextZ)) {
 						state = 0;
 						if (kind != 4) {
 							FindItemInArea(&found, nextX, nextY, Coord(nextX + 7), Coord(nextY + 7),
 								4, -1, -1, 255);
 							while (found.current.valid()) {
-								if ((unsigned char)IsPointInItem(found.current, nextX, nextY, nextZ))
+								if (IsPointInItem(found.current, nextX, nextY, nextZ))
 									break;
 								FindItem(&found);
 							}
@@ -438,7 +438,7 @@ unsigned char far MissileTracker::update()
 				}
 				if (state == 1 && !isReturning() && weapon != 0) {
 					if (target.valid() && target != attacker &&
-						(unsigned char)IsPointInItem(target, nextX, nextY, nextZ)) {
+						IsPointInItem(target, nextX, nextY, nextZ)) {
 						if (certain || !objref(target.off).isNpc()
 							|| RollToHit(NPCRef(attacker.off), objref(target.off), 0)) {
 							int weaponIndex = weapon;
@@ -473,7 +473,7 @@ unsigned char far MissileTracker::update()
 		}
 		if (!hit && state != 2 && missile != 0) {
 			if (state == 1 && target.valid() && target != attacker &&
-				(unsigned char)IsPointInItem(target, prevX, prevY, prevZ)) {
+				IsPointInItem(target, prevX, prevY, prevZ)) {
 				ApplyWeaponHit(objref(attacker.off), objref(target.off), weapon, ammo, missile, 0);
 			} else {
 				ApplyHitAtCoords(objref(attacker.off), prevX, prevY, prevZ, weapon, ammo, missile);

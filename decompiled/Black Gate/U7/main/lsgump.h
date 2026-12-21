@@ -25,4 +25,32 @@ unsigned char far DoYesNoDialog(int);
 
 extern ProportionalTextPrinter SaveSlotTextPrinter;
 
+#include "itable.h"
+#include "systimer.h"
+
+/* The save, load and options dialog. */
+struct SaveGump : Control {
+	SaveSlot *slots[10];
+	unsigned char occupied[10];
+	int selected;
+	SizedSprite load, save, quit, close;
+	CounterSprite music, speech, effects;
+	int shape, cursorImage;
+	Rectangle bounds;
+	Timer cursorTimer;
+	char savedText[80];
+	unsigned char cursorVisible, replaceText;
+	unsigned char musicState, speechState, effectsState;
+	SaveGump();
+	~SaveGump();
+	void syncAudio();
+	void moveTo(int, int);
+	void draw(View *);
+	void blink(unsigned char);
+	unsigned char saveGame();
+	unsigned char loadGame();
+	void select(int);
+	unsigned char handle(MouseState *);
+};
+
 #endif

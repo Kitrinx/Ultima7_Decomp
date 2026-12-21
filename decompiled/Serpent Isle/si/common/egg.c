@@ -2,10 +2,10 @@
  * Borland C++ 2.0 -mm -O -G -Z rebuilds it byte for byte.
  */
 
+#include <dos.h>
 #include "random.h"
 #include "egg.h"
 
-#define MK_FP(seg, ofs) ((void _seg *) (seg) + (void near *) (ofs))
 #define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
 #define EGG(off) ((struct EggRecord far *) MK_FP(ItemBufferSegment, (off)))
 
@@ -15,7 +15,6 @@ struct ItemRecord {
 	unsigned typeFrame;
 	int extra;
 };
-
 
 extern unsigned ItemBufferSegment;
 

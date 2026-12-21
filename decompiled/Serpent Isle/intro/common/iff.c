@@ -12,25 +12,7 @@ char ListId[] = "CAT ";
 char OpenError[] = "Unable to open '%s'.\n";
 char FormatError[] = "File '%s' is not IFF format.\n";
 
-static char formType[5];
-
-inline IffChunk::IffChunk(IffChunk *outer, ChunkHeader *header)
-{
-	prev = outer;
-	start = header->start;
-	size = header->size;
-	strcpy(id, header->id);
-	end = header->end;
-}
-
-inline IffChunk::~IffChunk()
-{
-}
-
-inline IffFile::IffFile(char *name, char mode)
-{
-	open(name, mode);
-}
+static char FormType[5];
 
 void IffFile::describe()
 {
@@ -421,9 +403,9 @@ char *GetFormType(char *name)
 	IffFile file;
 
 	if (file.open(name, FILE_READ) != -1) {
-		strcpy(formType, file.form->id);
+		strcpy(FormType, file.form->id);
 		file.close();
-		return formType;
+		return FormType;
 	} else
 		return 0;
 }

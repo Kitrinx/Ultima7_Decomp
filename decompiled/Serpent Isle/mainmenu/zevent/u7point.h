@@ -25,7 +25,7 @@ void SetCursorTarget(View *buffer);
 void DrawCursorInto(View *buffer);
 void EraseCursorFrom(View *buffer);
 
-extern int CursorTarget;
+extern View *CursorTarget;
 extern int ArrowCenterX;
 extern int ArrowCenterY;
 extern int CursorFrame;

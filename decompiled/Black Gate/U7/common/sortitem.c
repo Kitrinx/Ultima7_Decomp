@@ -22,6 +22,8 @@
 #include "sortitem.h"
 #include "search.h"
 #include "wihh.h"
+#include "item.h"
+#include "collide.h"
 
 #define ITEM(r) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (r).off))
 #define ITEM_TYPE(r) (ITEM(r)->typeFrame & 0x3ff)
@@ -75,21 +77,9 @@ struct NpcView : ViewRecord {
 	NpcView(objref r);
 };
 
-extern objref DetachedItems;
-extern int ChunkItemLists[4][16][16];
 
-extern int far FindRegionSlot(Loc, Loc);
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern void far Item_setFrame(objref *, int);
-extern void far Item_setLocationKind(objref *, unsigned char);
-extern void far Item_setRegion(objref *, unsigned char);
-extern void far AddTypeToCollision(objref);
-extern unsigned char far IsBoxBlockedAt(CellCoord x, CellCoord y, int z, int w, int h, int height);
-extern unsigned char far IsTypeBlockedAt(CellCoord x, CellCoord y, int z, TypeFrame typeFrame);
 /* the same test sized from a type */
 inline unsigned char IsBoxBlockedAt(Loc x, Loc y, int z, TypeFrame far &s) { return IsTypeBlockedAt(x, y, z, s); }
-extern void far ApplyContactEffect(objref, objref);
 
 /* one step in each of the eight directions, north first, then none */
 int DirDeltaX[9] = { 0, 1, 1, 1, 0, -1, -1, -1, 0 };
@@ -469,7 +459,7 @@ unsigned char RenderOrder::addItem(objref r)
 	unsigned type;
 
 	if (r.valid()) {
-		if (AvatarDontMove && (unsigned char)Item_isAvatar(&NPCRef(r)))
+		if (AvatarDontMove && Item_isAvatar(&NPCRef(r)))
 			return 1;
 		if (GetDelta(Item_getX(r), RenderOriginX) >= RenderBoxWidth)
 			return 1;

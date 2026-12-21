@@ -12,11 +12,11 @@
 #include "bltshape.h"
 #include "u7point.h"
 #include "camera.h"
+#include "view.h"
 
 #define TYPE(p) ((p)->typeFrame & 0x3ff)
 #define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
 
-extern View Viewport;
 
 void ItemDrag::hide()
 {

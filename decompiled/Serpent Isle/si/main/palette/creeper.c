@@ -12,8 +12,7 @@
 #include "vidmode.h"
 #include "debug.h"
 #include "creeper.h"
-
-extern "C" void far PlaySfx(unsigned char number, unsigned volume, int pan);
+#include "u7sound.h"
 
 PaletteResource RedPalette;
 PaletteResource DarkPalette;

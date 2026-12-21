@@ -20,8 +20,8 @@
 #include "usehook.h"
 #include "preload.h"
 #include "voice.h"
+#include "npcref.h"
 
-extern objref AvatarRef;
 extern int SpeechTrack;
 
 inline unsigned char Differs(const unsigned &a, const unsigned &b) { return a != b; }
@@ -244,7 +244,7 @@ void Speech::continuePlaying()
 	}
 }
 
-int Speech::selectTrack(int track)
+unsigned char Speech::selectTrack(int track)
 {
 	SpeechTrack = track;
 	return SpeechOn && SpeechCardStarted;

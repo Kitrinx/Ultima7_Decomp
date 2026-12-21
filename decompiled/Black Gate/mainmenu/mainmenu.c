@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "init.h"
 #include "lowlevel.h"
 #include "vidmode.h"
 #include "screen.h"
@@ -101,41 +102,14 @@
 #define SHAPE_FEMALE            23
 #define SHAPE_NAME_FRAME        24
 
-/* The BIOS video mode to go back to; 3 is color text. */
-struct VideoMode {
-	unsigned char mode;
-	VideoMode() : mode(3) {}
-};
-
 struct AudioOptions {
 	unsigned char music, speech, effects;
 	AudioOptions() { music = speech = effects = 0; }
 };
 
-/* The sound setup: a music device with its port, and a digital device. */
-struct SoundConfig {
-	char device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int musicPort;
-	int speechPort;
-	int irq;
-	int dma;
-	char speechEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int isRoland();
-	int isAdlib();
-	int isSoundBlaster();
-	int hasMusic();
-};
-
-extern "C" long OpenExtendedMemory(void);
-extern "C" long GetExtendedMemorySize(void);
 extern "C" int far GetProcessorMode(void);
 extern "C" void far EnterFlatMode(void);
 long far GetFreeDosMemory(void);
-extern int FlatModeFlags;
 
 unsigned char GameExists(void);
 void ShowMessage(char *text);
@@ -826,11 +800,11 @@ void ConfigureSound(char *configuration, char *preferences, int *irq, int *port,
 		ReportOutOfNearMemory();
 	strcpy(preferencesPath, preferences);
 	SoundSetup.readConfig(configuration);
-	if ((unsigned char) SoundSetup.isRoland()) {
+	if (SoundSetup.isRoland()) {
 		strcpy(MusicFlexName, DataPath(StaticPath, "intrordm.dat"));
 		*device = MUSIC_DEVICE_MT32;
 		DosMemoryNeeded += InstallInfo.rolandMemory;
-	} else if ((unsigned char) SoundSetup.isAdlib() || (unsigned char) SoundSetup.isSoundBlaster()) {
+	} else if (SoundSetup.isAdlib() || SoundSetup.isSoundBlaster()) {
 		strcpy(MusicFlexName, DataPath(StaticPath, "introadm.dat"));
 		*device = MUSIC_DEVICE_ADLIB;
 		DosMemoryNeeded += InstallInfo.adlibMemory;
@@ -844,7 +818,7 @@ void ConfigureSound(char *configuration, char *preferences, int *irq, int *port,
 	} else {
 		SpeechEnabled = 0;
 	}
-	if ((unsigned char) SoundSetup.hasMusic()) {
+	if (SoundSetup.hasMusic()) {
 		EnableMusic();
 		EnableSfx();
 		if (ReadAudioOptions(preferencesPath, &AudioSettings)) {

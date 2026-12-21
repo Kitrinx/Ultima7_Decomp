@@ -3,6 +3,7 @@
  * Folder chosen by subsystem.
  */
 
+#include <dos.h>
 #include "typefram.h"
 #include "lowlevel.h"
 #include "iteminfo.h"
@@ -19,8 +20,6 @@
 #include "voolook.h"
 #include "route.h"
 #include "legalmov.h"
-
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
 
 #define SOLID(n) ((unsigned char)gItemTypeInfo[n].solid)
 #define WATER(n) ((unsigned char)gItemTypeInfo[n].water)

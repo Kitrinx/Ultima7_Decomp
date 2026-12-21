@@ -23,28 +23,16 @@
 #include "legalmov.h"
 #include "mapview.h"
 #include "partymov.h"
-#include "midiplay.h"
 #include "usehook.h"
 #include "u7sound.h"
+#include "npcref.h"
 
-extern objref AvatarRef;
 int InfravisionEnabled = 0;
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
-
-#define TYPE_CLASS(ref) (gItemTypeInfo[(ref).type()].typeClass)
 
 #define MYSTERIOUS_CRAFT_TYPE   267
 #define BRITANNIA_TYPE          765     /* the orrery's centre */
 #define PLANET_TYPE             988
 #define MEDALLION_TYPE          955     /* frame 1 is the Fellowship's */
-
-/* an NPC's alignment, in status bits 3 and 4 */
-#define NPC_ALIGNMENT   0x18
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -61,9 +49,9 @@ void far UC_SetLight(Value *args)
 	owner = objref(Item_getContainer(&ref).off);
 	if (owner.valid())
 		FindItemInContainer(&items, owner, 0x100, -1, 255, 255);
-	if ((unsigned char)(TYPE_CLASS(owner) == TYPE_CLASS_HUMAN) && owner.valid()) {
+	if (owner.isBody() && owner.valid()) {
 		while (items.current.valid()) {
-			if ((unsigned char)gItemTypeInfo[items.current.objref::type()].light)
+			if ((unsigned char)gItemTypeInfo[items.current.type()].light)
 				lights++;
 			FindItem(&items);
 		}
@@ -230,7 +218,7 @@ void far UC_GetAlignment(Value *args, Value *ret)
 	objref ref = object;
 
 	if (ref.valid())
-		ret->appendInt((unsigned char)((GetNpcBufferForIbo(&ref)->status & NPC_ALIGNMENT) >> 3));
+		ret->appendInt(GetAlignment(&ref));
 	else
 		ret->appendInt(0);
 }
@@ -240,11 +228,8 @@ void far UC_SetAlignment(Value *args)
 {
 	int object = ITEM_ARG(args - 1);
 	objref ref = object;
-	if (ref.valid()) {
-		NpcBuffer far *actor = GetNpcBufferForIbo(&ref);
-		actor->status &= ~NPC_ALIGNMENT;
-		actor->status |= ((unsigned char)ARG(args - 2, 1) << 3) & NPC_ALIGNMENT;
-	}
+	if (ref.valid())
+		GetNpcBufferForIbo(&ref)->setAlignment(ARG(args - 2, 1));
 }
 
 /* 0x3e: move an item, or the whole party for UC_PARTY */

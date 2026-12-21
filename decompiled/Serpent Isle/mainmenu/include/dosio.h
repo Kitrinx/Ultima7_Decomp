@@ -4,6 +4,15 @@
 /* A shared 256-byte buffer for formatting text. */
 extern char *WorkString;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+char *FormatWorkstring(char *fmt, ...);
+char *FormatString(char *dest, char *fmt, ...);
+#ifdef __cplusplus
+}
+#endif
+
 /* Report an error code with the caller's address. */
 #ifdef __cplusplus
 extern "C"
@@ -30,7 +39,7 @@ void far pascal DosClose(int handle);
 int far pascal DosCreate(const char far *name);
 long far pascal ReadFileBlock(int handle, long pos, long count, void far *buf);
 long far pascal DosSeek(int handle, long pos, char method);
-void far pascal WriteFileBlock(int handle, long pos, long count, char far *buf);
+int far pascal WriteFileBlock(int handle, long pos, long count, void far *buf);
 
 void UnhookInterrupt(int vector);
 #ifdef __cplusplus

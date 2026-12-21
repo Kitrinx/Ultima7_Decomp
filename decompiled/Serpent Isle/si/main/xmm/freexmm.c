@@ -10,24 +10,22 @@
 #include "xmminit.h"
 #include "freexmm.h"
 
-#define XMM_ERROR(line) FatalError(__FILE__, line)
-
 void FreeXMM(void)
 {
 	if (LeaveFlatMode())
-		XMM_ERROR(91);
+		FatalError(__FILE__, 91);
 	switch (ExtendedMemoryMethod) {
 	case XMM_METHOD_XMS:
 		if (XMSPresent)
 			FreeXMSBlock();
 		break;
 	case XMM_METHOD_UNUSED:
-		XMM_ERROR(104);
+		FatalError(__FILE__, 104);
 	case XMM_METHOD_INT15:
 		ReleaseExtendedMemory();
 		break;
 	default:
-		XMM_ERROR(112);
+		FatalError(__FILE__, 112);
 		break;
 	}
 }
@@ -41,11 +39,11 @@ void ReleaseExtendedMemory(void)
 void FreeXMSBlock(void)
 {
 	if (UnlockXMS() == 0)
-		XMM_ERROR(180);
+		FatalError(__FILE__, 180);
 	if (FreeXMS() == 0)
-		XMM_ERROR(185);
+		FatalError(__FILE__, 185);
 	if (DisableA20Global() == 0)
-		XMM_ERROR(191);
+		FatalError(__FILE__, 191);
 	DeleteXmmhand();
 }
 

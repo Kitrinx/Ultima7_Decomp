@@ -16,7 +16,7 @@ void far *FarHeapMemory;
 /* Merge a free block into the next entry's when that is free and follows on; the table closes up. */
 int far MergeFreeFarBlock(long address)
 {
-	struct FarBlock far *entry = (struct FarBlock far *) LinearToPointer(address);
+	FarBlock far *entry = (FarBlock far *) LinearToPointer(address);
 
 	if ((entry->size & ALLOCATED) == 0 &&
 		(entry[1].size & ALLOCATED) == 0 &&
@@ -25,7 +25,7 @@ int far MergeFreeFarBlock(long address)
 		entry[1].size += entry->size & SIZE_MASK;
 		while (address > FarBlockTable) {
 			address -= ENTRY_SIZE;
-			entry = (struct FarBlock far *) LinearToPointer(address);
+			entry = (FarBlock far *) LinearToPointer(address);
 			entry[1].address = entry->address;
 			entry[1].size = entry->size;
 		}
@@ -39,7 +39,7 @@ int far MergeFreeFarBlock(long address)
 /* Free a block and merge it with free neighbours. Returns where its entry ended up. */
 long far ReleaseFarBlock(long address)
 {
-	struct FarBlock far *entry = (struct FarBlock far *) LinearToPointer(address);
+	FarBlock far *entry = (FarBlock far *) LinearToPointer(address);
 
 	entry->size &= ~ALLOCATED;
 	if (address + ENTRY_SIZE < FarHeapStart + FarHeapSize) {
@@ -55,18 +55,18 @@ long far ReleaseFarBlock(long address)
 void far ResetFarBlocks(unsigned char flags)
 {
 	long address;
-	struct FarBlock far *entry;
+	FarBlock far *entry;
 
 	if (FarHeapReady == 0)
 		return;
 	if (flags & FAR_RETAINED) {
 		FarBlockTable = FarHeapStart + FarHeapSize - ENTRY_SIZE;
-		entry = (struct FarBlock far *) LinearToPointer(FarBlockTable);
+		entry = (FarBlock far *) LinearToPointer(FarBlockTable);
 		entry->address = FarHeapStart;
 		entry->size = FarHeapSize - FarHeapSpareEntries * ENTRY_SIZE;
 	} else {
 		for (address = FarHeapStart + FarHeapSize - ENTRY_SIZE; address >= FarBlockTable; address -= ENTRY_SIZE) {
-			entry = (struct FarBlock far *) LinearToPointer(address);
+			entry = (FarBlock far *) LinearToPointer(address);
 			if ((entry->size & RETAINED) == 0)
 				address = ReleaseFarBlock(address);
 		}
@@ -85,7 +85,7 @@ int InitializeFarHeap(void)
 			FarHeapReady++;
 			FarHeapStart = PointerToLinear(FarHeapMemory);
 			/* With 624 KB of base memory, move what lies above the heap down below 0x98000. */
-			if (*(int far *) MK_FP(0x40, 0x13) == 624) {
+			if (peek(0x40, 0x13) == 624) {
 				FarHeapMovedSize = 0x9c000L - (FarHeapSize + FarHeapStart);
 				FarHeapSize = 0x98000L - (FarHeapMovedSize + FarHeapStart);
 				if (FarHeapSpareEntries * ENTRY_SIZE < FarHeapSize)
@@ -120,8 +120,8 @@ void ReleaseFarHeapMemory(void)
 void far *far AllocateFarHeapTop(long size, unsigned char flags)
 {
 	long address, result, available, next, attributes;
-	struct FarBlock far *entry;
-	struct FarBlock far *other;
+	FarBlock far *entry;
+	FarBlock far *other;
 
 	if (size <= 0)
 		return 0;
@@ -139,12 +139,12 @@ void far *far AllocateFarHeapTop(long size, unsigned char flags)
 	result = 0;
 	for (address = FarHeapStart + FarHeapSize - ENTRY_SIZE;
 		address >= FarBlockTable; address -= ENTRY_SIZE) {
-		entry = (struct FarBlock far *) LinearToPointer(address);
+		entry = (FarBlock far *) LinearToPointer(address);
 		available = entry->size & SIZE_MASK;
 		if ((entry->size & ALLOCATED) == 0 && size <= available) {
 			if (size < available) {
 				if (FarHeapStart + FarHeapSize - FarHeapSpareEntries * ENTRY_SIZE >= FarBlockTable) {
-					other = (struct FarBlock far *) LinearToPointer(FarHeapStart + FarHeapSize - ENTRY_SIZE);
+					other = (FarBlock far *) LinearToPointer(FarHeapStart + FarHeapSize - ENTRY_SIZE);
 					if ((other->size & ALLOCATED) == 0 &&
 						other->address + (other->size & SIZE_MASK) == FarBlockTable &&
 						(other->size & SIZE_MASK) > ENTRY_SIZE) {
@@ -155,12 +155,12 @@ void far *far AllocateFarHeapTop(long size, unsigned char flags)
 				if (FarHeapStart + FarHeapSize - FarHeapSpareEntries * ENTRY_SIZE < FarBlockTable) {
 					FarBlockTable -= ENTRY_SIZE;
 					for (next = FarBlockTable; next < address; next += ENTRY_SIZE) {
-						other = (struct FarBlock far *) LinearToPointer(next);
+						other = (FarBlock far *) LinearToPointer(next);
 						other->address = other[1].address;
 						other->size = other[1].size;
 					}
 					address -= ENTRY_SIZE;
-					entry = (struct FarBlock far *) LinearToPointer(address);
+					entry = (FarBlock far *) LinearToPointer(address);
 					entry->size -= size;
 					entry[1].address += entry->size & 0xffffffL;
 					entry[1].size = size + attributes;
@@ -188,8 +188,8 @@ void far *far AllocateFarHeapTop(long size, unsigned char flags)
 void far *far AllocateFarBlock(long size, unsigned char flags)
 {
 	long address, result, available, next, attributes;
-	struct FarBlock far *entry;
-	struct FarBlock far *other;
+	FarBlock far *entry;
+	FarBlock far *other;
 
 	if (flags & FAR_FROM_TOP)
 		return AllocateFarHeapTop(size, flags);
@@ -209,12 +209,12 @@ void far *far AllocateFarBlock(long size, unsigned char flags)
 	result = 0;
 	for (address = FarBlockTable;
 		address < FarHeapStart + FarHeapSize; address += ENTRY_SIZE) {
-		entry = (struct FarBlock far *) LinearToPointer(address);
+		entry = (FarBlock far *) LinearToPointer(address);
 		available = entry->size & SIZE_MASK;
 		if ((entry->size & ALLOCATED) == 0 && size <= available) {
 			if (size < available) {
 				if (FarHeapStart + FarHeapSize - FarHeapSpareEntries * ENTRY_SIZE >= FarBlockTable) {
-					other = (struct FarBlock far *) LinearToPointer(FarHeapStart + FarHeapSize - ENTRY_SIZE);
+					other = (FarBlock far *) LinearToPointer(FarHeapStart + FarHeapSize - ENTRY_SIZE);
 					if ((other->size & ALLOCATED) == 0 &&
 						other->address + (other->size & SIZE_MASK) == FarBlockTable &&
 						(other->size & SIZE_MASK) > ENTRY_SIZE) {
@@ -225,12 +225,12 @@ void far *far AllocateFarBlock(long size, unsigned char flags)
 				if (FarHeapStart + FarHeapSize - FarHeapSpareEntries * ENTRY_SIZE < FarBlockTable) {
 					FarBlockTable -= ENTRY_SIZE;
 					for (next = FarBlockTable; next < address; next += ENTRY_SIZE) {
-						other = (struct FarBlock far *) LinearToPointer(next);
+						other = (FarBlock far *) LinearToPointer(next);
 						other->address = other[1].address;
 						other->size = other[1].size;
 					}
 					address -= ENTRY_SIZE;
-					entry = (struct FarBlock far *) LinearToPointer(address);
+					entry = (FarBlock far *) LinearToPointer(address);
 					entry->size = size + attributes;
 					entry[1].address += size;
 					entry[1].size -= size;
@@ -258,11 +258,11 @@ void FindAndReleaseFarBlock(void far *memory)
 {
 	long address;
 	long target;
-	struct FarBlock far *entry;
+	FarBlock far *entry;
 
 	target = PointerToLinear(memory);
 	for (address = FarHeapStart + FarHeapSize - ENTRY_SIZE; address >= FarBlockTable; address -= ENTRY_SIZE) {
-		entry = (struct FarBlock far *) LinearToPointer(address);
+		entry = (FarBlock far *) LinearToPointer(address);
 		if (entry->address <= target && entry->address + (entry->size & SIZE_MASK) > target) {
 			ReleaseFarBlock(address);
 			return;
@@ -276,12 +276,12 @@ long far MeasureFarBlock(void far *memory)
 	long address;
 	long target;
 	long size;
-	struct FarBlock far *entry;
+	FarBlock far *entry;
 
 	size = 0;
 	target = PointerToLinear(memory);
 	for (address = FarHeapStart + FarHeapSize - ENTRY_SIZE; address >= FarBlockTable; address -= ENTRY_SIZE) {
-		entry = (struct FarBlock far *) LinearToPointer(address);
+		entry = (FarBlock far *) LinearToPointer(address);
 		if (entry->address <= target && entry->address + (entry->size & SIZE_MASK) > target) {
 			size = entry->size & SIZE_MASK;
 			if (entry->size & WORD_ALIGNED)
@@ -297,13 +297,13 @@ long far MeasureFarBlock(void far *memory)
 /* The total size of the free blocks. */
 long far SumFreeFarBlocks(void)
 {
-	struct FarBlock far *entry;
+	FarBlock far *entry;
 	long address;
 	long total;
 
 	total = 0;
 	for (address = FarHeapStart + FarHeapSize - ENTRY_SIZE; address >= FarBlockTable; address -= ENTRY_SIZE) {
-		entry = (struct FarBlock far *) LinearToPointer(address);
+		entry = (FarBlock far *) LinearToPointer(address);
 		if ((entry->size & ALLOCATED) == 0)
 			total += entry->size & SIZE_MASK;
 	}
@@ -313,13 +313,13 @@ long far SumFreeFarBlocks(void)
 /* The size of the largest free block. */
 long far FindLargestFarBlock(void)
 {
-	struct FarBlock far *entry;
+	FarBlock far *entry;
 	long address;
 	long largest;
 
 	largest = 0;
 	for (address = FarHeapStart + FarHeapSize - ENTRY_SIZE; address >= FarBlockTable; address -= ENTRY_SIZE) {
-		entry = (struct FarBlock far *) LinearToPointer(address);
+		entry = (FarBlock far *) LinearToPointer(address);
 		if ((entry->size & ALLOCATED) == 0 && (entry->size & SIZE_MASK) > largest)
 			largest = entry->size & SIZE_MASK;
 	}
@@ -331,7 +331,7 @@ int WalkFarHeap(struct FarHeapInfo *info)
 {
 	long address;
 	long size;
-	struct FarBlock far *entry;
+	FarBlock far *entry;
 
 	if (FarHeapReady == 0)
 		return _HEAPEMPTY;
@@ -339,13 +339,13 @@ int WalkFarHeap(struct FarHeapInfo *info)
 	/* ptr holds a linear address until a block is found. */
 	info->ptr = (void far *) PointerToLinear(info->ptr);
 	for (; address >= FarBlockTable; address -= ENTRY_SIZE) {
-		entry = (struct FarBlock far *) LinearToPointer(address);
+		entry = (FarBlock far *) LinearToPointer(address);
 		if ((long) info->ptr >= entry->address &&
 			entry->address + (entry->size & SIZE_MASK) > (long) info->ptr) {
 			if (info->ptr != 0)
 				address -= ENTRY_SIZE;
 			if (address >= FarBlockTable) {
-				entry = (struct FarBlock far *) LinearToPointer(address);
+				entry = (FarBlock far *) LinearToPointer(address);
 				info->alignment = 0;
 				info->state = 0;
 				info->blockSize = size = entry->size & SIZE_MASK;
@@ -377,14 +377,14 @@ int CheckFarHeap(void)
 {
 	int count;
 	long address;
-	struct FarBlock far *swap;
-	struct FarBlock far *entries[128];
+	FarBlock far *swap;
+	FarBlock far *entries[128];
 	int i, j;
 
 	for (address = FarHeapStart + FarHeapSize - ENTRY_SIZE, count = 0; address >= FarBlockTable;
 		address -= ENTRY_SIZE, count++)
 		/* The first block lands one slot below the array. */
-		entries[count - 1] = (struct FarBlock far *) LinearToPointer(address);
+		entries[count - 1] = (FarBlock far *) LinearToPointer(address);
 	count--;
 	for (i = 0; i < count - 1; i++) {
 		for (j = count - 1; j >= i + 1; j--) {

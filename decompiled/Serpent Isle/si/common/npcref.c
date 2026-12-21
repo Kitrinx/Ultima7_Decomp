@@ -18,12 +18,12 @@
 #include "voonpc.h"
 #include "npcref.h"
 
-#define ITEM_TYPE(i) ((i)->typeFrame & 0x3ff)
-#define TYPE_CLASS(i) (gItemTypeInfo[ITEM_TYPE(i)].typeClass)
-#define IS_NPC(i) ((unsigned char)((ItemTypeClassFlags[TYPE_CLASS(i)] & CLASS_NPC) != 0))
-#define IS_CLASS(i, n) ((unsigned char)(TYPE_CLASS(i) == (n)))
-#define NPC_FLAG(n, mask) ((unsigned char)(((n)->status & (mask)) != 0))
 #define NPC_EXTRA(off) ((NpcExtra far *)MK_FP(ItemBufferSegment, off))
+
+inline unsigned char IsMonster(objref *ref)
+{
+	return gItemTypeInfo[ref->type()].typeClass == TYPE_CLASS_MONSTER;
+}
 
 /* the class flags of TYPE_CLASS_HUMAN */
 #define HUMAN_CLASS_FLAGS 0x3ee
@@ -41,8 +41,6 @@ struct NpcExtra {
 	unsigned char npcNumber;
 };
 
-extern int NpcItemRefs[];
-
 int FacingFrameOffsets[] = { 0, 48, 16, 32 };
 objref AvatarRef;
 int FreeNpcNumbers = -1;
@@ -59,7 +57,7 @@ void far StoreNpcViewRecord(long *address, int index, NpcView *record)
 
 NpcBuffer far *far GetNpcBufferForIbo(objref *ref)
 {
-	if (ref->valid() && IS_NPC(ITEM(ref->off)))
+	if (ref->valid() && ref->isNpc())
 		return GetCachedNpcBuffer(&NpcPool, Item_getNpcNumber(ref));
 	return &NullNpcBuffer;
 }
@@ -106,7 +104,7 @@ unsigned char far Npc_getStrength(objref *ref)
 {
 	int value = (unsigned char)(GetNpcBufferForIbo(ref)->strength & 31);
 
-	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_CURSED))
+	if (HasStatus(ref, NPC_CURSED))
 		value -= 3;
 	if (GetNpcBufferForIbo(ref)->marked(NPC_MIGHT)) {
 		if (value < 5)
@@ -126,11 +124,11 @@ unsigned char far Npc_getDexterity(objref *ref)
 	int value;
 
 	value = GetNpcBufferForIbo(ref)->dexterity;
-	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_PARALYZED) || NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD)
-		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || (signed char)Item_getHitPoints(ref) <= 0) {
+	if (HasStatus(ref, NPC_PARALYZED) || HasStatus(ref, NPC_DEAD)
+		|| HasStatus(ref, NPC_ASLEEP) || Item_getHitPoints(ref) <= 0) {
 		value = 0;
 	} else {
-		if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_CURSED))
+		if (HasStatus(ref, NPC_CURSED))
 			value -= 3;
 		if (GetNpcBufferForIbo(ref)->marked(NPC_MIGHT)) {
 			if (value < 5)
@@ -151,14 +149,14 @@ unsigned char far Npc_getIntelligence(objref *ref)
 	int value;
 
 	value = (unsigned char)(GetNpcBufferForIbo(ref)->intelligence & 31);
-	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD)) {
+	if (HasStatus(ref, NPC_DEAD)) {
 		value = 1;
 	} else {
-		if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_CURSED))
+		if (HasStatus(ref, NPC_CURSED))
 			value -= 3;
-		if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_CHARMED))
+		if (HasStatus(ref, NPC_CHARMED))
 			value--;
-		if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP))
+		if (HasStatus(ref, NPC_ASLEEP))
 			value--;
 		if (GetNpcBufferForIbo(ref)->marked(NPC_MIGHT)) {
 			if (value < 5)
@@ -179,11 +177,11 @@ unsigned char far Npc_getCombat(objref *ref)
 	int value;
 
 	value = (unsigned char)(GetNpcBufferForIbo(ref)->combat & 31);
-	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_PARALYZED) || NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD)
-		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || (signed char)Item_getHitPoints(ref) <= 0) {
+	if (HasStatus(ref, NPC_PARALYZED) || HasStatus(ref, NPC_DEAD)
+		|| HasStatus(ref, NPC_ASLEEP) || Item_getHitPoints(ref) <= 0) {
 		value = 1;
 	} else {
-		if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_CURSED))
+		if (HasStatus(ref, NPC_CURSED))
 			value -= 3;
 		if (GetNpcBufferForIbo(ref)->marked(NPC_MIGHT)) {
 			if (value < 5)
@@ -210,11 +208,9 @@ int far Npc_getLevel(objref *ref)
 	return level;
 }
 
-int far Item_isAvatar(objref *ref)
+unsigned char far Item_isAvatar(objref *ref)
 {
-	if (ref->off == AvatarRef.off)
-		return 1;
-	return 0;
+	return ref->off == AvatarRef.off;
 }
 
 /* Creates an NPC at x, y, z: a human takes a numbered NPC slot, anything else a monster slot. Its
@@ -246,7 +242,7 @@ unsigned char far CreateNpc(objref *ref, TypeFrame far &shape, CellCoord x, Cell
 					GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_FLY;
 				}
 				if ((unsigned char)MonsterRecords.get(monsterIndex)->ethereal) {
-					if ((unsigned char)gItemTypeInfo[ITEM_TYPE(ITEM(ref->off))].solid) {
+					if ((unsigned char)gItemTypeInfo[ref->type()].solid) {
 						GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_FLY;
 					} else {
 						GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_ETHEREAL;
@@ -324,9 +320,9 @@ int far Item_getNpcNumber(objref *ref)
 {
 	int extra;
 
-	if (IS_NPC(ITEM(ref->off))) {
+	if (ref->isNpc()) {
 		extra = ITEM(ref->off)->data.extra;
-		if (IS_CLASS(ITEM(ref->off), TYPE_CLASS_MONSTER))
+		if (IsMonster(ref))
 			return NPC_EXTRA(extra)->npcNumber + NpcRecordCount;
 		else
 			return NPC_EXTRA(extra)->npcNumber;
@@ -338,9 +334,9 @@ void far Npc_setNumber(objref *ref, unsigned number)
 {
 	int extra;
 
-	if (IS_NPC(ITEM(ref->off)) && number < NpcRecordCount + ExtraNpcRecordCount) {
+	if (ref->isNpc() && number < NpcRecordCount + ExtraNpcRecordCount) {
 		extra = ITEM(ref->off)->data.extra;
-		if (IS_CLASS(ITEM(ref->off), TYPE_CLASS_MONSTER))
+		if (IsMonster(ref))
 			NPC_EXTRA(extra)->npcNumber = number - NpcRecordCount;
 		else
 			NPC_EXTRA(extra)->npcNumber = number;
@@ -435,10 +431,10 @@ unsigned char far Npc_isMale(objref *ref)
 
 unsigned char far IsNpcUnconscious(objref *ref)
 {
-	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_PARALYZED)
-		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP)
-		|| (unsigned char)((signed char)Item_getHitPoints(ref) <= 0)
-		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD))
+	if (HasStatus(ref, NPC_PARALYZED)
+		|| HasStatus(ref, NPC_ASLEEP)
+		|| (unsigned char)(Item_getHitPoints(ref) <= 0)
+		|| HasStatus(ref, NPC_DEAD))
 		return 1;
 	return 0;
 }
@@ -472,7 +468,7 @@ void far Npc_clearMetFlag(objref *ref)
 
 unsigned char far Npc_hasNoCastFlag(objref *ref)
 {
-	return (GetNpcBufferForIbo(ref)->mana & 2) != 0 && !(unsigned char)Item_isAvatar(ref);
+	return (GetNpcBufferForIbo(ref)->mana & 2) != 0 && !Item_isAvatar(ref);
 }
 
 void far Npc_setNoCastFlag(objref *ref)
@@ -497,7 +493,7 @@ void far Npc_setSkinColor(objref *ref, unsigned char value)
 
 unsigned char far Npc_hasZombieFlag(objref *ref)
 {
-	return (GetNpcBufferForIbo(ref)->mana & 4) != 0 && !(unsigned char)Item_isAvatar(ref);
+	return (GetNpcBufferForIbo(ref)->mana & 4) != 0 && !Item_isAvatar(ref);
 }
 
 void far Npc_setZombieFlag(objref *ref)

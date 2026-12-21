@@ -20,6 +20,8 @@
 #include "movepath.h"
 #include "coord.h"
 #include "npcref.h"
+#include "item.h"
+#include "camera.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define NPC(p) GetNpcBufferForIbo(p)
@@ -31,8 +33,6 @@
 #define MEMBER_ON_PATH  4   /* walking a route back to the avatar */
 
 /* Where a party member can be set down. */
-struct Position { Coord x, y; char z; };
-
 /* A party member's step, run as a script on it. */
 struct StepScript {
 	char kind, code;
@@ -43,15 +43,6 @@ struct StepScript {
 
 void far RemovePartyFromCollision(void);
 void far AddPartyToCollision(void);
-
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern unsigned char far Item_forceMove(objref *, Loc, Loc, int);
-extern unsigned char far Item_forceMove(objref *, unsigned char, int);
-extern unsigned char far Item_getQualityFlags(objref *);
-extern int far IsWorldPosOnScreen(Coord a, Coord b);
-extern unsigned char far Item_move(objref *, Loc, Loc, int);
-extern void far Item_move(objref *, unsigned char, int);
 
 char FormationFacing = 0;
 char FormationSize = 0;

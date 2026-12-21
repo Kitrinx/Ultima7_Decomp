@@ -22,8 +22,7 @@
 #include "party.h"
 #include "mapview.h"
 #include "tools.h"
-
-extern objref AvatarRef;
+#include "npcref.h"
 
 /* bounds the debug screen shows as <fn and >fn */
 int LowFn = 8192;

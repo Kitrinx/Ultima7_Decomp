@@ -10,8 +10,7 @@
 #include "collide.h"
 #include "worldpal.h"
 #include "palfade.h"
-
-extern objref AvatarRef;
+#include "npcref.h"
 
 inline char IsNightTime()
 {

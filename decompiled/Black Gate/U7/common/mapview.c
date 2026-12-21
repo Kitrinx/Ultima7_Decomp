@@ -29,6 +29,7 @@
 #include "barge.h"
 #include "u7ibuf.h"
 #include "mapview.h"
+#include "npcref.h"
 
 /* the view is 40 by 25 cells, centred on centerX, centerY */
 #define VIEW_HALF_WIDTH  20
@@ -54,7 +55,6 @@ ItemSnapshot *PaintItemCopy;
 int PaintFrameCount, PaintFrame;
 int UnusedItemResetWord;
 unsigned char LoadedRegions[4];
-extern objref AvatarRef;
 
 inline unsigned char HasQualityFlags(objref &ref, unsigned char mask) { return Item_getQualityFlags(&ref) & mask; }
 inline unsigned char GivesLight(int type) { return gItemTypeInfo[type].light; }
@@ -196,7 +196,7 @@ struct MemoryAddress {
 TypeFrame WorldView::getCellAt(Coord x, Coord y)
 {
 	return (MemoryAddress(cache.getChunk(getChunkAt(x, y)))
-			+ ((unsigned)(int)y & 15) * 32).word(((unsigned)(int)x & 15) * 2);
+			+ ((unsigned)y.value & 15) * 32).word(((unsigned)x.value & 15) * 2);
 }
 
 void WorldView::paintTerrain(int x0, int y0, int x1, int y1)

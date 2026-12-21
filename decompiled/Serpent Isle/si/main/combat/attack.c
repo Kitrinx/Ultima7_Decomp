@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 343 (file offsets 0x09fa10 to 0x0a1d93, 9091 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: attack.c */
 #include "activity.h"
 #include "iteminfo.h"
 #include "u7npc.h"
@@ -29,33 +27,21 @@
 #include "monsters.h"
 #include "voolook.h"
 #include "u7ibuf.h"
-
-struct MonsterRef {
-	int index;
-	MonsterRef() {}
-	MonsterRef(int n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	unsigned char none() { return index == 0; }
-};
+#include "crime.h"
 
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define IS_VALID(r) ((char) ((r) != 0))
 #define KIND(b) ((char) ((int) (b) & 7))
 #define IS_KIND(b, k) ((char) (KIND(b) == (k)))
 #define FLAG(v, m) ((unsigned char) ((v) & (m)))
-#define NPC_ALIGNMENT(r) ((unsigned char) ((NPC((objref *)(r))->status & 0x18) >> 3))
+#define NPC_ALIGNMENT(r) ((unsigned char) ((NPC(r)->status & 0x18) >> 3))
 #define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 
 unsigned char SchedulePeriod;
 unsigned char AvatarStepRequested, AutorouteActive;
 /* Declared char where it is defined; this module reads it unsigned. */
-extern unsigned char KillNpcMode;
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define NPC_FLAG(n, bit) ((unsigned char) (((n)->status & (bit)) != 0))
 #define ALIGNMENT(n) ((char) (((n)->status & 0x18) >> 3))
-#define IS_ATTACK_MODE(r, m) ((unsigned char) ((unsigned char)Item_getQuality(r) == (m)))
+#define IS_ATTACK_MODE(r, m) ((unsigned char) (Item_getQuality(r) == (m)))
 #define HAS_PRIMARY(n) ((unsigned char) ((n)->primaryTarget != -1))
 #define HAS_SECONDARY(n) ((unsigned char) ((n)->secondaryTarget != -1))
 #define HAS_OPPRESSOR(n) ((unsigned char) ((n)->oppressor != -1))
@@ -157,7 +143,7 @@ void far UpdateCombatNPCs()
 				continue;
 			if (NPC_FLAG(NPC(&actor), NPC_PARALYZED))
 				continue;
-			if ((unsigned char) ((char)Item_getHitPoints(&actor) <= 0))
+			if ((unsigned char) (Item_getHitPoints(&actor) <= 0))
 				continue;
 			if (NPC_FLAG(NPC(&actor), NPC_DEAD))
 				continue;
@@ -165,16 +151,16 @@ void far UpdateCombatNPCs()
 				continue;
 			if (DoScheduleNpc != -1 && DoScheduleNpc != i && i != 0)
 				continue;
-			if ((unsigned char)Item_isAvatar(&actor)) {
+			if (Item_isAvatar(&actor)) {
 				if (!AutorouteActive && !AvatarStepRequested) {
 					if (IsInCombat(&actor)) {
-						if ((unsigned char) ((unsigned char)Item_getQuality(&actor) != ATTACK_MANUAL)) {
+						if ((unsigned char) (Item_getQuality(&actor) != ATTACK_MANUAL)) {
 							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
 							GetNpcIbo(&target, NPC(&actor)->primaryTarget);
 							if (!HAS_PRIMARY(NPC(&actor))) {
-								mode = (unsigned char)Item_getQuality(&actor);
+								mode = Item_getQuality(&actor);
 								if (mode == ATTACK_DEFEND) {
-									if ((char)Item_getHitPoints(&actor) <=
+									if (Item_getHitPoints(&actor) <=
 										((unsigned char)(NPC(&actor)->strength & 0x1f)) / 2)
 										mode = ATTACK_WEAKEST;
 									else
@@ -263,7 +249,7 @@ void far UpdateCombatNPCs()
 						}
 					} else {
 						NPC(&actor)->face++;
-						fleeing = (unsigned char)Item_getQuality(&actor) == ATTACK_FLEE;
+						fleeing = Item_getQuality(&actor) == ATTACK_FLEE;
 						if (NPC(&actor)->face == (fleeing ? 100 : 30)) {
 							NPC(&actor)->face = 0;
 							GetNpcIbo(&oppressor, NPC(&actor)->oppressor);
@@ -295,9 +281,7 @@ void far UpdateCombatNPCs()
 								&& !(Item_getQualityFlags(&actor) & QUALITY_BUSY))
 								ActionQueue.add(actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 						}
-						if (RollChance(25)) {
-							if ((int)Npc_hasTournamentFlag(&actor))
-								continue;
+						if (RollChance(25) && !Npc_hasTournamentFlag(&actor)) {
 							if (GetAttackRange(&pursuer) >= dist) {
 								switch (TYPE(ITEM(actor.off))) {
 								case 354:
@@ -307,13 +291,12 @@ void far UpdateCombatNPCs()
 								case 744:
 									SpriteManager_barkOnItem(&gSpriteManager, actor,
 										GetGameText(1, GenerateRandomIntegerInRange(3) + 213), 1, 15, 0);
-									continue;
+									break;
 								default:
-									if ((int)FLAG(monster->extraFlags, 0x20))
-										continue;
-									SpriteManager_barkOnItem(&gSpriteManager, actor,
-										GetGameText(1, GenerateRandomIntegerInRange(7) + 72), 1, 15, 0);
-									continue;
+									if (!FLAG(monster->extraFlags, 0x20))
+										SpriteManager_barkOnItem(&gSpriteManager, actor,
+											GetGameText(1, GenerateRandomIntegerInRange(7) + 72), 1, 15, 0);
+									break;
 								}
 							} else {
 								switch (TYPE(ITEM(actor.off))) {
@@ -324,13 +307,12 @@ void far UpdateCombatNPCs()
 								case 744:
 									SpriteManager_barkOnItem(&gSpriteManager, actor,
 										GetGameText(1, GenerateRandomIntegerInRange(2) + 216), 1, 15, 0);
-									continue;
+									break;
 								default:
-									if ((int)FLAG(monster->extraFlags, 0x20))
-										continue;
-									SpriteManager_barkOnItem(&gSpriteManager, actor,
-										GetGameText(1, GenerateRandomIntegerInRange(4) + 79), 1, 15, 0);
-									continue;
+									if (!FLAG(monster->extraFlags, 0x20))
+										SpriteManager_barkOnItem(&gSpriteManager, actor,
+											GetGameText(1, GenerateRandomIntegerInRange(4) + 79), 1, 15, 0);
+									break;
 								}
 							}
 						}
@@ -577,7 +559,6 @@ unsigned char far IsAvatarDead()
 	return (GetNpcBufferForIbo(&AvatarRef)->status & NPC_DEAD) != 0;
 }
 
-
 void Combat::clearMarks()
 {
 	int i;
@@ -586,22 +567,21 @@ void Combat::clearMarks()
 		marks[i] = 0;
 }
 
-
 void Combat::addMovePoints()
 {
-	int npc;
+	objref npc;
 	unsigned char dexterity;
 	ItemInfo info;
 	int i;
 
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
-		if (IS_VALID(npc)) {
-			info = GetItemZAndStuff((objref *)&npc);
+		GetNpcIbo(&npc, i);
+		if (npc.valid()) {
+			info = GetItemZAndStuff(&npc);
 			if (!(IS_KIND(info.flags, 4) ? 0 : (int) IsItemInCellWindow(npc)))
 				continue;
-			if (!FLAG(Item_getQualityFlags((objref *)&npc), QUALITY_BUSY) && !IsNpcUnconscious((objref *)&npc)) {
-				dexterity = Npc_getDexterity((objref *)&npc);
+			if (!FLAG(Item_getQualityFlags(&npc), QUALITY_BUSY) && !IsNpcUnconscious(&npc)) {
+				dexterity = Npc_getDexterity(&npc);
 				if (movePoints[i] + dexterity < 56)
 					movePoints[i] += dexterity;
 				else
@@ -611,13 +591,12 @@ void Combat::addMovePoints()
 	}
 }
 
-
 char Combat::isProtectee(int n)
 {
-	int npc;
+	objref npc;
 
-	GetNpcIbo((objref *)&npc, n);
-	if (IS_VALID(npc))
-		return leaders[NPC_ALIGNMENT(&npc)] == Item_getNpcNumber((objref *)&npc);
+	GetNpcIbo(&npc, n);
+	if (npc.valid())
+		return leaders[NPC_ALIGNMENT(&npc)] == Item_getNpcNumber(&npc);
 	return 0;
 }

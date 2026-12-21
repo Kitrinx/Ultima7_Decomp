@@ -2,6 +2,7 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
+#include <dos.h>
 #include "objref.h"
 #include "itemrec.h"
 #include "iteminfo.h"
@@ -41,7 +42,7 @@
 #include "u7sound.h"
 #include "itemcmd.h"
 
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
+extern "C" void far PlaySoundAtItem(unsigned char, int);
 
 inline objref ItemRef(ItemId &id) { objref r; r.off = id.off; return r; }
 inline unsigned char ItemFlags(objref &ref, unsigned char mask) { return Item_getQualityFlags(&ref) & mask; }
@@ -76,8 +77,6 @@ inline void SetFrameBits(objref &ref, int frame)
 #define HAS_REMAP_FRAME(record) ((char)gItemTypeInfo[TYPE(record)].strangeMovement)
 #define EXTRA(off) ((EggRecord far *)MK_FP(ItemBufferSegment, (off)))
 
-extern void far Item_move(objref *, unsigned char);
-extern "C" void far PlaySoundAtItem(unsigned char, int);
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);
 
 inline unsigned char HasLinkedDestination(const objref &object)
@@ -95,7 +94,7 @@ void InitNPCSets()
 	HaltedNPCs.allocate(NPC_COUNT);
 }
 
-int HasNPCStepped(int npcNum)
+unsigned char HasNPCStepped(int npcNum)
 {
 	return SteppedNPCs.data[npcNum >> 3] & (1 << (npcNum & 7));
 }

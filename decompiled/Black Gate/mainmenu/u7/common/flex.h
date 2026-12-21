@@ -9,7 +9,7 @@ struct FlexEntry {
 	FlexEntry(long start, long length) { offset = start; size = length; }
 	unsigned char empty() { return size == 0; }
 	void clear() { size = 0; offset = 0; }
-	int operator==(FlexEntry other);
+	unsigned char operator==(FlexEntry other);
 };
 
 /* The 128 bytes at the start of a Flex file; the entry table follows. */

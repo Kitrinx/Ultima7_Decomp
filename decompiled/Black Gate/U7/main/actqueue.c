@@ -389,9 +389,7 @@ int far GetActionCount()
 	return ActionQueue.count;
 }
 
-int far IsActionQueueRoom()
+unsigned char far IsActionQueueRoom()
 {
-	if (ActionQueue.count < ACTION_SLOTS - 16)
-		return 1;
-	return 0;
+	return ActionQueue.count < ACTION_SLOTS - 16;
 }

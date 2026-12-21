@@ -11,18 +11,15 @@
 #include "random.h"
 #include "npcpath.h"
 #include "actitem.h"
+#include "npcref.h"
+#include "movepath.h"
 
-extern objref AvatarRef;
-extern int DiscardedPathLength[2];
 
 /* the header's coordinate form, overloaded for an item */
 inline int Item_greatestDeltaToCoords(objref *item, objref other)
 {
 	return Item_greatestDeltaToItem(*item, other);
 }
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /* Near the avatar, step to a random spot within five cells that lies farther from him. */
 void far RunShySchedule(objref *npc)

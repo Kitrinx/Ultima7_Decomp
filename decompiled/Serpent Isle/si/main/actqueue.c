@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, resident segment 3 (file offsets 0x00a90e to 0x00b6f5, 3559 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: actqueue.c */
 #include <stdarg.h>
 #include <stdio.h>
 #include "dosio.h"
@@ -396,9 +394,7 @@ int far GetActionCount()
 	return ActionQueue.count;
 }
 
-int far IsActionQueueRoom()
+unsigned char far IsActionQueueRoom()
 {
-	if (ActionQueue.count < ACTION_SLOTS - 16)
-		return 1;
-	return 0;
+	return ActionQueue.count < ACTION_SLOTS - 16;
 }

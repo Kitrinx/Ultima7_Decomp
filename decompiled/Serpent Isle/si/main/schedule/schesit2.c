@@ -12,11 +12,8 @@
 #include "sortitem.h"
 #include "search.h"
 #include "script.h"
+#include "movepath.h"
 
-extern int DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 /* a seat's frame gives the way it faces, in quarter turns */
 #define SEAT_FACING(ref) ((((ITEM((ref).off)->typeFrame & 0x7c00) >> 10) & 3) * 2)
 

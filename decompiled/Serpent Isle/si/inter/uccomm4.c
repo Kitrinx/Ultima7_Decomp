@@ -29,21 +29,11 @@
 
 #define USECODE_TIMER_COUNT 13
 
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
-
 /* the two body types */
 #define BODY_TYPE       400
 #define OTHER_BODY_TYPE 414
 
 extern GameTimer UsecodeTimers[USECODE_TIMER_COUNT];
-extern unsigned char DoesSpellbookHaveSpell(objref *book, unsigned char spell);
-extern void far AddSpellToSpellbook(objref *, unsigned char);
-
-extern void far CenterOnAvatar();
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -269,7 +259,7 @@ void UC_GetDeadParty(Value *args, Value *ret)
 	bottom = Item_getY(object) + Coord(40);
 	for (i = 0; i < DeadPartyCount; ++i) {
 		/* a body's quality and frame hold its NPC's number */
-		npc = Item_getNpcNumber((objref *)&NPCRef(DeadPartyMembers[i]));
+		npc = NPCRef(DeadPartyMembers[i]).number();
 		quality = npc & 0x7f;
 		frame = (npc & 0x180) >> 7;
 		for (int kind = 0; kind <= 1; ++kind) {

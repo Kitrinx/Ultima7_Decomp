@@ -20,8 +20,6 @@
 #define NAME_SIZE   13      /* an 8.3 name and its terminator */
 #define NO_BLOCK    0x7fff
 
-
-
 long GetArchivedFileSize(char *name)
 {
 	FlexEntry entry;

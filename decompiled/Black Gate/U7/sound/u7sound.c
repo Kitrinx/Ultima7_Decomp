@@ -12,6 +12,7 @@
 #include "attack.h"
 #include "crime.h"
 #include "u7sound.h"
+#include "savegame.h"
 
 /* One 8-byte note of a Roland sound effect, as the MIDI player reads it. */
 struct SfxNote {
@@ -144,13 +145,8 @@ Voice far *SfxVoices[SFX_COUNT];
 
 extern "C" void far PlaySfx(int, int, int, int);
 extern void (far pascal *DriverSysexEntry)(long, int, void far *);
-extern unsigned char SaveLoadActive;
 
 /* The sound slots, one per effect playing. */
-struct SoundSlotTable {
-	void adjustCount(char id, char up);
-};
-
 void far PlayPainSfx()
 {
 	PlaySfx(GenerateRandomIntegerInRange(5) + 54, 127, 64, 0);

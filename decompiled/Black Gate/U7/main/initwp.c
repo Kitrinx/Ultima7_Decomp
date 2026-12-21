@@ -26,12 +26,6 @@
 #include "init.h"
 #include "initwp.h"
 
-/* the start of the driver's description block */
-struct SoundDriver {
-	char unusedField1[18];
-	int first;              /* first voice channel */
-};
-
 extern void (far pascal *DriverSysexEntry)(long, int, void far *);
 extern void (far pascal *DriverPortEntry)(int);
 extern char PrevSoundTimer[];

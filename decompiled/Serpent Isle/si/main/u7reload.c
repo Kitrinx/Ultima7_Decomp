@@ -8,10 +8,10 @@
 #include "mapview.h"
 #include "item.h"
 #include "loadreg.h"
+#include "npcref.h"
 
 unsigned char ReloadingTerrain = 0;
 unsigned char unused_global_4 = 0xff;
-extern objref AvatarRef;
 
 /* Reloads the terrain of the four loaded regions and recentres the view on the avatar. */
 void ReloadRegionTerrain(void)

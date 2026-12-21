@@ -1,14 +1,20 @@
-# SERPENT.COM
+# Building `SERPENT.COM`
 
-The launcher uses local `serpent.asm`, copied unchanged from the dual-game
-launcher source, and the local MAKEFILE selects TASM's `SERPENT` define.
+`SERPENT.COM` is *Serpent Isle*'s small DOS launcher that chains execution between `MAINMENU.EXE`, `INTRO.EXE`, `SI.EXE`, and `ENDGAME.EXE`. Its assembly source (`serpent.asm`) is identical to *The Black Gate*'s `ULTIMA7.ASM` and is assembled with `/dSERPENT`.
 
-From the repository root:
+## Requirements
 
+- **Turbo Assembler 2.51** (`TASM.EXE`) and **Borland `TLINK` 4.0** (with `/t` `.COM` output)
+- **Borland `MAKE` 3.5**, under DOS or DOSBox-X
+
+## Building
+
+Run `make` in this directory:
+
+```bat
+make
 ```
-python3 agents/tools/build_com.py --target serpent
-```
 
-This runs TASM 2.51 and TLINK 4.0 through the local MAKEFILE, checks every output
-byte against retail `SERPENT.COM`, and retains the output and log in
-`.agents/tmp/build_com_serpent/`. It builds and checks only the SI launcher.
+## Output
+
+The build produces a byte-exact copy of the retail `SERPENT.COM` (**694 bytes**).

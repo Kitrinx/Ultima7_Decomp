@@ -46,7 +46,6 @@ struct View : ViewId, ViewPixels {
 
 /* Slots 0-2 of the table hold views, slots 3-39 blocks; each keeps a 15-bit key and a flag
  * marking the block discardable. Key 0x7fff marks an anonymous block. */
-extern int BlockSlotKeys[];
 
 inline unsigned GetSlotKey(int i) { return BlockSlotKeys[i] & 0x7fff; }
 inline unsigned char IsSlotInUse(int i) { return GetSlotKey(i) != 0; }
@@ -536,7 +535,7 @@ int FindShapeRecord(int shape)
 	ShapesFile.getEntry(shape, &entry);
 	for (i = 0; i < 1200; i++) {
 		ShapesFile.Flex::getEntry(i, &other);
-		if ((unsigned char)(other == entry))
+		if (other == entry)
 			return i;
 	}
 }

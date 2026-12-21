@@ -42,7 +42,7 @@ void FlexWriter::writeEntry(int i, FlexEntry *entry)
 {
 	if (entry->size == 0)
 		entry->clear();
-	if (!(int)DosWrite(handle, (hdr.valid() ? sizeof(FlexHeader) : 0L) + i * sizeof(FlexEntry), sizeof(FlexEntry),
+	if (!DosWrite(handle, (hdr.valid() ? sizeof(FlexHeader) : 0L) + i * sizeof(FlexEntry), sizeof(FlexEntry),
 		entry))
 		ReportError(0xa913);
 	fragmentation = -1;
@@ -63,11 +63,11 @@ void FlexWriter::write(int i, void far *buffer, long size, unsigned char quiet)
 	}
 	entry = FlexEntry(offset, size);
 	writeEntry(i, &entry);
-	if (!(int)entry.empty()) {
+	if (!entry.empty()) {
 		if (DosWrite(handle, entry.offset, entry.size, buffer)) {
 			if (verify) {
 				getEntry(i, &old);
-				if (!(int)(unsigned char)(old == entry))
+				if (!(old == entry))
 					ReportError(0xa918);
 				char before = 0, after = 0;
 				long i;
@@ -80,7 +80,7 @@ void FlexWriter::write(int i, void far *buffer, long size, unsigned char quiet)
 					ReportError(0xa919);
 			}
 		} else {
-			if (!(int)quiet)
+			if (!quiet)
 				ReportError(0xa914);
 			else
 				setError(0xa914);
@@ -110,7 +110,7 @@ void FlexWriter::writeBlock(int i, long block, long size, unsigned char quiet)
 	} else {
 		writeEntry(i, &entry);
 		if (!entry.empty() && !WriteHandleFromVoodoo(handle, entry.offset, entry.size, block)) {
-			if (!(int)quiet)
+			if (!quiet)
 				ReportError(0xa915);
 			else
 				setError(0xa914);
@@ -179,7 +179,7 @@ void FlexWriter::compact(void far *buffer, long size)
 	previous.clear();
 	for (index = 0; index < (int)hdr.count; index++) {
 		getEntry(index, &current);
-		if (!(int)current.empty() && (unsigned char)(current == previous)) {
+		if (!current.empty() && current == previous) {
 			current.clear();
 			printf("Clipped #%4d   ", index);
 		} else {

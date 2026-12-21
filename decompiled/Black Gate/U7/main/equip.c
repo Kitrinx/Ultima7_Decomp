@@ -3,6 +3,7 @@
  * Original folder unknown.
  */
 
+#include <dos.h>
 #include "objref.h"
 #include "lowlevel.h"
 #include "dosio.h"
@@ -22,8 +23,8 @@
 #include "voolook.h"
 #include "equip.h"
 #include "ready.h"
+#include "item.h"
 
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
 #define NUM_EQUIP_SLOTS 12
 
 /* the address of an NPC's equipment slot in the equipment list */
@@ -33,12 +34,6 @@
 
 MemoryAddress EquipList;
 
-extern unsigned char far Item_getQuantity(objref *ref);
-extern char far Item_delete(objref *ref);
-extern objref far Item_getContainer(objref *);
-extern unsigned char far Item_moveIntoContainer(objref *ref, objref container);
-extern void far Item_markEquipped(objref *);
-extern void far Item_setWeaponReady(objref *);
 
 inline char operator!=(const objref &a, const objref &b)
 {
@@ -49,10 +44,6 @@ inline char operator!=(const objref &a, const objref &b)
 #define IS_NPC(p) ((unsigned char)((CLASS_FLAGS(p) & CLASS_NPC) != 0))
 #define HAS_CONTENTS(p) ((unsigned char)(CLASS_FLAGS(p) & CLASS_CONTENTS))
 
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern unsigned char far Item_move(objref *, Loc, Loc, int);
-extern void far Item_move(objref *, unsigned char, int);
 
 unsigned char HasEquipUsecode(objref item)
 {
@@ -91,7 +82,7 @@ unsigned char EquipItem(ItemId item, ItemId wearer, unsigned char slot, unsigned
 	int npcNum;
 	ref.off = item.off;
 	unusedOwner.off = wearer.off;
-	npcNum = Item_getNpcNumber(&NPCRef(wearer.off));
+	npcNum = NPCRef(wearer).number();
 	if (npcNum != -1) {
 		/* slot 20 takes both hands, 21 both of slots 6 and 7 */
 		if (slot == 20)
@@ -124,7 +115,7 @@ unsigned char EquipItem(ItemId item, ItemId wearer, unsigned char slot, unsigned
 				PokeWord(EQUIP_SLOT(npcNum, slot), item.off);
 			Item_markEquipped(&ref);
 			if (slot == 1 || slot == 20) {
-				Item_setWeaponReady(&NPCRef(wearer.off));
+				Item_setWeaponReady(&NPCRef(wearer));
 			}
 			if (HasEquipUsecode(ref)) RunUsable(5, ref.off, -1);
 			return 1;

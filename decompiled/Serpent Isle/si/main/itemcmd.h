@@ -17,7 +17,7 @@ extern int FallbackFrames[];
 extern BitArray SteppedNPCs;
 extern BitArray HaltedNPCs;
 void InitNPCSets();
-int HasNPCStepped(int npcNum);
+unsigned char HasNPCStepped(int npcNum);
 void ClearSteppedNPCs();
 unsigned char Item_isFree(ItemId *object);
 unsigned char Item_hasNoType(ItemId *object);

@@ -1,9 +1,7 @@
 #ifndef OBJREF_H
 #define OBJREF_H
 
-#ifndef MK_FP
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
-#endif
+#include <dos.h>
 
 /* far, so its members take a far this. */
 struct far ItemRecord;

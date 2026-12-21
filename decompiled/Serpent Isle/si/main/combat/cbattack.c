@@ -30,47 +30,9 @@
 #include "ammo.h"
 #include "item.h"
 
-struct WeaponRef {
-	int index;
-	WeaponRef() {}
-	WeaponRef(int n) { index = n; }
-	void operator=(int n) { index = n; }
-	unsigned char isNull() { return index == 0; }
-	unsigned char isNone() { return index == -1; }
-};
-struct AmmoRef {
-	int index;
-	AmmoRef() {}
-	void operator=(int n) { index = n; }
-	unsigned char isNull() { return index == 0; }
-};
-
-struct Script {
-	unsigned char length, bytes[127];
-	Script() { length = 1; }
-	void append(int code) { AppendScriptByte(&length, code); }
-};
-
 int StrikeTargetX, StrikeTargetY, StrikeTargetZ;
 int AttackTargetZ;
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern "C" int far Item_greatestDeltaToItem(objref &ref, objref other);
-extern int far Item_greatestDeltaToCoords(objref &ref, CellCoord targetX, CellCoord targetY, unsigned targetZ);
-extern unsigned char far Item_getQualityFlags(objref *);
-extern unsigned char far Item_getDirToItem(objref *, objref, unsigned char);
-extern unsigned char far Item_getDirToCoords(objref *, Coord, Coord, unsigned char);
 extern int far FindWeaponAmmo(objref, int, objref far &);
-extern unsigned char far Item_getCharges(objref *ref);
-extern void far Item_setQuality(objref *, char);
-extern unsigned char far Item_getQuality(objref *ref);
-extern unsigned char far Item_getQuantity(objref *ref);
-extern char far Item_delete(objref *ref);
-extern unsigned char far Item_moveIntoContainer(objref *ref, objref container);
-extern unsigned char far CreateItem(objref *, TypeFrame);
-extern unsigned char far CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int);
-extern void far Item_storeQuantity(objref *, unsigned char);
-extern void far Item_setTemporary(objref *);
 extern "C" unsigned char far RollToHit(objref, objref, int);
 extern "C" void far PlaySoundAtItem(int, ItemId);
 
@@ -136,7 +98,7 @@ static char far PostAttackScript(objref actor, int number)
 		delta = Item_greatestDeltaToCoords(actor, AttackTargetX, AttackTargetY, AttackTargetZ);
 	if ((unsigned char)(Item_getQualityFlags(&actor) & QUALITY_BUSY))
 		return 0;
-	if (weapon.isNone()) {
+	if (weapon.none()) {
 		int monster = MonsterLookup.get(actor.type());
 		range = (unsigned char)MonsterRecords.get(monster)->range;
 		sound = MonsterRecords.get(monster)->attackSound();
@@ -231,8 +193,8 @@ char far StrikeItem(objref actor, objref target)
 	if (weapon.isNull())
 		weapon = -1;
 	StrikeTargetItem = target;
-	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(*(TypeFrame far *)&target.ptr()->typeFrame) >> 1));
-	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(*(TypeFrame far *)&target.ptr()->typeFrame) >> 1));
+	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
+	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
 	StrikeTargetZ = Item_getZ(&target) + gItemTypeInfo[target.type()].height / 2;
 	return ResolveAttack(actor, weapon.index);
 }
@@ -255,8 +217,8 @@ unsigned char far StrikeItemWithWeapon(objref actor, objref target, int weapon)
 	if (!target.valid())
 		return 0;
 	StrikeTargetItem = target;
-	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(*(TypeFrame far *)&target.ptr()->typeFrame) >> 1));
-	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(*(TypeFrame far *)&target.ptr()->typeFrame) >> 1));
+	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
+	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
 	StrikeTargetZ = Item_getZ(&target) + gItemTypeInfo[target.type()].height / 2;
 	return ResolveAttack(actor, weapon);
 }
@@ -300,7 +262,7 @@ static char far ResolveAttack(objref actor, int number)
 		delta = (unsigned)Item_greatestDeltaToItem(actor, StrikeTargetItem);
 	} else
 		delta = Item_greatestDeltaToCoords(actor, StrikeTargetX, StrikeTargetY, StrikeTargetZ);
-	if (weapon.isNone()) {
+	if (weapon.none()) {
 		int monster = MonsterLookup.get(actor.type());
 		range = (unsigned char)MonsterRecords.get(monster)->range;
 		damage = (unsigned char)MonsterRecords.get(monster)->damage;
@@ -433,7 +395,7 @@ static char far ResolveAttack(objref actor, int number)
 		return 0;
 	if (details.damage)
 		PlaySoundAtItem(details.type == 604 ? 95 : 125, StrikeTargetItem);    /* Glass Sword */
-	if (weapon.isNone())
+	if (weapon.none())
 		ApplyMonsterHit(actor, StrikeTargetItem, damage);
 	else if (details.type == 704)   /* powder keg */
 		ExplodePowderKeg(StrikeTargetItem);

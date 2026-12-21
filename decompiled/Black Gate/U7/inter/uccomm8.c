@@ -21,15 +21,9 @@
 #include "target.h"
 #include "gumpmgr.h"
 #include "partymov.h"
+#include "npcref.h"
 
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);
-extern objref AvatarRef;
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 

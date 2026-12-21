@@ -46,6 +46,7 @@
 #include "type.h"
 #include "preload.h"
 #include "systimer.h"
+#include "lsgump.h"
 #include "iteminfo.h"
 #include "collide.h"
 #include "u7map.h"
@@ -55,27 +56,6 @@
 #define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
 #define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
 #define IS_CLASS(p, f) ((char) (TYPE_CLASS(p) == (f)))
-
-/* floating text over the world or a dialog */
-struct Caption : Control {
-	int x, y;
-	String message;
-	Timer delay;
-	Caption(int, int, char *);
-	unsigned char showing() { return x != -1 && !Timer_hasFinished(&delay); }
-	void draw(View *);
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-};
-
-/* the save, load and options dialog */
-struct SaveGump : Control {
-	SaveGump();
-	~SaveGump();
-	void moveTo(int, int);
-	unsigned char handle(MouseState *);
-	void draw(View *);
-};
 
 /* sets up the dialog state once at startup; it holds no data of its own */
 struct GumpMgr {
@@ -459,7 +439,7 @@ unsigned char HandleWorldClick(MouseState *state, objref *out)
 	switch (result) {
 	case GUMP_OPEN_ITEM:
 		objref selected = WorldArea->selected();
-		if ((unsigned char)Item_isAvatar(&NPCRef(selected)) && IsNpcUnconscious(&NPCRef(selected))) {
+		if (Item_isAvatar(&NPCRef(selected)) && IsNpcUnconscious(&NPCRef(selected))) {
 			RunSaveDialog(&ShouldExitMainGameLoop);
 		} else {
 			DisplayItemDialog(selected, 0);
@@ -527,7 +507,7 @@ void ShowItemNameCaption(objref obj, MouseState *state)
 		shape = TYPE(ITEM(obj.off));
 		counted = IS_CLASS(ITEM(obj.off), TYPE_CLASS_QUANTITY);
 		if (counted)
-			quantity = (unsigned char)Item_getQuantity(&obj);
+			quantity = Item_getQuantity(&obj);
 		else
 			quantity = 0;
 		ProduceItemDisplayName(name, &objref(obj.off), quantity);

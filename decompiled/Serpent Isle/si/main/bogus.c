@@ -42,9 +42,7 @@
 #include "script.h"
 #include "actqueue.h"
 #include "keyring.h"
-
-extern objref far Item_getContainer(objref *);
-extern objref far GetContainedItem(objref *);
+#include "u7sound.h"
 
 struct Rect : Point {
 	int x1, y1;
@@ -53,23 +51,6 @@ struct Rect : Point {
 };
 
 inline unsigned char GetEquipmentSlot(unsigned shape) { return ReadyRecords.get(ReadyLookup.get(shape))->slot; }
-
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern unsigned char far Item_getQuantity(objref *ref);
-extern unsigned char far Item_isOkayToTake(objref *);
-extern void far Item_setOkayToTake(objref *);
-extern int far GetItemBeingDragged(objref *ref);
-extern unsigned char far ZapDetachedItem(objref *ref);
-extern unsigned char far CreateItem(objref *, TypeFrame);
-extern void far Item_setFrame(objref *, int);
-extern void far Item_setQuality(objref *, char);
-extern void far Item_setTemporary(objref *);
-extern void far Item_clearTemporary(objref *);
-extern char far Item_delete(objref *ref);
-extern unsigned char far Item_getQualityFlags(objref *);
-extern void far Item_setQualityFlags(objref *, unsigned char);
-extern "C" void far PlaySfx(unsigned char number, unsigned volume, int pan);
 
 int EarthquakeCount;
 unsigned char StompCounter = 0;
@@ -90,8 +71,8 @@ void far PickWorldCoordsOnItem(int x, int y, Coord *wx, Coord *wy, int *wz, objr
 		FindItemAtScreenPoint(target, x, y, &MainWorldView, &gShapeManager, 1);
 	if (target->valid()) {
 		int rise = (unsigned char)(target->z() + gItemTypeInfo[target->type()].height) * 4;
-		int w = GetFootprintX(*(TypeFrame far *)&target->ptr()->typeFrame);
-		int h = GetFootprintY(*(TypeFrame far *)&target->ptr()->typeFrame);
+		int w = GetFootprintX(target->ptr()->asTypeFrame());
+		int h = GetFootprintY(target->ptr()->asTypeFrame());
 		int tx, ty;
 		WorldCoordsToScreen(Item_getX(*target), Item_getY(*target), &tx, &ty);
 		int x0 = tx - w * 8 - rise - 8;
@@ -134,7 +115,7 @@ int far CountHeldItems(char allParty, objref container, int type, int quality, i
 			if (FindItemInContainer(&found, PartyMembers[i], 0, type, quality, frame)) {
 				do {
 					if (Item_getContainer(&found.current).type() != 522) {
-						if ((int)Item_getQuantity(&found.current) == 0)
+						if (!Item_getQuantity(&found.current))
 							quantity++;
 						else
 							quantity += Item_getQuantity(&found.current);
@@ -146,7 +127,7 @@ int far CountHeldItems(char allParty, objref container, int type, int quality, i
 		if (FindItemInContainer(&found, container, 0, type, quality, frame)) {
 			do {
 				if (Item_getContainer(&found.current).type() != 522) {
-					if ((int)Item_getQuantity(&found.current) == 0)
+					if (!Item_getQuantity(&found.current))
 						quantity++;
 					else
 						quantity += Item_getQuantity(&found.current);

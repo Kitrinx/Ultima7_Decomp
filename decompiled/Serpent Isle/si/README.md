@@ -1,19 +1,22 @@
-# Recovered Serpent Isle routines
+# *Ultima VII Part Two: Serpent Isle* (`SI.EXE`) Source Code
 
-Each admitted source recompiles under Borland C++ 2.0 to the shipped bytes exactly.
-Land a routine with `agents/tools/land.py --target si`; check the whole corpus with
-`agents/tools/verify_corpus.py --target si`. RELOC means every relocated operand was also checked by name.
-EXACT requires separate evidence for bindings the gate cannot resolve.
-Complete compiled units follow the original source layout; compound and library segments remain qualified.
-The top-level folders are the directories BG paths name (`common/`, `inter/`, `sound/`, `zevent/`,
-`usecode/`), plus `main/` (the build directory), `include/` and `runtime/` (identified library code).
-A file joins a folder by a BG path, an SI link group, a compiler-flag group, or its subsystem; each
-source header and the layout registry say which. The shipped paths name no sub-folder, so
-`main/combat/`, `main/schedule/`, `main/palette/`, `main/overlay/`, `main/xmm/`, `main/dos/`,
-`main/mem/`, `main/video/` and `sound/drv/` are inferred groupings.
-Inferred 8.3 filenames are marked in the layout registry; assembly remains `.asm`.
-Partial units land in `staging/`, unverified ones in `staging/pending/`; both exist only while in use.
-A module's header has its name and sits beside it; `include/` holds only headers for shared types.
+This directory contains the reconstructed C, C++, and x86 assembly source code for `SI.EXE` (*Ultima VII Part Two: Serpent Isle* with *The Silver Seed*, retail version `1.02s5 Final`). Compiled with Borland C++ 2.0 and Turbo Assembler 2.51, it links into a byte-for-byte match of the original retail executable. See [BUILD.md](BUILD.md) for build instructions.
+
+## Directory Layout
+
+*Serpent Isle* shares the core engine structure of *The Black Gate*, organized into the same top-level directories:
+
+- `main/` — The primary game engine and build directory, with subsystems grouped into `combat/`, `schedule/`, `palette/`, `overlay/`, `xmm/` (Voodoo extended-memory manager and flat-mode blitters), `dos/`, `mem/`, and `video/`.
+- `common/` — Shared world, item, chunk, map-view, schedule-table, resource-cache, and Flex archive code.
+- `inter/` — The Usecode virtual machine, debug console (`console.c`), and intrinsic functions (`UC_*`).
+- `sound/` — Audio management, speech streaming, and sound effects built on top of John Miles's Audio Interface Library (`AIL` V2.14, located in [`../../3rdparty/miles/`](../../3rdparty/miles/)).
+- `zevent/` — Mouse, keyboard, cursor, and AIL-backed system timer handling.
+- `include/` — Standalone headers for shared types (`objref.h`, `itemrec.h`, `geometry.h`, `view.h`, `npcshape.h`, `dosio.h`, `lowlevel.h`, etc.). Module-specific headers sit beside their `.c` files.
+- `usecode/` — Reconstructed Usecode scripts (`.use`) for all 1,237 functions in *Serpent Isle + The Silver Seed*.
+
+## Module Index
+
+The table below lists every compiled module in `SI.EXE`, its resident or overlay segment number, its byte offset and size in the shipped executable, and the compiler or assembler flags used to build it (`RELOC` indicates all relocated symbol references were verified by name as well as code bytes; `EXACT` indicates exact byte parity).
 
 | file | segment | file offset | bytes | form | flags | status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -100,7 +103,7 @@ A module's header has its name and sits beside it; `include/` holds only headers
 | `common/item.c` | 59 | 0x026969 | 10580 | whole segment | `-O -G -P -Z` | RELOC |
 | `common/loadreg.c` | 60 | 0x0292bd | 932 | whole segment | `-O -G -P -Z -d` | RELOC |
 | `common/mapview.c` | 61 | 0x029661 | 5134 | whole segment | `-O -G -P -Z` | RELOC |
-| `main/mem/memfree.c` | 62 | 0x02aa6f | 161 | whole segment | `-O -G -P` | RELOC |
+| `common/memfree.c` | 62 | 0x02aa6f | 161 | whole segment | `-O -G -P` | RELOC |
 | `common/memusage.c` | 63 | 0x02ab10 | 139 | whole segment | `-O -G` | RELOC |
 | `common/npcref.c` | 64 | 0x02ab9b | 6323 | whole segment | `-O -G -P` | RELOC |
 | `common/randseed.c` | 65 | 0x02c44e | 241 | whole segment | `-O -G -P` | RELOC |
@@ -145,7 +148,7 @@ A module's header has its name and sits beside it; `include/` holds only headers
 | `main/spellini.c` | 104 | 0x037bf5 | 860 | whole segment | `-O -G -P` | EXACT |
 | `main/jawgump.c` | 105 | 0x037f51 | 743 | whole segment | `-O -G -P` | EXACT |
 | `main/scrlgump.c` | 106 | 0x038238 | 456 | whole segment | `-O -G -P` | EXACT |
-| `main/sound/ail.asm` | 107 | 0x038400 | 6404 | whole segment | `/m /w+ /ml` | RELOC |
+| `../../3rdparty/miles/ail214/ail.asm` | 107 | 0x038400 | 6404 | whole segment | `/m /w+ /ml` | RELOC |
 | `sound/sounds.c` | 108 | 0x039d04 | 2399 | whole segment | `-O -G -P` | RELOC |
 | `sound/u7sound.c` | 109 | 0x03a663 | 3367 | whole segment | `-O -G -P -d -b-` | RELOC |
 | `zevent/getfont.asm` | 110 | 0x03b38a | 22 | whole segment | `/mx` | RELOC |
@@ -164,7 +167,7 @@ A module's header has its name and sits beside it; `include/` holds only headers
 | `main/dos/memfill.asm` | 123 | 0x03d5ca | 49 | whole segment | `/mx` | RELOC |
 | `main/dos/memmove.asm` | 124 | 0x03d5fc | 175 | whole segment | `/mx` | RELOC |
 | `main/mem/inthook.c` | 125 | 0x03d6ab | 144 | whole segment | `-O -G` | RELOC |
-| `main/errors.c` | 126 | 0x03d73b | 414 | whole segment | `-O -G -P` | RELOC |
+| `main/mem/errors.c` | 126 | 0x03d73b | 414 | whole segment | `-O -G -P` | RELOC |
 | `main/video/colormap.c` | 127 | 0x03d8d9 | 62 | whole segment | `-O -G` | RELOC |
 | `main/dos/doswrite.asm` | 128 | 0x03d918 | 165 | whole segment | `/mx` | RELOC |
 | `main/dos/dosread.asm` | 129 | 0x03d9be | 253 | whole segment | `/mx` | RELOC |
@@ -304,7 +307,7 @@ A module's header has its name and sits beside it; `include/` holds only headers
 | `inter/inter.c` | 303 | 0x083dc0 | 3489 | whole segment | `-O -G -P` | EXACT |
 | `inter/ucctrl.c` | 304 | 0x084cf0 | 86 | whole segment | `-O -G` | RELOC |
 | `inter/farstr.c` | 305 | 0x084d50 | 2243 | whole segment | `-O -G -P` | RELOC |
-| `main/console.c` | 306 | 0x085660 | 731 | whole segment | `-O -G -P -d` | RELOC |
+| `inter/console.c` | 306 | 0x085660 | 731 | whole segment | `-O -G -P -d` | RELOC |
 | `inter/uccomm6.c` | 307 | 0x085980 | 3155 | whole segment | `-O -P` | RELOC |
 | `inter/uccomm7.c` | 308 | 0x0866e0 | 2321 | whole segment | `-O -G -P` | EXACT |
 | `inter/uccomm8.c` | 309 | 0x0870a0 | 3236 | whole segment | `-O -P` | RELOC |

@@ -3,13 +3,36 @@
 
 #include "gumps.h"
 
-struct Caption;
+#include "vstring.h"
+#include "systimer.h"
+
+/* Floating text over the world or a dialog. */
+struct Caption : Control {
+	int x, y;
+	String message;
+	Timer delay;
+	Caption();
+	Caption(int, int, char *);
+	unsigned char showing() { return x != -1 && !Timer_hasFinished(&delay); }
+	void draw(View *);
+	void moveTo(int, int);
+	unsigned char handle(MouseState *);
+};
 struct GumpFile;
 struct GumpList;
 struct GumpMgr;
 struct GumpNode;
 struct SaveGump;
 struct WorldGump;
+
+/* The open item gumps, frontmost first. */
+struct GumpList : DoubleList {
+	GumpList() : DoubleList() {}
+	~GumpList() { List_removeAndDestroyAll(this); }
+	void prepend(Gump *);
+	void append(Gump *);
+	void bringToFront(DoubleLink *);
+};
 
 /* An open gump in the manager's list. */
 struct GumpNode : DoubleLink {

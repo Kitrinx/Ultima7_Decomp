@@ -8,9 +8,6 @@
 #include "actitem.h"
 #include "script.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* Stand: go to the scheduled spot and stand there. */
 void far RunStandSchedule(objref *npc)
 {

@@ -14,6 +14,7 @@
 #include "item.h"
 #include "mapview.h"
 #include "sprite.h"
+#include "bltshape.h"
 
 struct Point {
 	int x0, y0;
@@ -37,15 +38,12 @@ struct Bark {
 	Coord x, y;
 	int dx, dy;
 	unsigned char flags;
+	unsigned char active() { return shape != -1; }
+	unsigned char isText() { return textHeight != 0; }
+	unsigned char hasItem() { return item != 0; }
 };
 
 struct View { int id; long rowTable; Rect bounds; };
-
-extern int far MakeShapeFromImage(int);
-extern void far ShapeManager_drawInViewport(ShapeManager *, int, int, int, int, char, int);
-extern int far ShapeManager_getFrameCount(ShapeManager *shapes, int shape);
-
-#define IS_VALID(n) ((char)((n) != 0))
 #define SIGN(v) ((v) > 0 ? 1 : (v) < 0 ? -1 : 0)
 
 char far DoRectsOverlap(struct Rect *a, struct Rect *b)
@@ -198,13 +196,13 @@ int far Sprite_initMovingEffect(Bark *s, Coord x, Coord y, int dx, int dy, int s
 
 void far Sprite_free(Bark *s)
 {
-	if ((char)(s->shape != -1)) {
+	if (s->active()) {
 		/* shapes built from text or images live in these blocks */
 		if ((s->shape >= FIRST_FILE_BLOCK && s->shape < FIRST_BLOCK) ||
 			(s->shape >= FIRST_BLOCK && s->shape < SHAPE_HANDLES)) {
 			gShapeManager.releaseBlock(s->shape);
 		}
-		if (IS_VALID(s->item)) {
+		if (s->hasItem()) {
 			ItemSpritesChanged--;
 		}
 		s->shape = -1;
@@ -214,12 +212,12 @@ void far Sprite_free(Bark *s)
 int far Sprite_getScreenX(Bark *s)
 {
 	int x;
-	if (IS_VALID(s->item))
+	if (s->hasItem())
 		x = Item_getX(objref(s->item));
 	else
 		x = s->x;
 	x = (x - (int)gCamera.getCenterX()) * 8 + s->xOffset + 160;
-	if (IS_VALID(s->item))
+	if (s->hasItem())
 		x -= Item_getZ(&objref(s->item)) * 4;
 	return x;
 }
@@ -227,12 +225,12 @@ int far Sprite_getScreenX(Bark *s)
 int far Sprite_getScreenY(Bark *s)
 {
 	int y;
-	if (IS_VALID(s->item))
+	if (s->hasItem())
 		y = Item_getY(objref(s->item));
 	else
 		y = s->y;
 	y = (y - (int)gCamera.getCenterY()) * 8 + s->yOffset + 100;
-	if (IS_VALID(s->item))
+	if (s->hasItem())
 		y -= Item_getZ(&objref(s->item)) * 4;
 	return y;
 }
@@ -240,7 +238,7 @@ int far Sprite_getScreenY(Bark *s)
 void far Sprite_getScreenPos(Bark *s, int *x, int *y)
 {
 	int width, height;
-	if (IS_VALID(s->textHeight) && IS_VALID(s->item)) {
+	if (s->isText() && s->hasItem()) {
 		objref owner(s->item);
 		gShapeManager.getFrameSize(&width, &height, ITEM(owner.off)->typeFrame & 0x3ff, s->frame);
 		width = -width;

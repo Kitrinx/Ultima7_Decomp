@@ -20,16 +20,10 @@
 #include "npcref.h"
 #include "gtimer.h"
 #include "sche.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
-extern int DiscardedPathLength[2];
+#include "movepath.h"
 
 /* frames of the plant a patroller laid on a grave; this game no longer reads them */
 char GraveFlowerFrames[5] = { 1, 2, 3, 6, 7 };
-
-extern objref AvatarRef;
 
 /* Wake every patroller waiting at a stop (state 30). */
 void far ResumeWaitingPatrols()
@@ -94,7 +88,7 @@ void far RunPatrolSchedule(objref *npc)
 			FindNearestItem(&marker, Item_getX(*npc), Item_getY(*npc),
 				25, 0x80, 607 /* path */, 0xff, CUR_SCHED(npc).x);
 			if (marker.current.valid()) {
-				CUR_SCHED(npc).counter = (unsigned) (unsigned char) Item_getQuality(&marker.current);
+				CUR_SCHED(npc).counter = (unsigned) Item_getQuality(&marker.current);
 				result = StartPath(*npc, Item_getX(marker.current), Item_getY(marker.current),
 					Item_getZ(&marker.current), 100, DiscardedPathLength, 0);
 				if (result == 0)

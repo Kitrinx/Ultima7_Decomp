@@ -31,12 +31,10 @@ int ChunkItemLists[4][16][16];
 #define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define RECORD_KIND(rec) (*(unsigned char *)&ItemTypeClassFlags[TYPE_CLASS(rec)] & CLASS_RECORDS)
+#define RECORD_KIND(rec) ((unsigned char)CLASS_FLAGS(rec) & CLASS_RECORDS)
 #define TYPE_FLAGS(ref) CLASS_FLAGS(ITEM((ref)->off))
-#define IS_VALID(ref) ((char)((ref) != 0))
 #define IS_CLASS(rec, n) ((unsigned char)(TYPE_CLASS(rec) == (n)))
 #define HAS_TYPE_CLASS(rec) ((unsigned char)!IS_CLASS(rec, TYPE_CLASS_NONE))
-#define IS_NPC(rec) ((unsigned char)((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
 
 inline unsigned char GetLocationKind(ItemInfo far &info) { return (int)info.flags & 7; }
 inline char IsContained(ItemInfo far &info) { return GetLocationKind(info) >= LOCATION_CONTAINED; }
@@ -165,15 +163,14 @@ void far Item_clearTemporary(objref *ref)
 	MaskItemZAndStuff(ref, 0xf7);
 }
 
-int far Item_hasHitPoints(objref *ref)
+unsigned char far Item_hasHitPoints(objref *ref)
 {
 	return CLASS_FLAGS(ITEM(ref->off)) & CLASS_HIT_POINTS;
 }
 
 unsigned char far Item_hasQuantity(objref *ref)
 {
-	return (CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUANTITY) &&
-		!((unsigned char)((CLASS_FLAGS(ITEM(ref->off)) & CLASS_NPC) != 0));
+	return (CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUANTITY) && !ref->isNpc();
 }
 
 unsigned char far Item_hasQuality(objref *ref)
@@ -189,7 +186,7 @@ unsigned char far Item_isOkayToTake(objref *ref)
 	if ((unsigned char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
 		return Item_getQualityFlags(ref) & QUALITY_OKAY_TO_TAKE;
 	}
-	if ((unsigned char)Item_hasQuantity(ref)) {
+	if (Item_hasQuantity(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			flag = EXTRA(extra)->flags & 0x80;
@@ -207,7 +204,7 @@ void far Item_setOkayToTake(objref *ref)
 
 	if ((unsigned char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
 		Item_setQualityFlags(ref, Item_getQualityFlags(ref) | QUALITY_OKAY_TO_TAKE);
-	} else if ((unsigned char)Item_hasQuantity(ref)) {
+	} else if (Item_hasQuantity(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			EXTRA(extra)->flags |= 0x80;
@@ -223,7 +220,7 @@ void far Item_clearOkayToTake(objref *ref)
 
 	if ((unsigned char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
 		Item_setQualityFlags(ref, Item_getQualityFlags(ref) & ~QUALITY_OKAY_TO_TAKE);
-	} else if ((unsigned char)Item_hasQuantity(ref)) {
+	} else if (Item_hasQuantity(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			EXTRA(extra)->flags &= ~0x80;
@@ -314,10 +311,10 @@ void far Item_unequip(objref *ref)
 	unsigned char slot;
 	int npc;
 
-	if ((char)((unsigned char)((unsigned)info.flags & 7) == LOCATION_EQUIPPED)) {
+	if (IsEquipped(info)) {
 		Item_setLocationKind(ref, LOCATION_CONTAINED);
 		container = Item_getContainer(ref);
-		npc = Item_getNpcNumber(&NPCRef(container));
+		npc = NPCRef(container).number();
 		if (npc != -1) {
 			for (slot = 0; slot < 18; slot++) {
 				if (PeekWord(EquipList + npc * 36 + slot * 2) == ref->off) {
@@ -335,7 +332,7 @@ char far Item_getHitPoints(objref *ref)
 {
 	int extra;
 
-	if ((unsigned char)Item_hasHitPoints(ref)) {
+	if (Item_hasHitPoints(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			return EXTRA(extra)->hitPoints;
@@ -351,7 +348,7 @@ void far Item_setHitPoints(objref *ref, unsigned char value)
 {
 	int extra;
 
-	if ((unsigned char)Item_hasHitPoints(ref)) {
+	if (Item_hasHitPoints(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			EXTRA(extra)->hitPoints = value;
@@ -393,7 +390,7 @@ unsigned char far Item_getQuantity(objref *ref)
 {
 	int extra;
 
-	if ((char)Item_hasQuantity(ref)) {
+	if (Item_hasQuantity(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			return EXTRA(extra)->flags & 0x7f;
@@ -408,7 +405,7 @@ void far Item_storeQuantity(objref *ref, unsigned char quantity)
 {
 	int extra;
 
-	if ((char)Item_hasQuantity(ref)) {
+	if (Item_hasQuantity(ref)) {
 		quantity &= 0x7f;
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
@@ -423,7 +420,7 @@ unsigned char far Item_getQuality(objref *ref)
 {
 	int extra;
 
-	if ((char)Item_hasQuality(ref)) {
+	if (Item_hasQuality(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			return EXTRA(extra)->quality;
@@ -435,7 +432,7 @@ unsigned char far Item_getQuality(objref *ref)
 
 unsigned char far Item_getCharges(objref *ref)
 {
-	if ((char)Item_hasQuality(ref)) {
+	if (Item_hasQuality(ref)) {
 		return Item_getQuality(ref);
 	} else {
 		return 1;
@@ -446,7 +443,7 @@ void far Item_setQuality(objref *ref, char quality)
 {
 	int extra;
 
-	if ((char)Item_hasQuality(ref)) {
+	if (Item_hasQuality(ref)) {
 		if ((char)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
 			extra = ITEM(ref->off)->data.extra;
 			EXTRA(extra)->quality = quality;
@@ -972,8 +969,8 @@ unsigned char far ZapDetachedItem(objref *ref)
 		if (HAS_TYPE_CLASS(ITEM(ref->off)) && !IS_CLASS(ITEM(ref->off), TYPE_CLASS_BUILDING))
 			DetachItem(ref->off);
 		DetachedItems.off = ITEM(ref->off)->next;
-		if (IS_NPC(ITEM(ref->off))) {
-			GetNpcIbo(&npc, Item_getNpcNumber(&NPCRef(ref->off)));
+		if (ref->isNpc()) {
+			GetNpcIbo(&npc, NPCRef(ref->off).number());
 			if (npc == *ref) {
 				if (IS_CLASS(ITEM(ref->off), TYPE_CLASS_MONSTER))
 					Npc_freeMonsterNumber(&npc);
@@ -998,20 +995,17 @@ unsigned char far ZapDetachedItem(objref *ref)
 	return result;
 }
 
-int far GetItemBeingDragged(objref *ref)
+unsigned char far GetItemBeingDragged(objref *ref)
 {
 	ref->off = DetachedItems.off;
-	if (ref->off != 0) {
-		return 1;
-	}
-	return 0;
+	return ref->off != 0;
 }
 
 unsigned char far IsItemDetached(objref *ref)
 {
 	objref current = DetachedItems.off;
 
-	while (IS_VALID(current.off)) {
+	while (current.valid()) {
 		if (current == *ref)
 			return 1;
 		current = current.next();
@@ -1062,7 +1056,7 @@ extern "C" int far Item_greatestDeltaToItem(objref &ref, objref other)
 void far Item_setInvisible(objref *ref)
 {
 	Item_setQualityFlags(ref, Item_getQualityFlags(ref) | QUALITY_INVISIBLE);
-	if ((char)((CLASS_FLAGS(ITEM(ref->off)) & CLASS_NPC) != 0))
+	if (ref->isNpc())
 		CombatGroups.loseSightOf(ref->off);
 }
 
@@ -1165,7 +1159,7 @@ void far CheckItemLists(void)
 		for (j = 0; j < 16; j++)
 			for (i = 0; i < 16; i++) {
 				current = ChunkItemLists[k][j][i];
-				while (IS_VALID(current.off)) {
+				while (current.valid()) {
 					if ((current.off & 7) != 0 || current.off > ItemBufferBytes)
 						FatalError("Item list corrupt.\n");
 					current = current.next();

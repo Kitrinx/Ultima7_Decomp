@@ -61,8 +61,7 @@ long GetXMSBlockSize(void)
 	return ((long) (unsigned) XMSLargestKilobytes << 10);
 }
 
-/* Returns the size in DX:AX, where the call leaves it. */
 long GetExtendedMemorySize(void)
 {
-	GetXMSBlockSize();
+	return GetXMSBlockSize();
 }

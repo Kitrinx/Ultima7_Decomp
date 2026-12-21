@@ -20,8 +20,8 @@
 #include "oops.h"
 #include "fileutil.h"
 #include "colbuf.h"
+#include "npcref.h"
 
-extern objref AvatarRef;
 void far Npc_setSkinColor(objref *npc, unsigned char color);
 
 char IretStub = 0xcf;   /* an IRET: a handler that ignores its interrupt */

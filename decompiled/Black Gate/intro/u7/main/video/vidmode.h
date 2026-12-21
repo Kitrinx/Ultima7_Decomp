@@ -5,6 +5,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+extern char DisplayMode;
 void pascal SetDisplayMode(char mode);
 void ApplyModeColors(char mode);
 void far FindCrtStatusPort(void);

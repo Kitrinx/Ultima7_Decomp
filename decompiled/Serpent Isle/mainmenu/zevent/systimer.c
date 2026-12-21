@@ -9,13 +9,6 @@
 
 #define TICKS_PER_SECOND 60
 
-/* A stopwatch that can be stopped and restarted. */
-struct Stopwatch {
-	char running;
-	unsigned long start;
-	unsigned long total;
-};
-
 unsigned long TickCount = 0;        /* ticks, 60 a second */
 
 static HookRecord BiosClockHook = { 0, -1 };
@@ -92,7 +85,7 @@ void SetTimerSpeed(int rate)
 void Stopwatch_stop(Stopwatch *w)
 {
 	if (w->running) {
-		w->total += GetTickCount() - w->start;
+		w->total += GetTickCount() - w->startTime;
 		w->running = 0;
 	}
 }
@@ -100,13 +93,13 @@ void Stopwatch_stop(Stopwatch *w)
 unsigned long Stopwatch_getElapsed(Stopwatch *w)
 {
 	if (w->running)
-		return w->total + GetTickCount() - w->start;
+		return w->total + GetTickCount() - w->startTime;
 	return w->total;
 }
 
 void Stopwatch_waitUntil(Stopwatch *w, unsigned long t)
 {
-	while (t + w->start - GetTickCount() > 0)
+	while (t + w->startTime - GetTickCount() > 0)
 		;
 }
 

@@ -13,9 +13,6 @@
 #include "search.h"
 #include "actutil.h"
 #include "script.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 
 /* Blacksmith: heat a sword blank in the firepit, hammer it on the anvil and quench it in the trough. */

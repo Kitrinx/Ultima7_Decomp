@@ -12,17 +12,16 @@
 #include "npcref.h"
 #include "mapview.h"
 
-#define IS_VALID(r) ((char) ((r) != 0))
-#define KIND(b) ((char) ((int) (b) & 7))
-#define IS_KIND(b, k) ((char) (KIND(b) == (k)))
-#define FLAG(v, m) ((unsigned char) ((v) & (m)))
-#define NPC(r) GetNpcBufferForIbo((objref *)(r))
 #define ALIGNMENT(r) ((unsigned char) ((NPC(r)->status & 0x18) >> 3))
-#define IS_ATTACK_MODE(r, m) ((unsigned char) (Item_getQuality((objref *)(r)) == (m)))
+
+inline char IsOffMap(unsigned char flags)
+{
+	return (char)((int)flags & 7) == LOCATION_OFF_MAP;
+}
 
 inline char GetAttackMode(NPCRef r)
 {
-	return Item_getQuality((objref *)&r.off);
+	return Item_getQuality(&r);
 }
 
 unsigned char IsAvatarInCombat(void)
@@ -69,19 +68,19 @@ void Combat::clearMarks()
 
 void Combat::addMovePoints()
 {
-	int npc;
+	objref npc;
 	unsigned char dexterity;
 	ItemInfo info;
 	int i;
 
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
-		if (IS_VALID(npc)) {
-			info = GetItemZAndStuff((objref *)&npc);
-			if (!(IS_KIND(info.flags, 4) ? 0 : (int) IsItemInCellWindow(npc)))
+		GetNpcIbo(&npc, i);
+		if (npc.valid()) {
+			info = GetItemZAndStuff(&npc);
+			if (!((char)IsOffMap(info.flags) ? 0 : (int) IsItemInCellWindow(npc)))
 				continue;
-			if (!FLAG(Item_getQualityFlags((objref *)&npc), QUALITY_BUSY) && !IsNpcUnconscious((objref *)&npc)) {
-				dexterity = Npc_getDexterity((objref *)&npc);
+			if (!(unsigned char)(Item_getQualityFlags(&npc) & QUALITY_BUSY) && !IsNpcUnconscious(&npc)) {
+				dexterity = Npc_getDexterity(&npc);
 				if (movePoints[i] + dexterity < 56)
 					movePoints[i] += dexterity;
 				else
@@ -101,11 +100,11 @@ void Combat::clearMovePoints()
 
 char Combat::isProtectee(int n)
 {
-	int npc;
+	objref npc;
 
-	GetNpcIbo((objref *)&npc, n);
-	if (IS_VALID(npc))
-		return leaders[ALIGNMENT(&npc)] == Item_getNpcNumber((objref *)&npc);
+	GetNpcIbo(&npc, n);
+	if (npc.valid())
+		return leaders[ALIGNMENT(&npc)] == Item_getNpcNumber(&npc);
 	return 0;
 }
 
@@ -117,19 +116,19 @@ unsigned char IsAvatarAutoAttack(void)
 /* evil and chaotic NPCs still in the fight */
 int Combat::countEnemies()
 {
-	int npc;
+	objref npc;
 	ItemInfo info;
 	int i, count;
 
 	count = 0;
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
-		if (IS_VALID(npc)) {
-			info = GetItemZAndStuff((objref *)&npc);
-			if (!(IS_KIND(info.flags, 4) ? 0 : (int) IsItemInCellWindow(npc)))
+		GetNpcIbo(&npc, i);
+		if (npc.valid()) {
+			info = GetItemZAndStuff(&npc);
+			if (!((char)IsOffMap(info.flags) ? 0 : (int) IsItemInCellWindow(npc)))
 				continue;
 			if (NPC(&npc)->workType == WORK_COMBAT && (ALIGNMENT(&npc) == 2 || ALIGNMENT(&npc) == 3)
-				&& !IsNpcUnconscious((objref *)&npc) && !IS_ATTACK_MODE(&npc, ATTACK_FLEE))
+				&& !IsNpcUnconscious(&npc) && !(unsigned char)(Item_getQuality(&npc) == ATTACK_FLEE))
 				count++;
 		}
 	}

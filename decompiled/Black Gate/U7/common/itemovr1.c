@@ -31,8 +31,6 @@ struct Contents {
 	int first;
 };
 
-extern int NpcItemRefs[];
-
 inline unsigned char IsInContainer(objref *r)
 {
 	ItemInfo info = GetItemZAndStuff(r);
@@ -102,8 +100,8 @@ unsigned char far CloneItem(objref *source)
 	if (copy.valid()) {
 		SetItemZAndStuff(&copy, GetItemZAndStuff(source));
 		Item_setHitPoints(&copy, Item_getHitPoints(source));
-		Item_storeQuantity(&copy, (unsigned char)Item_getQuantity(source));
-		Item_setQuality(&copy, (unsigned char)Item_getQuality(source));
+		Item_storeQuantity(&copy, Item_getQuantity(source));
+		Item_setQuality(&copy, Item_getQuality(source));
 		Item_setQualityFlags(&copy, Item_getQualityFlags(source));
 		Item_setQualityFlags(&copy, Item_getQualityFlags(&copy) & ~0x20);
 		if (Item_isOkayToTake(source)) {
@@ -123,7 +121,7 @@ unsigned char far CanStackWith(objref *first, objref second)
 
 	if (gItemTypeInfo[type].typeClass == TYPE_CLASS_QUANTITY && ITEM_TYPE(ITEM(second.off)) == type &&
 		(HasQuantityFrames(type) || FRAME(ITEM(first->off)) == FRAME(ITEM(second.off)))) {
-		quantity = (unsigned char)Item_getQuantity(first) + (unsigned char)Item_getQuantity(&second);
+		quantity = Item_getQuantity(first) + Item_getQuantity(&second);
 		if (quantity <= MAX_STACK) {
 			return 1;
 		}

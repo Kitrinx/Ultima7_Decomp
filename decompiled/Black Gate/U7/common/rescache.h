@@ -1,9 +1,34 @@
 #ifndef RESCACHE_H
 #define RESCACHE_H
 
+#include "cacheent.h"
+
 class CacheManager;
-struct RecordCache;
-struct CacheEntry;
+
+/* The memory pool the managers load into. */
+struct RecordCache {
+	CacheEntryPool pool;
+	unsigned long capacity;
+	CacheManager *manager;
+	unsigned long allocation;
+	unsigned long end;
+	CacheEntry *firstGap;
+	CacheEntry *first;
+	CacheEntry *mru;
+	int count;
+	unsigned long used;
+	unsigned char checking;
+	unsigned long blocks() { return count; }
+	void charge(long n) { used += n; }
+	int percentage() { return 100UL * used / capacity; }
+};
+
+class CacheManager {
+public:
+	RecordCache *own;
+	virtual void setSlot(int i, CacheEntry *p) = 0;
+	virtual void releaseSlot(int i, CacheEntry *p, unsigned char keep) = 0;
+};
 
 unsigned long far ShrinkCache(RecordCache *cache, long amount);
 unsigned long far Cache_allocateAddress(RecordCache *cache, unsigned long size, int id);

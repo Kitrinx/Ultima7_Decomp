@@ -1,25 +1,20 @@
-# Usecode
+# *The Black Gate* Usecode Source
 
-The `.use` files here compile in the order `usecode.lnk` gives, against the names in
-`usecode.uh`, as Origin's were. To build:
+This folder contains the decompiled Usecode scripts (`.use`) for *Ultima VII: The Black Gate + The Forge of Virtue*. The scripts compile in the order listed in `usecode.lnk` against the shared intrinsic and constant declarations in `usecode.uh`.
 
-    u7ucproj project.u7p <directory>
+## Building
 
-`u7ucproj` comes from the `ultima7-usecode` package. That writes `USECODE`, `LINKDEP1` and
-`LINKDEP2`; copy all three into the game's `STATIC` folder. With `--check` the build also fails
-unless `USECODE` matches the shipped file.
+First build the Usecode toolchain in `ultima7-usecode`, then run `u7ucproj` against `project.u7p`:
 
-When changing it:
+```sh
+u7ucproj project.u7p <output-directory>
+```
 
-- A usable's number comes from its `usableindex` line in `usecode.uh`. A routine keeps the
-  number `usecode.map` holds for its name; a new routine takes the next free number, and
-  the build adds it to the map. A renamed routine is a new one, unless `#id(0x...)` after
-  its name keeps the old number.
-- A new file is added to `usecode.lnk`.
-- The build puts any function a call names in the caller's link table, sizes the locals to
-  the slots used, and refuses a call with the wrong argument count or one whose result is
-  used when there is none, or left unused when there is one.
-- To run a function the engine loads it with everything it can call: 35 functions and
-  65,389 bytes at most. The build refuses anything past that, and writes nothing.
-- A function marked `#linear` or `#bytes` is written in a form the readable one cannot yet
-  say; it compiles as it stands.
+This generates `USECODE`, `LINKDEP1`, and `LINKDEP2`, which go into the game's `STATIC/` directory. Passing `--check` verifies that the compiled `USECODE` archive matches the original retail file byte for byte. Note that `u7ucproj` rewrites `usecode.map` in place during every build (including `--check`), so run `--check` on a temporary copy of this folder if you do not want `usecode.map` touched.
+
+## Modifying Scripts
+
+- **Function IDs**: Shape-bound functions ("usables") get their IDs from `usableindex` entries in `usecode.uh`. Helper routines keep the IDs recorded in `usecode.map`; newly added routines are assigned the next available ID automatically. If you rename an existing routine and want it to keep its old ID, annotate it with `#id(0x...)`.
+- **Adding files**: Append any new `.use` file to `usecode.lnk`.
+- **Type and call checking**: The compiler automatically builds each function's external call table, sizes local variable slots, checks argument counts, and flags mismatched return-value usage.
+- **Engine loader limits**: At runtime, the DOS interpreter loads a called function together with its entire transitive call graph—at most **35 functions** and **65,389 bytes** at once. The compiler refuses to write output if a call chain exceeds those limits so you cannot accidentally build an archive the original engine cannot load.

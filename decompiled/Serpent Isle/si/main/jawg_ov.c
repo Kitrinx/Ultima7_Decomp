@@ -27,8 +27,6 @@
 #define TEETH_RIGHT     20
 #define TEETH_BOTTOM    20
 
-struct PointOffset { int x, y; };
-
 /* where each tooth sits in the jawbone */
 PointOffset far ToothOffsets[TOOTH_COUNT] = {
 	{ 34, 19 }, { 32, 30 }, { 31, 37 }, { 31, 44 }, { 28, 52 }, { 31, 57 },

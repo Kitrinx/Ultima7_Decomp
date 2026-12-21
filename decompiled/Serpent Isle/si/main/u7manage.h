@@ -103,14 +103,11 @@ void ClearBlockTable(int *p);
 void ResetViewport(void);
 #ifdef __cplusplus
 extern "C" {
-int far MakeShapeFromImage(int source);
-
 #endif
+int far MakeShapeFromImage(int source);
 void SetDataDirectories(void);
 #ifdef __cplusplus
 }
-int far MakeShapeFromImage(int source);
-
 #endif
 unsigned ResolveViewHandle(unsigned h);
 void OpenShapeManager(void);
@@ -129,7 +126,5 @@ extern char *GumpsFileName;
 extern char *PaperdollFileName;
 extern char *FontsFileName;
 extern char *SpritesFileName;
-
-int far MakeShapeFromImage(int source);
 
 #endif

@@ -43,7 +43,7 @@ unsigned char BargeAnimationDue = 1;
 extern Coord far Item_getX(objref &);
 extern Coord far Item_getY(objref &);
 extern unsigned char far PlaceItem(objref *, Loc, Loc, int);
-extern int far GetItemBeingDragged(objref *ref);
+extern unsigned char far GetItemBeingDragged(objref *ref);
 extern unsigned char far Item_detach(objref *ref);
 extern void far Item_setFrame(objref *, int);
 extern void far Item_setZ(objref *, int);

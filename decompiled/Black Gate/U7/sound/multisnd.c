@@ -3,25 +3,9 @@
  * Folder chosen by subsystem.
  */
 
-#define SOUND_SLOTS 20
+#include "u7sound.h"
 
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);
-
-struct SoundSlot {
-	int handle;
-	char count;
-	char sfx;
-	void reset();
-};
-
-/* The slots and the index of the current one. */
-struct SoundSlotTable {
-	int current;
-	SoundSlot slots[SOUND_SLOTS];
-	SoundSlotTable();
-	void playCurrent();
-	void adjustCount(char, char);
-};
 
 SoundSlotTable SoundSlots;
 

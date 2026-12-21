@@ -16,9 +16,7 @@
 #include "barge.h"
 
 #define ITEM_TYPE(record) ((record)->typeFrame & 0x3ff)
-#define FRAME(record) (((record)->typeFrame & 0x7c00) >> 10)
-#define TYPE_CLASS(record) (gItemTypeInfo[ITEM_TYPE(record)].typeClass)
-#define IS_CLASS(record, n) ((unsigned char)(TYPE_CLASS(record) == (n)))
+#define IS_CLASS(record, n) ((unsigned char)(gItemTypeInfo[ITEM_TYPE(record)].typeClass == (n)))
 #define IS_NPC(type) ((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[type].typeClass] & CLASS_NPC) != 0))
 #define BARGE(extra) ((BargeInfo far *)MK_FP(ItemBufferSegment, (extra)))
 
@@ -43,7 +41,7 @@ unsigned char BargeAnimationDue = 1;
 extern Coord far Item_getX(objref &);
 extern Coord far Item_getY(objref &);
 extern unsigned char far PlaceItem(objref *, Loc, Loc, int);
-extern int far GetItemBeingDragged(objref *ref);
+extern unsigned char far GetItemBeingDragged(objref *ref);
 extern unsigned char far Item_detach(objref *ref);
 extern void far Item_setFrame(objref *, int);
 extern void far Item_setZ(objref *, int);
@@ -468,12 +466,12 @@ char far Barge_rise(objref &barge)
 	FindArea(&items, x1, y1, x2, y2, FIND_NO_NPCS, -1, 255, 255);
 	while (items.found()) {
 		object = items.current;
-		type = ITEM_TYPE(object.ptr());
+		type = object.type();
 		if ((HasTypeClass(object)
 			&& ((unsigned char)gItemTypeInfo[type].solid || (unsigned char)gItemTypeInfo[type].bargePart)
-			&& Item_getZ(&object) >= z && ITEM_TYPE(object.ptr()) != 969)
-			|| ITEM_TYPE(object.ptr()) == 787) {
-			if ((unsigned char)(Item_getZ(&object) + gItemTypeInfo[ITEM_TYPE(object.ptr())].height) > 15) {
+			&& Item_getZ(&object) >= z && object.type() != 969)
+			|| object.type() == 787) {
+			if ((unsigned char)(Item_getZ(&object) + gItemTypeInfo[object.type()].height) > 15) {
 				rise = 0;
 				break;
 			}
@@ -519,11 +517,11 @@ char far Barge_descend(objref &barge)
 	FindArea(&items, x1, y1, x2, y2, FIND_NO_NPCS, -1, 255, 255);
 	while (items.found()) {
 		object = items.current;
-		type = ITEM_TYPE(object.ptr());
+		type = object.type();
 		if ((HasTypeClass(object)
 			&& ((unsigned char)gItemTypeInfo[type].solid || (unsigned char)gItemTypeInfo[type].bargePart)
-			&& Item_getZ(&object) >= z && ITEM_TYPE(object.ptr()) != 969)
-			|| ITEM_TYPE(object.ptr()) == 787) {
+			&& Item_getZ(&object) >= z && object.type() != 969)
+			|| object.type() == 787) {
 			count++;
 			FindItem(&items);
 			Item_detach(&object);
@@ -653,7 +651,7 @@ TypeFrame far RotateShapeBack(TypeFrame typeFrame)
 void far LeaveVehicle()
 {
 	if (CurrentVehicle != 0) {
-		if (CurrentVehicle != 1 && ITEM_TYPE(objref(CurrentVehicle).ptr()) == SAILS)
+		if (CurrentVehicle != 1 && objref(CurrentVehicle).type() == SAILS)
 			RunUsable(1, CurrentVehicle, 0xffff);
 		CurrentVehicle = 0;
 		ActiveBarge = 0;

@@ -11,9 +11,6 @@
 
 #define CLASS_FLAGS(type) (ItemTypeClassFlags[gItemTypeInfo[(type) & 0x3ff].typeClass])
 
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
 inline void SetItemType(objref *r, int type)
 {
 	unsigned frame = (ITEM(r->off)->typeFrame & 0xfc00) >> 10;

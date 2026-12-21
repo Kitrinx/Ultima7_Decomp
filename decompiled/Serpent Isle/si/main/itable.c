@@ -2,6 +2,7 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
+#include <dos.h>
 #include "activity.h"
 #include "view.h"
 #include "itemrec.h"
@@ -29,8 +30,8 @@
 #include "mapview.h"
 #include "u7ibuf.h"
 #include "itable.h"
+#include "item.h"
 
-#define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
 typedef unsigned char boolean;
 
 #define SHAPE_AMULET        955
@@ -40,15 +41,6 @@ typedef unsigned char boolean;
 
 /* where a type class 11 item stands, kept in its extra record */
 struct PositionRecord { unsigned char cellX, cellY, region; };
-
-extern char far Item_getHitPoints(objref *ref);
-extern void far Item_setHitPoints(objref *, unsigned char);
-extern unsigned char far Item_getQualityFlags(objref *);
-
-extern Coord far Item_getX(objref &);
-extern Coord far Item_getY(objref &);
-extern unsigned char far Item_move(objref *, Loc, Loc, int);
-extern int far GetClothingWarmth(objref npc);
 
 /* Virtue stones and amulets remember where they were marked. */
 inline boolean KeepsPosition(objref *ref)
@@ -285,7 +277,7 @@ void UpdateNPCStatus()
 				if (GetNpcBufferForIbo(&ref)->moving(0x10) &&
 					!HasStatus(&ref, NPC_ASLEEP) && !HasStatus(&ref, NPC_PARALYZED) &&
 					!GetItemFlags(&ref, 0x20) && GetNpcBufferForIbo(&ref)->workType != WORK_STAND &&
-					!(unsigned char)HasNPCStepped(Item_getNpcNumber(&ref))) {
+					!HasNPCStepped(Item_getNpcNumber(&ref))) {
 					ActionQueue.add(ref.off, (char *)MakeScript(SCRIPT_NO_HALT, 0x57, 1, 0xff, SCRIPT_END));
 				}
 				if (Item_getHitPoints(&ref) > 0 && GenerateRandomIntegerInRange(1000) < 100) {

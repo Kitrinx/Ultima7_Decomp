@@ -22,6 +22,7 @@
 #include "monsters.h"
 #include "text.h"
 #include "combmode.h"
+#include "legalmov.h"
 
 struct Coord {
 	int v;
@@ -41,8 +42,6 @@ struct CellCoord : Coord {
 	CellCoord(const Coord &c) { v = c.v; }
 	CellCoord(const Loc &l) { v = l.v; }
 };
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) NPC(p)->schedules[NPC(p)->currentSchedule]
 inline unsigned char IsProtecting(objref *p) { return Item_getQuality(p) == ATTACK_PROTECT; }
 inline unsigned char IsInGroup(objref *p) { return CombatGroups.leaders[GetAlignment(p)] != -1; }
 
@@ -50,7 +49,6 @@ int SummonTypes[10] = {528, 514, 532, 337, 501, 505, 504, 530, 517, 661};
 unsigned char SummonCounts[10] = {4, 4, 2, 1, 1, 1, 1, 4, 8, 3};
 unsigned char SummonOdds[10] = {50, 65, 69, 73, 77, 81, 85, 89, 95, 100};
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);
-extern unsigned char far CanItemMoveTo(CellCoord, CellCoord, int, ItemId);
 /* damage type 1 is fire */
 inline unsigned char IsImmuneToFire(int type)
 {

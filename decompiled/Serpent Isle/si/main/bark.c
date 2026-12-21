@@ -17,6 +17,8 @@
 #include "item.h"
 #include "type.h"
 #include "cullmask.h"
+#include "savegame.h"
+#include "npcref.h"
 
 struct Point {
 	int x0, y0;
@@ -40,9 +42,6 @@ struct Bark {
 	unsigned char isText() { return textHeight != 0; }
 	void offset(int x, int y) { xOffset = x; yOffset = y; }
 };
-
-extern unsigned char SaveLoadActive;
-extern objref AvatarRef;
 
 #define MK_FP(seg, off) ((void _seg *)(seg) + (void near *)(off))
 inline unsigned char IsCreature(objref r) {

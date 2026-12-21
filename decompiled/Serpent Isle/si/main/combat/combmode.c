@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 349 (file offsets 0x0a8780 to 0x0a920c, 2700 bytes).
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
-
-/* path: combmode.c */
 #include "lowlevel.h"
 #include "activity.h"
 #include "iteminfo.h"
@@ -22,6 +20,8 @@
 #include "monsters.h"
 #include "text.h"
 #include "combmode.h"
+#include "u7sound.h"
+#include "legalmov.h"
 
 struct Coord {
 	int v;
@@ -41,29 +41,17 @@ struct CellCoord : Coord {
 	CellCoord(const Coord &c) { v = c.v; }
 	CellCoord(const Loc &l) { v = l.v; }
 };
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) NPC(p)->schedules[NPC(p)->currentSchedule]
 inline unsigned char IsProtecting(objref *p) { return Item_getQuality(p) == ATTACK_PROTECT; }
 inline unsigned char IsInGroup(objref *p) { return CombatGroups.leaders[GetAlignment(p)] != -1; }
 
 int SummonTypes[8] = {528, 514, 532, 337, 501, 530, 517, 661};
 unsigned char SummonCounts[8] = {4, 4, 2, 1, 1, 4, 8, 3};
 unsigned char SummonOdds[8] = {50, 65, 69, 73, 77, 89, 95, 100};
-extern "C" void far PlaySfx(unsigned char number, unsigned volume, int pan);
-extern unsigned char far CanItemMoveTo(CellCoord, CellCoord, int, ItemId);
 /* damage type 1 is fire */
 inline unsigned char IsImmuneToFire(int type)
 {
 	return (MonsterRecords.get(type)->immune >> 1) & 1;
 }
-
-struct MonsterRef {
-	int index;
-	MonsterRef() {}
-	MonsterRef(int n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	unsigned char none() { return index == 0; }
-};
 
 unsigned char far IsTargeting(objref *actor, objref other)
 {

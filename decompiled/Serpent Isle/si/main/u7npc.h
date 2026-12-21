@@ -4,7 +4,15 @@
 #include "activity.h"
 #include "typefram.h"
 
-struct NpcSaver;
+#include "datanode.h"
+
+struct NpcSaver : DataNode {
+	int unused;
+	char *name();
+	void load(char *dir);
+	void save(char *dir);
+	void refresh(char *dir);
+};
 
 #define NPC_COUNT           356
 
@@ -99,12 +107,14 @@ void far Npc_pushSchedule(objref *who, char activity, int x, int y, char counter
 void far Npc_popSchedule(objref *who, int result);
 
 NpcBuffer far *far GetNpcBufferForIbo(objref *ref);
+#define NPC(p) GetNpcBufferForIbo(p)
+#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 unsigned char far Npc_getStrength(objref *ref);
 unsigned char far Npc_getDexterity(objref *ref);
 unsigned char far Npc_getIntelligence(objref *ref);
 unsigned char far Npc_getCombat(objref *ref);
 int far Npc_getLevel(objref *ref);
-int far Item_isAvatar(objref *ref);
+unsigned char far Item_isAvatar(objref *ref);
 unsigned char far CreateNpc(objref *ref, TypeFrame far &shape, CellCoord x, CellCoord y, int z);
 void far GetNpcIbo(objref *ref, int number);
 int far Item_getNpcNumber(objref *ref);
@@ -133,6 +143,9 @@ inline char IsBlocked(objref *who)
 /* Accessors for an NPC's buffer record. */
 inline unsigned char IsInParty(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_IN_PARTY) != 0; }
 inline unsigned char IsDead(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_DEAD) != 0; }
+inline unsigned char IsAsleep(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_ASLEEP) != 0; }
+inline unsigned char IsParalyzed(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_PARALYZED) != 0; }
+inline unsigned char HasOppressor(objref *who) { return GetNpcBufferForIbo(who)->oppressor != -1; }
 inline unsigned char GetAlignment(objref *who) { return (GetNpcBufferForIbo(who)->status & 0x18) >> 3; }
 inline unsigned char GetFacing(objref *who) { return GetNpcBufferForIbo(who)->status & 7; }
 inline unsigned char HasTarget(objref *who) { return GetNpcBufferForIbo(who)->primaryTarget != -1; }

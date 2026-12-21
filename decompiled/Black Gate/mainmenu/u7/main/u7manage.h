@@ -28,9 +28,15 @@ struct CacheEntry {
 	CacheEntry *older;
 };
 
+/* A fixed array of entries with a free list through next. */
+struct CacheEntryPool {
+	int capacity;
+	CacheEntry *entries, *free;
+};
+
 /* The memory pool the managers load into. */
 struct RecordCache {
-	char entryPool[6];
+	CacheEntryPool pool;
 	unsigned long capacity;
 	CacheManager *manager;
 	unsigned long allocation;

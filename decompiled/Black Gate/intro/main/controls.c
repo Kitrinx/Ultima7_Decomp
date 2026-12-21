@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include "oops.h"
 #include "controls.h"
+#include "intro.h"
 
 #define ENDSHAPE_HEAD   30
 #define ENDSHAPE_EYES   31
@@ -12,7 +13,6 @@
 #define MOUTH_CLOSED    10      /* frame of the shut mouth */
 #define SIGN(n)         ((n) < 0 ? -1 : 1)
 
-extern char *StaticPath;
 char *DataPath(char *dir, char *name);
 
 void *ControlNode::operator new(unsigned)

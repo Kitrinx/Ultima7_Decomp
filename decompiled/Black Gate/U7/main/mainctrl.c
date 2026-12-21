@@ -42,17 +42,9 @@
 #include "palfade.h"
 #include "npcref.h"
 #include "mainctrl.h"
+#include "cheat.h"
 
-extern char CheatsEnabled;
-extern unsigned char FrameRateShown;
 
-extern void far ShowDebugMenu();
-extern void far ShowReadableTexts();
-extern void far ConsoleBlankLine(int, int);
-extern void far ConsolePrintAt(int, int, char *, ...);
-extern void far ConsolePrintAndWait(int, int, char *, ...);
-extern void far CheatPlaySound();
-extern void far EmptyPickedContainer();
 
 inline unsigned char WrapDir(int dir) { return dir & 7; }
 
@@ -326,17 +318,17 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 					for (i = 1; i < 12; i++)
 						ConsoleBlankLine(1, i);
 					ConsolePrintAt(1, 1, "Path Data");
-					ConsolePrintAt(1, 3, "Qual=%3d", (unsigned char)Item_getQuality(&selected));
-					ConsolePrintAt(1, 5, "Code=%s", GetGameText(4, (unsigned char)Item_getQuality(&selected) & 31));
+					ConsolePrintAt(1, 3, "Qual=%3d", Item_getQuality(&selected));
+					ConsolePrintAt(1, 5, "Code=%s", GetGameText(4, Item_getQuality(&selected) & 31));
 					for (i = 32, line = 0; i <= 128; i <<= 1, line++)
 						ConsolePrintAt(1, line + 7, "%s:  %c", GetGameText(4, line + 26),
-							(char)((unsigned char)Item_getQuality(&selected) & i ? 'Y' : 'N'));
+							(char)(Item_getQuality(&selected) & i ? 'Y' : 'N'));
 					ConsolePrintAndWait(1, 11, "Hit a key.");
 					ShowPointer();
 				} else {
 					CheatPrintfAtCoordsWait(1, 1, "Ref = %d, @%x %x %x\nType = %d, Frame = %d, Qual = %d)",
 						selected.off, x.value, y.value, z, selected.ptr()->typeFrame & 0x3ff,
-						(selected.ptr()->typeFrame & 0x7c00) >> 10, (unsigned char)Item_getQuality(&selected));
+						(selected.ptr()->typeFrame & 0x7c00) >> 10, Item_getQuality(&selected));
 				}
 			}
 			break;

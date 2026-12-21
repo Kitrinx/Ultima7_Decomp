@@ -20,17 +20,12 @@
 #define ITEM_TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define TYPE_CLASS(rec) (gItemTypeInfo[ITEM_TYPE(rec)].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define HAS_CONTENTS(rec) ((char)(CLASS_FLAGS(rec) & CLASS_CONTENTS))
-#define IS_NPC(rec) ((char)((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 
 #define MAX_STACK 100
 
 struct Contents {
 	int first;
 };
-
-extern int NpcItemRefs[];
 
 inline unsigned char IsInContainer(objref *r)
 {
@@ -50,10 +45,10 @@ char far MoveContents(objref *source, objref *dest)
 	objref current;
 	int npc, i;
 
-	if (HAS_CONTENTS(ITEM(source->off)) && HAS_CONTENTS(ITEM(dest->off))) {
+	if (source->isContainer() && dest->isContainer()) {
 		from = ITEM(source->off)->data.extra;
 		to = ITEM(dest->off)->data.extra;
-		if (IS_NPC(ITEM(source->off))) {
+		if (source->isNpc()) {
 			objref actor;
 			actor = objref(source->off);
 			npc = Item_getNpcNumber(&actor);
@@ -85,7 +80,7 @@ unsigned char far CloneItem(objref *source)
 	unsigned saved;
 	int npc;
 
-	if (IS_NPC(ITEM(source->off))) {
+	if (source->isNpc()) {
 		CreateNpc(&copy, TypeFrame(ITEM(source->off)->typeFrame), 0, 0, 0);
 		npc = Item_getNpcNumber(&copy);
 		saved = GetCachedNpcBuffer(&NpcPool, npc)->nextFree;
@@ -102,8 +97,8 @@ unsigned char far CloneItem(objref *source)
 	if (copy.valid()) {
 		SetItemZAndStuff(&copy, GetItemZAndStuff(source));
 		Item_setHitPoints(&copy, Item_getHitPoints(source));
-		Item_storeQuantity(&copy, (unsigned char)Item_getQuantity(source));
-		Item_setQuality(&copy, (unsigned char)Item_getQuality(source));
+		Item_storeQuantity(&copy, Item_getQuantity(source));
+		Item_setQuality(&copy, Item_getQuality(source));
 		Item_setQualityFlags(&copy, Item_getQualityFlags(source));
 		Item_setQualityFlags(&copy, Item_getQualityFlags(&copy) & ~0x20);
 		if (Item_isOkayToTake(source)) {
@@ -118,12 +113,12 @@ unsigned char far CloneItem(objref *source)
  * the quantity), and at most MAX_STACK together. */
 unsigned char far CanStackWith(objref *first, objref second)
 {
-	int type = ITEM_TYPE(ITEM(first->off));
+	int type = first->type();
 	int quantity;
 
-	if (gItemTypeInfo[type].typeClass == TYPE_CLASS_QUANTITY && ITEM_TYPE(ITEM(second.off)) == type &&
-		(HasQuantityFrames(type) || FRAME(ITEM(first->off)) == FRAME(ITEM(second.off)))) {
-		quantity = (unsigned char)Item_getQuantity(first) + (unsigned char)Item_getQuantity(&second);
+	if (gItemTypeInfo[type].typeClass == TYPE_CLASS_QUANTITY && second.type() == type &&
+		(HasQuantityFrames(type) || first->frame() == second.frame())) {
+		quantity = Item_getQuantity(first) + Item_getQuantity(&second);
 		if (quantity <= MAX_STACK) {
 			return 1;
 		}
@@ -198,7 +193,7 @@ void far WriteItemTree(objref *object, int file)
 		root.off = 0;
 	}
 	while (object->valid()) {
-		if (IS_NPC(ITEM(object->off)) || (char)(TYPE_CLASS(ITEM(object->off)) == TYPE_CLASS_NONE)) {
+		if (object->isNpc() || (char)(TYPE_CLASS(ITEM(object->off)) == TYPE_CLASS_NONE)) {
 			object->off = ITEM(object->off)->next;
 		} else {
 			WriteItemRecord(object, file);
@@ -288,7 +283,7 @@ void far ReadItemTree(objref *object, int file, int mode)
 		if (DosRead(file, -1L, 1L, &length) != 1L) {
 			ReportInvalidSaveGame();
 		}
-		if (ITEM_TYPE(ITEM(root.off)) == 581) {
+		if (root.type() == 581) {
 		}
 		if (length == 0 || length == 1) {
 			if (parent == root) {
@@ -298,7 +293,7 @@ void far ReadItemTree(objref *object, int file, int mode)
 			link = parent;
 			parent = Item_getContainer(&parent);
 		} else if ((int)length == 6 || (int)length == 12 || (int)length == 18) {
-			if (ITEM_TYPE(ITEM(root.off)) == 581) {
+			if (root.type() == 581) {
 				FixSavedShape = 1;
 			}
 			ReadItemRecord(object, file, length, link, mode);

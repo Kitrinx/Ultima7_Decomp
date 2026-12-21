@@ -23,14 +23,15 @@
 #include "mapview.h"
 #include "maps.h"
 #include "eggspawn.h"
+#include "item.h"
+
+extern "C" void far Egg_activate(objref *, char);
 
 #define ITEM(r) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (r).off))
 #define TYPE(p) ((p)->typeFrame & 0x3ff)
 #define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
 #define IS_CLASS(r, c) ((char) (TYPE_CLASS(ITEM(r)) == (c)))
 #define IS_VALID(n) ((char) ((n) != 0))
-#define NPC(r) GetNpcBufferForIbo(r)
-#define CUR_SCHED(r) (NPC(r)->schedules[NPC(r)->currentSchedule])
 #define IS_NPC(r) ((char) ((ItemTypeClassFlags[TYPE_CLASS(ITEM(r))] & CLASS_NPC) != 0))
 
 /* How far a lies past b, counting forward round the map. */
@@ -46,8 +47,6 @@ struct IfixEntry {
 	unsigned typeFrame;
 };
 
-extern int ChunkItemLists[4][16][16];
-
 /* One of four cached U7IFIX region files, reused oldest first. */
 struct IfixCache : VoodooFlex {
 	unsigned char chunk;
@@ -55,16 +54,6 @@ struct IfixCache : VoodooFlex {
 	IfixCache() { chunk = 255; age = 255; }
 	void markUsed();
 };
-
-extern int far FindRegionSlot(Loc, Loc);
-extern objref far GetContainedItem(objref *);
-extern char far Item_spillContents(objref *ref);
-extern char far Item_delete(objref *ref);
-extern "C" void far Egg_activate(objref *, char);
-extern unsigned char far Item_getQuality(objref *ref);
-extern void far Item_setQuality(objref *, char);
-extern unsigned char far CreateItem(objref *, TypeFrame);
-extern unsigned char far CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int);
 
 char *IfixFileFormat = "u7ifix%02x";
 char *IfixFilePattern = "u7ifix*.";
@@ -279,7 +268,7 @@ void UnloadChunk(Coord x, Coord y)
 			if (!(IS_CLASS(cur, TYPE_CLASS_NONE) || IS_CLASS(cur, TYPE_CLASS_BUILDING)
 				|| (unsigned char)(GetItemZAndStuff(&cur).flags & 8))) {
 				if (IS_CLASS(cur, TYPE_CLASS_EGG))
-					Egg_clearHatched(&objref(cur.off));
+					Egg_clearHatched(cur);
 				DetachItem(cur.off);
 				cur.off = 0;
 			}

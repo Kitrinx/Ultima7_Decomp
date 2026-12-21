@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 237 (file offsets 0x067030 to 0x0674d5, 1189 bytes).
  * Borland C++ 2.0 -mm -O -G -P -d rebuilds it byte for byte as C++.
  */
-
-/* path: savegame.c */
 #include <dir.h>
 #include <dos.h>
 #include <io.h>

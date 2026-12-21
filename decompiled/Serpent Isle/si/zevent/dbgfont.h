@@ -15,7 +15,6 @@ extern char DebugAreaBuffer[80];
 #ifdef __cplusplus
 /* Fetches the ROM font at startup. */
 struct RomFontLoader {
-	int unusedField1;
 	RomFontLoader();
 };
 #endif

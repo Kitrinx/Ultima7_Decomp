@@ -1,8 +1,6 @@
 /* Serpent Isle SI.EXE, overlay segment 333 (file offsets 0x09b1f0 to 0x09c9da, 6122 bytes).
  * Borland C++ 2.0 -mm -O -P -Y rebuilds it byte for byte as C++.
  */
-
-/* path: lsgump.c */
 #include <string.h>
 #include <mem.h>
 #include "u7event.h"
@@ -30,31 +28,6 @@
 #include "camera.h"
 #include "gumpmgr.h"
 #include "systimer.h"
-
-/* the save, load and options dialog */
-struct SaveGump : Control {
-	SaveSlot *slots[10];
-	unsigned char occupied[10];
-	int selected;
-	SizedSprite load, save, quit, close;
-	CounterSprite music, speech, effects;
-	int shape, cursorImage;
-	Rectangle bounds;
-	Timer cursorTimer;
-	char savedText[80];
-	unsigned char cursorVisible, replaceText;
-	unsigned char musicState, speechState, effectsState;
-	SaveGump();
-	~SaveGump();
-	void syncAudio();
-	void moveTo(int, int);
-	void draw(View *);
-	void blink(unsigned char);
-	unsigned char saveGame();
-	unsigned char loadGame();
-	void select(int);
-	unsigned char handle(MouseState *);
-};
 
 extern View Viewport;
 extern View ScreenView;

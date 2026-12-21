@@ -10,8 +10,6 @@
 #include "xmmblock.h"
 #include "xmmhand.h"
 
-#define XMM_ERROR(line) FatalError(__FILE__, line)
-
 unsigned char HasXmmhand(void)
 {
 	if (access("xmmhand.dat", 0) != 0)
@@ -25,9 +23,9 @@ void SaveXmmhand(int handle)
 	FILE *fp;
 
 	if ((fp = fopen("xmmhand.dat", "wb")) == NULL)
-		XMM_ERROR(76);
+		FatalError(__FILE__, 76);
 	if (fwrite(&XMSHandle, sizeof XMSHandle, 1, fp) != 1)
-		XMM_ERROR(79);
+		FatalError(__FILE__, 79);
 	fclose(fp);
 }
 
@@ -37,17 +35,17 @@ int LoadXmmhand(void)
 	int handle = 0;
 
 	if ((fp = fopen("xmmhand.dat", "rb")) == NULL)
-		XMM_ERROR(90);
+		FatalError(__FILE__, 90);
 	if (fread(&handle, sizeof handle, 1, fp) != 1)
-		XMM_ERROR(93);
+		FatalError(__FILE__, 93);
 	fclose(fp);
 	if (remove("xmmhand.dat") != 0)
-		XMM_ERROR(97);
+		FatalError(__FILE__, 97);
 	return handle;
 }
 
 void DeleteXmmhand(void)
 {
 	if (remove("xmmhand.dat") != 0)
-		XMM_ERROR(106);
+		FatalError(__FILE__, 106);
 }

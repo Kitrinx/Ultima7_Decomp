@@ -14,11 +14,6 @@
 #include "type.h"
 #include "mapview.h"
 
-#define ITEM_TYPE(p) ((p)->typeFrame & 0x3ff)
-#define TYPE_CLASS(p) (gItemTypeInfo[ITEM_TYPE(p)].typeClass)
-#define IS_NPC(r) ((char) ((ItemTypeClassFlags[TYPE_CLASS(ITEM((r).off))] & CLASS_NPC) != 0))
-#define IS_VALID(v) ((char) ((v) != 0))
-
 /* one bit per region: it has been written to a temp file */
 #define SAVED(region) ((char) (SavedRegionBits[(region) / 8] & (1 << (region) % 8)))
 
@@ -72,9 +67,9 @@ void far SaveRegion(unsigned char *region, int slot, char unload)
 			for (i = 0; i < 16; i++)
 				for (j = 0; j < 16; j++) {
 					r = ChunkItemLists[slot][i][j];
-					while (IS_VALID(r.off)) {
+					while (r.valid()) {
 						next = r.next();
-						if (IS_NPC(r)) {
+						if (r.isNpc()) {
 							npc = r;
 							Item_moveOffMap(&npc);
 						} else {

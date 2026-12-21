@@ -15,15 +15,10 @@
 #include "actutil.h"
 #include "attack.h"
 #include "mapview.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-#define IS_VALID(r) ((char) ((r).off != 0))
+#include "npcref.h"
 #define NPC_FLAG(p, mask) ((unsigned char) ((NPC(p)->status & (mask)) != 0))
-#define DEAD(p) ((unsigned char) ((char)Item_getHitPoints(p) <= 0))
+#define DEAD(p) ((unsigned char) (Item_getHitPoints(p) <= 0))
 #define IS_KIND(p, expected) ((char) (GetItemZAndStuff(p).kind() == (expected)))
-
-extern objref AvatarRef;
 
 void far UpdateNpcSchedules(void)
 {
@@ -39,7 +34,7 @@ void far UpdateNpcSchedules(void)
 			continue;
 		GetNpcIbo(&npc, npcNum);
 		/* skip party members, the paralyzed, the dead and the asleep */
-		if (IS_VALID(npc) && !NPC_FLAG(&npc, NPC_IN_PARTY)
+		if (npc.valid() && !NPC_FLAG(&npc, NPC_IN_PARTY)
 			&& !NPC_FLAG(&npc, NPC_PARALYZED) && !DEAD(&npc)
 			&& !NPC_FLAG(&npc, NPC_DEAD)
 			&& (!NPC_FLAG(&npc, NPC_ASLEEP) || NPC(&npc)->workType == WORK_SLEEP)

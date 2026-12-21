@@ -48,7 +48,7 @@ int far Item_getWeight(objref item)
 	stackable = gItemTypeInfo[type].typeClass == TYPE_CLASS_QUANTITY;
 	weight = GetItemTypeWeight(type);
 	if (stackable) {
-		weight *= (unsigned char)Item_getQuantity(&item);
+		weight *= Item_getQuantity(&item);
 		if (type == GOLD_COIN || type == REAGENT)
 			weight /= 10;
 		if (weight == 0)
