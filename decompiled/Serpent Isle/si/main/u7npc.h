@@ -14,29 +14,46 @@ struct NpcSaver : DataNode {
 	void refresh(char *dir);
 };
 
-#define NPC_COUNT           356
+#define NPC_COUNT                  356
+#define FIRST_MONSTER_NUMBER       256
 
 /* Alignments. Good, evil and chaotic are hostile to each other, neutral to none. */
-#define ALIGNMENT_NEUTRAL   0
-#define ALIGNMENT_GOOD      1
-#define ALIGNMENT_EVIL      2
-#define ALIGNMENT_CHAOTIC   3
+#define ALIGNMENT_NEUTRAL          0
+#define ALIGNMENT_GOOD             1
+#define ALIGNMENT_EVIL             2
+#define ALIGNMENT_CHAOTIC          3
 
-/* NPC status bits; bits 0-2 hold the facing and bits 3-4 the alignment. */
-#define NPC_ASLEEP      0x80
-#define NPC_CHARMED     0x100
-#define NPC_CURSED      0x200
-#define NPC_IN_PARTY    0x800
-#define NPC_PARALYZED   0x1000
-#define NPC_POISONED    0x2000
-#define NPC_PROTECTED   0x4000
-#define NPC_DEAD        0x8000
+/* NPC status bits. */
+#define NPC_FACING_MASK            0x07
+#define NPC_ALIGNMENT_MASK         0x18
+#define NPC_INITIAL_ALIGNMENT_MASK 0x60
+#define NPC_ASLEEP                 0x80
+#define NPC_CHARMED                0x100
+#define NPC_CURSED                 0x200
+#define NPC_HURT_BY_CONTACT        0x400    /* this step */
+#define NPC_IN_PARTY               0x800
+#define NPC_PARALYZED              0x1000
+#define NPC_POISONED               0x2000
+#define NPC_PROTECTED              0x4000
+#define NPC_DEAD                   0x8000
 
-/* NPC type flags. */
-#define NPC_FLY         0x10
-#define NPC_WALK        0x20
-#define NPC_SWIM        0x40
-#define NPC_ETHEREAL    0x80
+/* In typeFlags. */
+#define NPC_ARRIVAL_RADIUS_MASK    0x07    /* how near its combat spot counts as there */
+#define NPC_HIT_FLASH              0x08
+#define NPC_FLY                    0x10
+#define NPC_WALK                   0x20
+#define NPC_SWIM                   0x40
+#define NPC_ETHEREAL               0x80
+
+/* In typeFlagsHigh. */
+#define NPC_WANTS_PRIMARY          0x01    /* fights its primary target, not its secondary */
+#define NPC_MALE                   0x02
+#define NPC_BLEEDING               0x04
+#define NPC_PATH_STOPPED           0x08
+#define NPC_MIGHT                  0x10    /* doubles a statistic and lifts a weak one to 10 */
+#define NPC_IN_ACTION              0x20
+#define NPC_CONJURED               0x40
+#define NPC_SUMMONED               0x80
 
 struct objref;
 struct NPCRef;
@@ -83,16 +100,16 @@ struct far NpcBuffer {
 	}
 	/* Alignment lives in status bits 3-4. */
 	void setAlignment(unsigned char n) {
-		status &= ~0x18;
-		status |= (n << 3) & 0x18;
+		status &= ~NPC_ALIGNMENT_MASK;
+		status |= (n << 3) & NPC_ALIGNMENT_MASK;
 	}
 	void setInitialAlignment(unsigned char n) {
-		status &= ~0x60;
-		status |= (n << 5) & 0x60;
+		status &= ~NPC_INITIAL_ALIGNMENT_MASK;
+		status |= (n << 5) & NPC_INITIAL_ALIGNMENT_MASK;
 	}
 	void setType(TypeFrame value) { type = value.bits; }
 	/* Status bits 0-2 hold the facing. */
-	unsigned char facing() { return status & 7; }
+	unsigned char facing() { return status & NPC_FACING_MASK; }
 	unsigned char hasStatus(unsigned mask) { return (status & mask) != 0; }
 	unsigned char moving(unsigned char mask) { return typeFlags & mask; }
 	unsigned char marked(unsigned char mask) { return typeFlagsHigh & mask; }
@@ -140,10 +157,10 @@ void Npc_clearTargets(objref *who);
 
 void Npc_runSchedule(objref *who);
 
-/* The NPC's last path failed, or type flag 8 is set. */
+/* The NPC's last path failed or was stopped. */
 inline char IsBlocked(objref *who)
 {
-	return GetNpcBufferForIbo(who)->result == -1 || GetNpcBufferForIbo(who)->marked(8);
+	return GetNpcBufferForIbo(who)->result == -1 || GetNpcBufferForIbo(who)->marked(NPC_PATH_STOPPED);
 }
 
 /* Accessors for an NPC's buffer record. */
@@ -152,11 +169,11 @@ inline unsigned char IsDead(objref *who) { return (GetNpcBufferForIbo(who)->stat
 inline unsigned char IsAsleep(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_ASLEEP) != 0; }
 inline unsigned char IsParalyzed(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_PARALYZED) != 0; }
 inline unsigned char HasOppressor(objref *who) { return GetNpcBufferForIbo(who)->oppressor != -1; }
-inline unsigned char GetAlignment(objref *who) { return (GetNpcBufferForIbo(who)->status & 0x18) >> 3; }
-inline unsigned char GetFacing(objref *who) { return GetNpcBufferForIbo(who)->status & 7; }
+inline unsigned char GetAlignment(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_ALIGNMENT_MASK) >> 3; }
+inline unsigned char GetFacing(objref *who) { return GetNpcBufferForIbo(who)->status & NPC_FACING_MASK; }
 inline unsigned char HasTarget(objref *who) { return GetNpcBufferForIbo(who)->primaryTarget != -1; }
 inline unsigned char HasSecondary(objref *who) { return GetNpcBufferForIbo(who)->secondaryTarget != -1; }
-inline unsigned char WantsPrimary(objref *who) { return GetNpcBufferForIbo(who)->typeFlagsHigh & 1; }
+inline unsigned char WantsPrimary(objref *who) { return GetNpcBufferForIbo(who)->typeFlagsHigh & NPC_WANTS_PRIMARY; }
 inline unsigned char HasStatus(objref *who, unsigned mask) { return (GetNpcBufferForIbo(who)->status & mask) != 0; }
 inline void ChangeStatus(objref *who, unsigned clear, unsigned set)
 {

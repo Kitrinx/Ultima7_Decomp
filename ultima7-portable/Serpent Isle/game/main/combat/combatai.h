@@ -46,6 +46,6 @@ uint8_t GetDirectionTo(objref *from, objref to);
 
 int16_t Npc_getScheduleVariable0(objref *);
 int16_t Npc_getScheduleVariable1(objref *);
-uint8_t Npc_getMovementRadius(objref *);
+uint8_t Npc_getArrivalRadius(objref *);
 
 #endif

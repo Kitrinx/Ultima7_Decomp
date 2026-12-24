@@ -203,7 +203,7 @@ void Weather_start(Weather *p, int storm, int maximum, unsigned char speed, int 
 {
 	Weather_clearParticles(p);
 	p->targetCount = 1;
-	p->direction = ((unsigned char)((unsigned char)(GetNpcBufferForIbo(&AvatarRef)->status & 7) + 3) + /* Borland: avatar buffer fetch (may roll an eviction) before RollRandom(3) */
+	p->direction = ((unsigned char)((unsigned char)(GetNpcBufferForIbo(&AvatarRef)->status & NPC_FACING_MASK) + 3) + /* Borland: avatar buffer fetch (may roll an eviction) before RollRandom(3) */
 		RollRandom(3)) % 8;
 	p->bursts = 0;
 	p->delay = (storm * 25) / 2;

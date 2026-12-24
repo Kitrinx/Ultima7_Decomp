@@ -138,7 +138,7 @@ int16_t SpriteManager_playEdgeSprite(SpriteManager *pool, uint8_t direction, int
 		Sprite_initMovingEffect(&pool->sprites[index], MainWorldView.centerX, MainWorldView.centerY,
 			DirectionDX[direction] * speed, DirectionDY[direction] * speed,
 			shape, frame, lifetime, mode);
-		direction = GetNpcBufferForIbo(&AvatarRef)->status & 7;
+		direction = GetNpcBufferForIbo(&AvatarRef)->status & NPC_FACING_MASK;
 		Rect screen;
 		screen.x0 = 0;
 		screen.y0 = 0;

@@ -30,7 +30,6 @@
 #include "combmode.h"
 
 /* NPC alignment bits. */
-#define STATUS_ALIGNMENT    0x18
 #define STATUS_GOOD         (ALIGNMENT_GOOD << 3)
 
 inline void SetNpcStatus(objref *ref, unsigned clear, unsigned set)
@@ -248,14 +247,14 @@ void far AddToParty(objref member, unsigned char quiet)
 		GrowFormation();
 		SetNpcStatus(&member, 0, NPC_IN_PARTY);
 		if (!quiet) {
-			SetNpcStatus(&member, STATUS_ALIGNMENT, STATUS_GOOD);
+			SetNpcStatus(&member, NPC_ALIGNMENT_MASK, STATUS_GOOD);
 			Npc_setSchedule(&member, WORK_FOLLOW_AVT);
 			NPC(&member)->schedules[NPC(&member)->currentSchedule].state = 1;
 			NPC(&member)->defaultAttackMode = ATTACK_NEAREST;
 			ActionQueue.remove(member.off, 1, 0);
 		}
 		AreaSearch iter;
-		FindItemInContainer(&iter, member, 0, -1, 255, 255);
+		FindItemInContainer(&iter, member, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		while (iter.current.valid()) {
 			Item_setOkayToTake(&iter.current);
 			Item_clearTemporary(&iter.current);
@@ -301,13 +300,13 @@ void far RemoveFromParty(objref member, unsigned char removeAll)
 		--DownedPartyCount;
 	if (removeAll && (found || foundDowned)) {
 		SetNpcStatus(&member, NPC_IN_PARTY, 0);
-		SetNpcStatus(&member, STATUS_ALIGNMENT, 0);
+		SetNpcStatus(&member, NPC_ALIGNMENT_MASK, 0);
 		NPC(&member)->defaultAttackMode = ATTACK_NEAREST;
 		ActionQueue.remove(member.off, 1, 0);
 		Npc_setSchedule(&member, WORK_WANDER);
 		NPC(&member)->schedules[NPC(&member)->currentSchedule].state = 1;
 		AreaSearch iter;
-		FindItemInContainer(&iter, member, 0, -1, 255, 255);
+		FindItemInContainer(&iter, member, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		while (iter.current.valid()) {
 			Item_clearOkayToTake(&iter.current);
 			FindItem(&iter);

@@ -79,9 +79,9 @@ void far DoWorkCheckLight(objref *npc)
 		default:
 			range = 12;
 		}
-		FindNearestItem(&lamps, x, y, range, 0, lampType, 0xff, 0xff);
-		FindNearestItem(&sources, x, y, range, 0, sourceType, 0xff, 0xff);
-		FindNearestItem(&spent, x, y, range, 0, TYPE_SPENT_LIGHTSOURCE, 0xff, 0xff);
+		FindNearestItem(&lamps, x, y, range, 0, lampType, FIND_ANY_QUALITY, FIND_ANY_FRAME);
+		FindNearestItem(&sources, x, y, range, 0, sourceType, FIND_ANY_QUALITY, FIND_ANY_FRAME);
+		FindNearestItem(&spent, x, y, range, 0, TYPE_SPENT_LIGHTSOURCE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		/* a lit light source in frame 7 or 9 is passed over for a lamp or a spent light */
 		lights[0] = objref(lamps);
 		lights[1] = objref(sources);
@@ -130,7 +130,8 @@ void far DoWorkCheckLight(objref *npc)
 		replacement = 0;
 		/* the light the NPC walked up to, one step ahead */
 		FindItemInArea(&ahead, Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
-			Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, NPC(npc)->result, 0xff, 0xff);
+			Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, NPC(npc)->result, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 		if (ahead.found()) {
 			/* a spent light is swapped for a fresh one; anything else is switched with a use */
 			if (ahead.current.type() == TYPE_SPENT_LIGHTSOURCE) {

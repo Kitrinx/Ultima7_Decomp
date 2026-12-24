@@ -43,8 +43,8 @@ void QueueUnequipScript(ItemId item)
 {
 	unsigned char script[128];
 	script[0] = 1;
-	AppendScriptByte(script, 35);
-	AppendScriptByte(script, 85);
+	AppendScriptByte(script, SCRIPT_NO_HALT);
+	AppendScriptByte(script, SCRIPT_USECODE);
 	AppendScriptWord(script, 31003);
 	ActionQueue.add(item.off, (char *)script);
 }
@@ -133,8 +133,8 @@ void RunEquipUsecode(objref ref)
 		else if (ref.type() != TYPE_DAEMON_SWORD) {
 			unsigned char script[128];
 			script[0] = 1;
-			AppendScriptByte(script, 35);
-			AppendScriptByte(script, 85);
+			AppendScriptByte(script, SCRIPT_NO_HALT);
+			AppendScriptByte(script, SCRIPT_USECODE);
 			AppendScriptWord(script, 31002);
 			ActionQueue.add(ref.off, (char *)script);
 		}

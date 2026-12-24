@@ -137,7 +137,7 @@ void LoadChunkItems(Coord x, Coord y, WorldView *map)
 	slot = FindRegionSlot(x, y);
 	cx = (x & 0xff) >> 4;
 	cy = (y & 0xff) >> 4;
-	if (slot != 255)
+	if (slot != NO_REGION)
 		for (ref = ChunkItemLists[slot][cy][cx]; ref.valid(); ref = ref.next()) {
 			if (IS_CLASS(ref, TYPE_CLASS_EGG) && RemoteViewActive == 0) {    /* an egg */
 				objref egg = ref;
@@ -149,7 +149,8 @@ void LoadChunkItems(Coord x, Coord y, WorldView *map)
 				npc = ref;
 				if (!IsDead(&npc) && NPC(&npc)->workType == WORK_COMBAT) {
 					/* evil or chaotic */
-					if ((alignment = (unsigned char) ((NPC(&npc)->status & 0x18) >> 3)) == ALIGNMENT_EVIL || alignment == ALIGNMENT_CHAOTIC) {
+					if ((alignment = (unsigned char) ((NPC(&npc)->status & NPC_ALIGNMENT_MASK) >> 3)) == ALIGNMENT_EVIL ||
+						alignment == ALIGNMENT_CHAOTIC) {
 						unsigned char oldMode = Item_getQuality(&npc);
 
 						Npc_setSchedule(&npc, WORK_COMBAT);
@@ -227,10 +228,12 @@ void RemoveContents(objref container)
 	AreaSearch search;
 
 	again = 0;
-	FindItemInContainer(&search, container, 0xb0, -1, 255, 255);
+	FindItemInContainer(&search, container,
+		FIND_INCLUDE_HIDDEN | FIND_INCLUDE_INVISIBLE | FIND_INCLUDE_CLICK_THROUGH, FIND_ANY_TYPE,
+		FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (search.found()) {
 		ref.off = 0;
-		if ((unsigned char)(GetItemZAndStuff(&search.current).flags & 8))
+		if ((unsigned char)(GetItemZAndStuff(&search.current).flags & ITEM_TEMPORARY))
 			ref = search.current;
 		FindItem(&search);
 		if (ref.valid()) {
@@ -242,7 +245,9 @@ void RemoveContents(objref container)
 		}
 		if (!search.found() && again) {
 			again = 0;
-			FindItemInContainer(&search, container, 0xb0, -1, 255, 255);
+			FindItemInContainer(&search, container,
+				FIND_INCLUDE_HIDDEN | FIND_INCLUDE_INVISIBLE | FIND_INCLUDE_CLICK_THROUGH, FIND_ANY_TYPE,
+				FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		}
 	}
 }
@@ -257,14 +262,14 @@ void UnloadChunk(Coord x, Coord y)
 		slot = FindRegionSlot(x, y);
 		cx = (x & 0xff) >> 4;
 		cy = (y & 0xff) >> 4;
-		if (slot == 255)
+		if (slot == NO_REGION)
 			return;
 		item = ChunkItemLists[slot][cy][cx];
 		while (item.valid()) {
 			cur = item;
 			item = item.next();
 			if (!(IS_CLASS(cur, TYPE_CLASS_NONE) || IS_CLASS(cur, TYPE_CLASS_BUILDING)
-				|| (unsigned char)(GetItemZAndStuff(&cur).flags & 8))) {
+				|| (unsigned char)(GetItemZAndStuff(&cur).flags & ITEM_TEMPORARY))) {
 				if (IS_CLASS(cur, TYPE_CLASS_EGG))
 					Egg_clearHatched(&objref(cur.off));
 				DetachItem(cur.off);

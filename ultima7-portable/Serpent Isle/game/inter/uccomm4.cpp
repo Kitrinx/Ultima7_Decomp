@@ -194,7 +194,7 @@ void UC_FindNearest(Value *args, Value *ret)
 	int16_t distance = ARG(args - 3, 1);
 
 	if (type == UC_ALL)
-		type = -1;
+		type = FIND_ANY_TYPE;
 	Coord x = Item_getX(objref(item));
 	Coord y = Item_getY(objref(item));
 	if (distance == -1) {
@@ -202,7 +202,7 @@ void UC_FindNearest(Value *args, Value *ret)
 		visible = 1;
 	}
 	AreaSearch items;
-	FindNearestItem(&items, x, y, distance, 0, type, 255, 255);
+	FindNearestItem(&items, x, y, distance, 0, type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	if (visible && !(uint8_t)gCamera.isOnScreen(x, y))
 		ret->appendInt(0);
 	else
@@ -266,7 +266,7 @@ void UC_GetDeadParty(Value *args, Value *ret)
 				type = TYPE_NPC_BODY_1;
 			else
 				type = TYPE_NPC_BODY_2;
-			FindItemInArea(&items, left, top, right, bottom, 0, type, frame, 255);
+			FindItemInArea(&items, left, top, right, bottom, 0, type, frame, FIND_ANY_FRAME);
 			while (items.found()) {
 				if (Item_getQuantity(&items.current) == quality) {
 					ret->appendInt(items.current.off);

@@ -78,7 +78,7 @@ void far RunLoiterSchedule(NPCRef *npc)
 	case 5:
 		NPC(npc)->scheduleValue = 0;
 		/* fliers never stop to rest */
-		if (!FLAG(NPC(npc)->typeFlags, 0x10)) {
+		if (!FLAG(NPC(npc)->typeFlags, NPC_FLY)) {
 			ticks = IsOnOutermostSchedule(npc) ? GenerateRandomIntegerInRange(21) + 20 :
 				GenerateRandomIntegerInRange(11) + 15;
 			PostScheduleScript(npc, MakeScript(SCRIPT_WAIT, ticks, SCRIPT_END));

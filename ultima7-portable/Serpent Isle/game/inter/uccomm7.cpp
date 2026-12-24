@@ -46,7 +46,7 @@ void UC_SetLight(Value *args)
 
 	owner = objref(Item_getContainer(&ref).off);
 	if (owner.valid())
-		FindItemInContainer(&items, owner, 0x100, -1, 255, 255);
+		FindItemInContainer(&items, owner, FIND_TOP_LEVEL_ONLY, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	if (owner.isBody() && owner.valid()) {
 		while (items.current.valid()) {
 			if ((uint8_t)gItemTypeInfo[items.current.type()].light)

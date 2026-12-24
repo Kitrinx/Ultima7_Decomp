@@ -52,24 +52,24 @@ void RunBlacksmithSchedule(objref *npc)
 				SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_UP_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_LOOP, 0, 7, SCRIPT_END));
 			FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-				5, 0, TYPE_BELLOWS, 0xff, 0xff);
+				5, 0, TYPE_BELLOWS, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			PostScriptToItem(&nearby.current, MakeScript(SCRIPT_FRAME, 0, SCRIPT_WAIT, 2, SCRIPT_FRAME, 1,
 				SCRIPT_WAIT, 2, SCRIPT_SFX, 7, SCRIPT_CONTINUE, SCRIPT_FRAME, 2, SCRIPT_WAIT, 2, SCRIPT_FRAME, 1,
 				SCRIPT_WAIT, 2, SCRIPT_FRAME, 0, SCRIPT_WAIT, 2, SCRIPT_LOOP, 0, 7, SCRIPT_END));
 			FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-				10, 0, TYPE_FIREPIT, 0xff, 0xff);
+				10, 0, TYPE_FIREPIT, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			PostScriptToItem(&nearby.current, MakeScript(SCRIPT_FINISH, SCRIPT_WAIT, 34, SCRIPT_NEXT_FRAME_MAX,
 				SCRIPT_WAIT, 29, SCRIPT_NEXT_FRAME_MAX, SCRIPT_WAIT, 29, SCRIPT_NEXT_FRAME_MAX, SCRIPT_WAIT, 45,
 				SCRIPT_PREV_FRAME, SCRIPT_WAIT, 60, SCRIPT_PREV_FRAME, SCRIPT_WAIT, 105, SCRIPT_PREV_FRAME,
 				SCRIPT_END));
 			FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-				10, 0, TYPE_FIREPIT, 0xff, 0xff);
+				10, 0, TYPE_FIREPIT, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			if (nearby.found())
 				FindNearestItem(&nearby, Item_getX(nearby.current), Item_getY(nearby.current),
-					10, 0, TYPE_SWORD_BLANK, 0xff, 0xff);
+					10, 0, TYPE_SWORD_BLANK, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			else
 				FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-					10, 0, TYPE_SWORD_BLANK, 0xff, 0xff);
+					10, 0, TYPE_SWORD_BLANK, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			PostScriptToItem(&nearby.current, MakeScript(SCRIPT_FINISH, SCRIPT_WAIT, 34, SCRIPT_NEXT_FRAME_MAX,
 				SCRIPT_WAIT, 14, SCRIPT_NEXT_FRAME_MAX, SCRIPT_LOOP, -3, 3, SCRIPT_END));
 		}
@@ -94,14 +94,14 @@ void RunBlacksmithSchedule(objref *npc)
 			SCRIPT_OUT_FRAME, SCRIPT_SFX, 49, SCRIPT_WAIT, 2, SCRIPT_READY_FRAME, SCRIPT_WAIT, 2, SCRIPT_LOOP, 0, 2,
 			SCRIPT_END));
 		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-			10, 0, TYPE_SWORD_BLANK, 0xff, 0xff);
+			10, 0, TYPE_SWORD_BLANK, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		PostScriptToItem(&nearby.current, MakeScript(SCRIPT_WAIT, 8, SCRIPT_PREV_FRAME_MIN, SCRIPT_LOOP, 0, 2,
 			SCRIPT_END));
 		break;
 	case 9:
 		StowHeldItems(npc);
 		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-			25, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
+			25, 0, TYPE_WATER_TROUGH_NS, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (nearby.found() && nearby.current.frame() == 0)
 			Npc_pushSchedule(npc, WORK_FILL_WATER_TROUGH, -1, -1, 0);
 		else
@@ -124,7 +124,7 @@ void RunBlacksmithSchedule(objref *npc)
 				SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_UP_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_LOOP, 0, 2, SCRIPT_END));
 			FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-				5, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
+				5, 0, TYPE_WATER_TROUGH_NS, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			PostScriptToItem(&nearby.current, MakeScript(SCRIPT_WAIT, 7, SCRIPT_SFX, 33,
 				SCRIPT_WAIT, 15, SCRIPT_SFX, 33, SCRIPT_WAIT, 15, SCRIPT_SFX, 33, SCRIPT_CONTINUE,
 				SCRIPT_PREV_FRAME_MIN, SCRIPT_END));

@@ -50,7 +50,7 @@
 #include "wihh.h"
 #define NPCNUM(p) (unsigned)Item_getNpcNumber(p)
 #define IN_PARTY(n) ((unsigned char) (((n)->status & NPC_IN_PARTY) != 0))
-#define ALIGNMENT(n) ((unsigned char) (((n)->status & 0x18) >> 3))
+#define ALIGNMENT(n) ((unsigned char) (((n)->status & NPC_ALIGNMENT_MASK) >> 3))
 #define DEAD(p) ((unsigned char) (Item_getHitPoints(p) <= 0))
 
 
@@ -74,7 +74,7 @@ void far RemoveFromCombat(NPCRef &self)
 	align = ALIGNMENT(NPC(&self));
 	work = NPC(&self)->workType;
 	unconscious = IsNpcUnconscious(&self);
-	if (work != WORK_COMBAT && CUR_SCHED(&self).state == 0 && NPCNUM(&self) < 256 && !active) {
+	if (work != WORK_COMBAT && CUR_SCHED(&self).state == 0 && NPCNUM(&self) < FIRST_MONSTER_NUMBER && !active) {
 		Schedule_getCoord(&ScheduleTable, NPCNUM(&self), SchedulePeriod, &x, &y);
 		if (work != WORK_WAIT) {
 			if (GetDistance(Item_getX(AvatarRef), Item_getY(AvatarRef),
@@ -107,12 +107,12 @@ void far RemoveFromCombat(NPCRef &self)
 					if (Item_isAvatar(&other))
 						KillNpcMode = 0;
 					if (!IsInMode(&other, ATTACK_FLEE) && !IsInMode(&other, ATTACK_PROTECT) && !DEAD(&other)
-						&& (unsigned char) (NPC(&other)->typeFlagsHigh & 1) && !Item_isAvatar(&other)
+						&& (unsigned char) (NPC(&other)->typeFlagsHigh & NPC_WANTS_PRIMARY) && !Item_isAvatar(&other)
 						&& !ChooseTarget(other, 100) && HasSecondary(&other))
-						NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh & ~1;
+						NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 				} else if (NPC(&other)->secondaryTarget == npc) {
 					Npc_setTarget(&other, -1, 0);
-					NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh | 1;
+					NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 				}
 			}
 			if (NPC(&other)->oppressor == npc && (!active || dead || avatar && unconscious)) {
@@ -127,7 +127,7 @@ void far RemoveFromCombat(NPCRef &self)
 	}
 	NPC(&self)->primaryTarget = -1;
 	NPC(&self)->secondaryTarget = -1;
-	NPC(&self)->typeFlagsHigh = NPC(&self)->typeFlagsHigh | 1;
+	NPC(&self)->typeFlagsHigh = NPC(&self)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 	if (dead || DEAD(&self) || !active)
 		NPC(&self)->oppressor = -1;
 	StopPaths(self);

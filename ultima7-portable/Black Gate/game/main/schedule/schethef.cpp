@@ -47,7 +47,7 @@ void RunThiefSchedule(objref *npc)
 				SpriteManager_barkOnItem(&gSpriteManager, *npc,
 					GetGameText(1, GenerateRandomIntegerInRange(4) + 16), 0, 15, 0);
 				PostScheduleScript(npc, MakeScript(SCRIPT_WAIT, 15, SCRIPT_END));
-				FindItemInContainer(&pack, AvatarRef, 0, -1, 0xff, 0xff);
+				FindItemInContainer(&pack, AvatarRef, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				while (pack.found()) {
 					if (IsTemporary(&pack.current) || pack.current.type() == TYPE_GOLD_COINS
 						|| pack.current.type() == TYPE_GOLD_NUGGET || pack.current.type() == TYPE_GOLD_BAR) {

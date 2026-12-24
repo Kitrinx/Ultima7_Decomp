@@ -100,8 +100,8 @@ void RunSleepSchedule(objref *npc)
 			fitsBed = 0;
 		for (i = 0; i < 7; i++) {
 			if (fitsBed) {
-				FindNearestItem(&nearA, x, y, 25, 0, TYPE_BED_NS, 0xff, i);
-				FindNearestItem(&nearB, x, y, 25, 0, TYPE_BED_EW, 0xff, i);
+				FindNearestItem(&nearA, x, y, 25, 0, TYPE_BED_NS, FIND_ANY_QUALITY, i);
+				FindNearestItem(&nearB, x, y, 25, 0, TYPE_BED_EW, FIND_ANY_QUALITY, i);
 			}
 			if (!bestA.found() || GetDistance(x, y, z, Item_getX(nearA.current),
 					Item_getY(nearA.current), GetItemZAndStuff(&nearA.current).z()) <
@@ -173,11 +173,11 @@ void RunSleepSchedule(objref *npc)
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
 		if (fitsBed)
-			FindNearestItemInZRange(&bedTop, x, y, 5, 0, BED_TYPE(npc), 0xff, 0xff, z, z);
-		FindNearestItemInZRange(&bed, x, y, 5, 0, BED_TYPE(npc), 0xff, 0xff, floorZ, floorZ);
+			FindNearestItemInZRange(&bedTop, x, y, 5, 0, BED_TYPE(npc), FIND_ANY_QUALITY, FIND_ANY_FRAME, z, z);
+		FindNearestItemInZRange(&bed, x, y, 5, 0, BED_TYPE(npc), FIND_ANY_QUALITY, FIND_ANY_FRAME, floorZ, floorZ);
 		x = Item_getX(bed.current);
 		y = Item_getY(bed.current);
-		FindItemInArea(&blocker, x, y, x, y, 4, -1, 0xff, 0xff, z, z);
+		FindItemInArea(&blocker, x, y, x, y, FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME, z, z);
 		if (blocker.found() || !bed.found() || IsBlocked(npc)) {
 			if (IsAvatar(npc))
 				SetPartyWorkType(WORK_FOLLOW_AVT);
@@ -193,21 +193,20 @@ void RunSleepSchedule(objref *npc)
 			Item_move(npc, x + 1, y, z);
 		else
 			Item_move(npc, x, y, z);
-		/* the facing bits: lie along the bed */
+		/* lie along the bed */
 		if (BED_TYPE(npc) == TYPE_BED_NS)
-			NPC(npc)->changeFlags(7, 0);
+			NPC(npc)->changeFlags(NPC_FACING_MASK, 0);
 		else
-			NPC(npc)->changeFlags(7, 6);
+			NPC(npc)->changeFlags(NPC_FACING_MASK, 6);
 		ActionQueue.run(ActionQueue.add(*npc, MakeScript(SCRIPT_LIE_FRAME, SCRIPT_END)));
 		if (IsAvatar(npc)) {
 			DrawWorld(&gCamera);
 			RunUsable(1, bed.current, 0x622);
-			/* 0x80 is the asleep bit */
-			NPC(npc)->changeFlags(0x80, 0);
+			NPC(npc)->changeFlags(NPC_ASLEEP, 0);
 			Npc_setSchedule(npc, WORK_FOLLOW_AVT);
 			CUR_SCHED(npc).state = 1;
 		} else
-			NPC(npc)->changeFlags(0, 0x80);
+			NPC(npc)->changeFlags(0, NPC_ASLEEP);
 		CUR_SCHED(npc).state++;
 		break;
 	case 7: {
@@ -219,7 +218,7 @@ void RunSleepSchedule(objref *npc)
 			if (!IsInvisible(&AvatarRef) || SeesInvisible(monster)) {
 				type = npc->type();
 				Npc_setSchedule(npc, WORK_SLEEP);
-				if ((uint16_t) Item_getNpcNumber(npc) < 256)
+				if ((uint16_t) Item_getNpcNumber(npc) < FIRST_MONSTER_NUMBER)
 					CUR_SCHED(npc).state = 255;
 				WakeUpNpc(npc);
 				if (!(MonsterRecords.get(monster)->extraFlags & 0x20)) {
@@ -279,7 +278,7 @@ void RunSleepSchedule(objref *npc)
 		/* no bed: sleep on the ground */
 		PostScheduleScript(npc, MakeScript(SCRIPT_LIE_FRAME, SCRIPT_END));
 		if (!IsAvatar(npc))
-			NPC(npc)->changeFlags(0, 0x80);
+			NPC(npc)->changeFlags(0, NPC_ASLEEP);
 		break;
 	case 20:
 		/* the avatar walks to the bed usecode chose */

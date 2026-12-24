@@ -31,9 +31,6 @@ inline unsigned char IsMonster(objref *ref)
 /* set in scheduleFlags when the NPC's target is a place, not an item */
 #define TARGET_IS_PLACE 0x200
 
-/* in typeFlagsHigh: might, which doubles a statistic and lifts a weak one to 10 */
-#define NPC_MIGHT       0x10
-
 /* an NPC's extra record: its number sits where other items keep flags */
 struct NpcExtra {
 	int contents;
@@ -248,9 +245,9 @@ unsigned char far CreateNpc(objref *ref, TypeFrame far &shape, CellCoord x, Cell
 						GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_ETHEREAL;
 					}
 				}
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~0x40;
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~0x80;
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~4;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_CONJURED;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_SUMMONED;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_BLEEDING;
 				Npc_clearMetFlag(ref);
 				Npc_clearNoCastFlag(ref);
 				Npc_clearPolymorphFlag(ref);
@@ -283,9 +280,9 @@ unsigned char far CreateNpc(objref *ref, TypeFrame far &shape, CellCoord x, Cell
 				if ((unsigned char)MonsterRecords.get(monsterIndex)->ethereal) {
 					GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_ETHEREAL;
 				}
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~0x40;
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~0x80;
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~4;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_CONJURED;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_SUMMONED;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_BLEEDING;
 				Npc_clearMetFlag(ref);
 				Npc_clearNoCastFlag(ref);
 				Npc_clearPolymorphFlag(ref);
@@ -414,19 +411,19 @@ void far Npc_setTargetWeapon(objref *ref, unsigned value)
 
 void far Npc_setMale(objref *ref)
 {
-	GetNpcBufferForIbo(ref)->typeFlagsHigh |= 2;
+	GetNpcBufferForIbo(ref)->typeFlagsHigh |= NPC_MALE;
 }
 
 void far Npc_setFemale(objref *ref)
 {
 	unsigned char flags = GetNpcBufferForIbo(ref)->typeFlagsHigh;
 
-	GetNpcBufferForIbo(ref)->typeFlagsHigh = flags & ~2;
+	GetNpcBufferForIbo(ref)->typeFlagsHigh = flags & ~NPC_MALE;
 }
 
 unsigned char far Npc_isMale(objref *ref)
 {
-	return GetNpcBufferForIbo(ref)->typeFlagsHigh & 2;
+	return GetNpcBufferForIbo(ref)->typeFlagsHigh & NPC_MALE;
 }
 
 unsigned char far IsNpcUnconscious(objref *ref)

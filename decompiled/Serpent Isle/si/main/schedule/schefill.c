@@ -42,7 +42,8 @@ void far DoWorkFillBucket(objref *npc)
 			else {
 				/* an empty trough sends the NPC to the well */
 				type = TYPE_WATER_TROUGH_NS;
-				FindNearestItem(&source, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
+				FindNearestItem(&source, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_WATER_TROUGH_NS,
+					FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				if (!source.found() || source.current.frame() == 0)
 					type = TYPE_WELL;
 			}
@@ -58,14 +59,15 @@ void far DoWorkFillBucket(objref *npc)
 		} else if (NPC(npc)->result == TYPE_WATER_TROUGH_NS) {
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_END));
-			FindNearestItem(&source, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
+			FindNearestItem(&source, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_WATER_TROUGH_NS, FIND_ANY_QUALITY,
+				FIND_ANY_FRAME);
 			PostScriptToItem(&source.current, MakeScript(SCRIPT_WAIT, 5, SCRIPT_PREV_FRAME_MIN, SCRIPT_END));
 		} else {
 			PostScheduleScript(npc, MakeScript(SCRIPT_READY_FRAME, SCRIPT_READY_FRAME, SCRIPT_THRUST1_FRAME,
 				SCRIPT_THRUST1_FRAME, SCRIPT_RAISE1_FRAME, SCRIPT_RAISE1_FRAME, SCRIPT_EXTEND1_FRAME,
 				SCRIPT_EXTEND1_FRAME, SCRIPT_RAISE1_FRAME, SCRIPT_RAISE1_FRAME, SCRIPT_THRUST1_FRAME,
 				SCRIPT_THRUST1_FRAME, SCRIPT_READY_FRAME, SCRIPT_READY_FRAME, SCRIPT_END));
-			FindNearestItem(&source, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_WELL, 0xff, 1);
+			FindNearestItem(&source, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_WELL, FIND_ANY_QUALITY, 1);
 			PostScriptToItem(&source.current, MakeScript(SCRIPT_FRAME, 1, SCRIPT_FRAME, 1, SCRIPT_FRAME, 2,
 				SCRIPT_FRAME, 2, SCRIPT_FRAME, 3, SCRIPT_WAIT, 5, SCRIPT_FRAME, 4, SCRIPT_FRAME, 4, SCRIPT_FRAME, 5,
 				SCRIPT_FRAME, 5, SCRIPT_FRAME, 0, SCRIPT_END));

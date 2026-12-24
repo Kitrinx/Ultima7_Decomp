@@ -102,7 +102,7 @@ void ItemNodesSaver::save(char *dir)
 	DosWrite(fd, -1L, sizeof CurrentRegion, &CurrentRegion);
 	DosClose(fd);
 	for (i = 0; i < 4; i++) {
-		if (LoadedRegions[i] != 255) {
+		if (LoadedRegions[i] != NO_REGION) {
 			region[0] = LoadedRegions[i];
 			SaveRegion(region, i, 0);
 		}

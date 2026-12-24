@@ -307,7 +307,7 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'B': case 'b': case 0x130:
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				FindItemInContainer(&search, AvatarRef, 0, TYPE_SPELLBOOK, 255, 255);
+				FindItemInContainer(&search, AvatarRef, 0, TYPE_SPELLBOOK, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				if (search.found())
 					OpenAndLoopItemDialog(search.current);
 			}
@@ -315,7 +315,7 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'J': case 'j': case 0x124:
 			if (HasJawbone() && !AvatarDontMove) {
 				AreaSearch search;
-				FindItemInContainer(&search, AvatarRef, 0, TYPE_JAWBONE, 255, 255);
+				FindItemInContainer(&search, AvatarRef, 0, TYPE_JAWBONE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				if (search.found())
 					OpenAndLoopItemDialog(search.current);
 			}
@@ -332,7 +332,7 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'M': case 'm': case 0x132:
 			if (!AvatarDontMove) {
 				objref nobody = 0;      /* anyone in the party */
-				if (CountHeldItems(1, nobody, TYPE_CLOTH_MAP, 255, 0))
+				if (CountHeldItems(1, nobody, TYPE_CLOTH_MAP, FIND_ANY_QUALITY, 0))
 					ShowWorldMap(0);
 			}
 			break;
@@ -374,7 +374,7 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'K': case 'k': case 0x125:
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, KeyRingShape(), 255, 0))
+				if (FindItemInContainer(&search, AvatarRef, 0, KeyRingShape(), FIND_ANY_QUALITY, 0))
 					RunUsable(1, search.current.off, (uint16_t) -1);
 			}
 			break;
@@ -389,7 +389,7 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'P': case 'p':
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_LOCKPICK, 255, 255))
+				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_LOCKPICK, FIND_ANY_QUALITY, FIND_ANY_FRAME))
 					RunUsable(1, search.current.off, TYPE_LOCKPICK);
 			}
 			break;
@@ -522,7 +522,8 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'W': case 'w':
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, PocketWatchShape(), 255, PocketWatchFrame()))
+				if (FindItemInContainer(&search, AvatarRef, 0, PocketWatchShape(), FIND_ANY_QUALITY,
+					PocketWatchFrame()))
 					RunUsable(1, WatchBarksOverItem() ? AvatarRef.off : search.current.off, PocketWatchShape());
 			}
 			break;

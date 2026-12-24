@@ -96,7 +96,7 @@ void UpdateLoadedRegions(Coord x, Coord y, Coord z, TerrainRegion *terrain)
 	int16_t slot, region;
 
 	removed = loaded = 0;
-	if (CurrentRegion == 255) {
+	if (CurrentRegion == NO_REGION) {
 		originX = (int16_t)x & 0xff00;
 		originY = (int16_t)y & 0xff00;
 		map = CurrentMap;
@@ -106,8 +106,8 @@ void UpdateLoadedRegions(Coord x, Coord y, Coord z, TerrainRegion *terrain)
 		map = RegionMap[CurrentRegion];
 	}
 	dx = Coord((int16_t)x - originX);
-	if (dx >= 1536)
-		dx -= 3072;
+	if (dx >= WORLD_SIZE / 2)
+		dx -= WORLD_SIZE;
 	while (dx < 32) {
 		dx += 256;
 		originX -= 256;
@@ -117,8 +117,8 @@ void UpdateLoadedRegions(Coord x, Coord y, Coord z, TerrainRegion *terrain)
 		originX += 256;
 	}
 	dy = Coord((int16_t)y - originY);
-	if (dy >= 1536)
-		dy -= 3072;
+	if (dy >= WORLD_SIZE / 2)
+		dy -= WORLD_SIZE;
 	while (dy < 32) {
 		dy += 256;
 		originY -= 256;
@@ -137,12 +137,12 @@ void UpdateLoadedRegions(Coord x, Coord y, Coord z, TerrainRegion *terrain)
 			if (wanted[region] == LoadedRegions[slot])
 				break;
 		}
-		if (region == 4 && LoadedRegions[slot] != 255) {
+		if (region == 4 && LoadedRegions[slot] != NO_REGION) {
 			RegionId oldRegion = LoadedRegions[slot];
 			SaveRegion(&oldRegion.value, slot, 1);
 			EmptyRegionHook(&oldRegion.value, terrain + slot);
 			removed++;
-			LoadedRegions[slot] = 255;
+			LoadedRegions[slot] = NO_REGION;
 		}
 	}
 	for (region = 0; region < 4; region++) {
@@ -152,7 +152,7 @@ void UpdateLoadedRegions(Coord x, Coord y, Coord z, TerrainRegion *terrain)
 		}
 		if (slot == 4) {
 			for (slot = 0; slot < 4; slot++) {
-				if (LoadedRegions[slot] == 255)
+				if (LoadedRegions[slot] == NO_REGION)
 					break;
 			}
 			LoadedRegions[slot] = wanted[region];
@@ -181,7 +181,7 @@ int16_t WorldView::getChunkAt(Coord x, Coord y)
 	int16_t column, row, slot;
 
 	slot = FindRegionSlot(x, y);
-	if (slot != 255) {
+	if (slot != NO_REGION) {
 		column = ((int16_t)x >> 4) & 15;
 		row = ((int16_t)y >> 4) & 15;
 		return terrain[slot][row][column];
@@ -264,16 +264,16 @@ void WorldView::paintItem(int16_t handle)
 						break;
 				case 3: {
 					uint16_t flags = Item_getQualityFlags(&objref(handle));
-					if (flags & 4) {
+					if (flags & QUALITY_STEP_TOGGLE) {
 						if (--PaintFrame < 0) {
 							PaintFrame = 1;
-							flags ^= 4;
+							flags ^= QUALITY_STEP_TOGGLE;
 							Item_setQualityFlags(&objref(handle), flags);
 						}
 					} else {
 						if (++PaintFrame >= PaintFrameCount) {
 							PaintFrame = PaintFrameCount - 2;
-							flags ^= 4;
+							flags ^= QUALITY_STEP_TOGGLE;
 							Item_setQualityFlags(&objref(handle), flags);
 						}
 					}

@@ -16,7 +16,7 @@
 #include "search.h"
 #include "rules.h"
 #include "typelist.h"
-#define FACING(p) ((uint8_t) (NPC(p)->status & 7))
+#define FACING(p) ((uint8_t) (NPC(p)->status & NPC_FACING_MASK))
 
 /* Farm: work the crops with a scythe (or a knife), barking now and then. */
 void RunFarmSchedule(objref *npc)
@@ -64,7 +64,7 @@ void RunFarmSchedule(objref *npc)
 			FindItemInArea(&crops, Coord(Item_getX(*npc) + DirDeltaX[FACING(npc)]),
 				Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]),
 				Coord(Item_getX(*npc) + DirDeltaX[FACING(npc)]),
-				Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]), 0, TYPE_CROPS, 0xff, 0xff);
+				Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]), 0, TYPE_CROPS, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			/* crops come in groups of four frames; move these to the last of theirs */
 			if (crops.found())
 				Item_setFrame(&crops.current, crops.current.frame() | 3);

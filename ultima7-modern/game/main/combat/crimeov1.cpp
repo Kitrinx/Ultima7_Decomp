@@ -60,7 +60,7 @@ int16_t Combat::countHostileGuards()
 		GetNpcIbo(&npc, i);
 		if (!HasRegionalGuards()) {
 			/* Black Gate counts the guards it spawned */
-			if (i >= 256 && npc.valid() && CanVisit(&npc) && npc.type() == TYPE_GUARD_RED_NEUTRAL &&
+			if (i >= FIRST_MONSTER_NUMBER && npc.valid() && CanVisit(&npc) && npc.type() == TYPE_GUARD_RED_NEUTRAL &&
 				GetAlignment(&npc) == ALIGNMENT_CHAOTIC)
 				count++;
 		} else if (npc.valid() && Item_greatestDeltaToItem(npc, AvatarRef) < 31 &&
@@ -82,7 +82,7 @@ void ReportCrime(int16_t thing, int8_t hostile, int8_t runUsable)
 	alerted = 0;
 	if (InDungeon)
 		return;
-	for (owner = objref(thing); IsKindAtLeast(GetItemZAndStuff(&owner), 6);
+	for (owner = objref(thing); IsKindAtLeast(GetItemZAndStuff(&owner), LOCATION_CONTAINED);
 		owner = Item_getContainer(&owner))
 		;
 	for (i = 0; i < NPC_COUNT; i++) {
@@ -91,7 +91,7 @@ void ReportCrime(int16_t thing, int8_t hostile, int8_t runUsable)
 			(Item_greatestDeltaToItem(npc, AvatarRef) <= 20 ||
 			 owner.valid() && Item_greatestDeltaToItem(npc, owner) <= 20) &&
 			!IsInParty(&npc) && !IsInMode(&npc, ATTACK_FLEE) && IsSentient(npc) &&
-			GetAlignment(&npc) == ALIGNMENT_NEUTRAL && !(uint8_t)(NPC(&npc)->typeFlagsHigh & 0x40) &&
+			GetAlignment(&npc) == ALIGNMENT_NEUTRAL && !(uint8_t)(NPC(&npc)->typeFlagsHigh & NPC_CONJURED) &&
 			NPC(&npc)->workType != WORK_WAIT && !IsDeepSleepingSpirit(npc.type())))
 			continue;
 		if (IsParalyzed(&npc) || HasNoHealth(&npc) || IsDead(&npc))
@@ -203,7 +203,7 @@ void ReportCrime(int16_t thing, int8_t hostile, int8_t runUsable)
 				}
 			}
 			Npc_setSchedule(&npc, NPC(&npc)->workType);
-			if (i < 256)
+			if (i < FIRST_MONSTER_NUMBER)
 				CUR_SCHED(&npc).state = 0xff;
 			if (NPC(&npc)->workType != WORK_WAIT) {
 				Npc_pushSchedule(&npc, WORK_HOUND, -1, -1, 0);
@@ -308,7 +308,7 @@ void GatherRegionalGuards(char *count, int8_t required, uint8_t *quiet)
 				hostile = 1;
 		}
 		if (x > 1941 && x < 2112 && y > 1288 && y < 1392 && i == 35) {
-			Npc_setSchedule(&npc, 21);
+			Npc_setSchedule(&npc, WORK_LAB);
 			CUR_SCHED(&npc).state = 1;
 			CombatGroups.spawnGroup(TYPE_SKELETON, ALIGNMENT_CHAOTIC, required, 0, 10, 1, 0, 0, objref(-1), 0);
 			PlaySfx(39, 255, 64);

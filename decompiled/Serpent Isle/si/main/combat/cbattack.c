@@ -115,9 +115,9 @@ static char far PostAttackScript(objref actor, int number)
 			return 0;
 		}
 	}
-	ranged = details.uses == 3 || (details.uses != 0 && delta > range);
+	ranged = details.uses == USES_MISSILE || (details.uses != USES_MELEE && delta > range);
 	monsterType = MonsterLookup.get(actor.type());
-	if (GetNpcBufferForIbo(&actor)->typeFlags & 0xf0) {
+	if (GetNpcBufferForIbo(&actor)->typeFlags & (NPC_FLY | NPC_WALK | NPC_SWIM | NPC_ETHEREAL)) {
 		script.append(SCRIPT_FACE);
 		script.append((unsigned char)(AttackTargetItem.valid() ? Item_getDirToItem(&actor, AttackTargetItem, 1)
 			: Item_getDirToCoords(&actor, AttackTargetX, AttackTargetY, 1)) + '0');
@@ -174,7 +174,7 @@ static char far PostAttackScript(objref actor, int number)
 		AppendScriptByte(&script.length, sound);
 		script.append(1);
 	}
-	script.append(122);        /* strike */
+	script.append(SCRIPT_ATTACK);
 	script.append(SCRIPT_READY_FRAME);
 	if (AttackTargetItem.valid())
 		Npc_setItemTarget(&actor, AttackTargetItem.off);
@@ -282,9 +282,9 @@ static char far ResolveAttack(objref actor, int number)
 		if (details.returns)
 			returns = 1;
 	}
-	ranged = details.uses == 3 || delta > range;
-	useAmmo = details.ammo != -1 && ranged || details.uses == 0 && details.ammo == -2;
-	if ((details.uses == 0 || details.uses == 3) && delta > range) {
+	ranged = details.uses == USES_MISSILE || delta > range;
+	useAmmo = details.ammo != -1 && ranged || details.uses == USES_MELEE && details.ammo == -2;
+	if ((details.uses == USES_MELEE || details.uses == USES_MISSILE) && delta > range) {
 		if (actor == AvatarRef && !IsAvatarAutoAttack())
 			ReportNoCanDo(2);
 		return 0;

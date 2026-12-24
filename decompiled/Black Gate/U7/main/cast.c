@@ -123,7 +123,7 @@ unsigned char CanCastSpell(objref caster, int spell, unsigned char useReagents, 
 			for (int reagent = 0; reagent < 8; reagent++) {
 				ReagentItems[reagent].off = 0;
 				if (NeedsReagent(spell, reagent)) {
-					if (FindItemInContainer(&found, caster, 0, TYPE_REAGENT, 255, reagent)) {
+					if (FindItemInContainer(&found, caster, 0, TYPE_REAGENT, FIND_ANY_QUALITY, reagent)) {
 						ReagentItems[reagent] = found.current;
 					} else {
 						return 0;

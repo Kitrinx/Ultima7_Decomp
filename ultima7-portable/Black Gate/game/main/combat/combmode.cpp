@@ -26,6 +26,7 @@
 #include "coord.h"
 #include "legalmov.h"
 #include "typelist.h"
+#include "damage.h"
 
 inline uint8_t IsProtecting(objref *p) { return Item_getQuality(p) == ATTACK_PROTECT; }
 inline uint8_t IsInGroup(objref *p) { return CombatGroups.leaders[GetAlignment(p)] != -1; }
@@ -35,10 +36,9 @@ const int16_t SummonTypes[10] = {TYPE_SKELETON, TYPE_HEADLESS, TYPE_HARPIE, TYPE
 const uint8_t SummonCounts[10] = {4, 4, 2, 1, 1, 1, 1, 4, 8, 3};
 const uint8_t SummonOdds[10] = {50, 65, 69, 73, 77, 81, 85, 89, 95, 100};
 extern "C" void PlaySfx(uint8_t number, int16_t volume, int16_t pan, int16_t flags);
-/* damage type 1 is fire */
 inline uint8_t IsImmuneToFire(int16_t type)
 {
-	return (MonsterRecords.get(type)->immune >> 1) & 1;
+	return (MonsterRecords.get(type)->immune >> DAMAGE_FIRE) & 1;
 }
 
 uint8_t IsTargeting(objref *actor, objref other)
@@ -163,7 +163,7 @@ void SetAttackMode(NPCRef &actor, int8_t mode)
 	if (IsProtecting(&actor) && IsInGroup(&actor))
 		ReassignProtector(&actor);
 	if (mode == ATTACK_PROTECT) {
-		NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+		NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 		if (RollChance(3))
 			SpriteManager_barkOnItem(&gSpriteManager, actor,
 				GetGameText(1, GenerateRandomIntegerInRange(3) + 52), 5, 15, 0);

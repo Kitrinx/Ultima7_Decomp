@@ -77,7 +77,7 @@ void RelinkNpcsInArea()
 			x = Item_getX(actor);
 			y = Item_getY(actor);
 			area = FindRegionSlot(x, y);
-			if (area != 255 && Item_detach(&actor)) {
+			if (area != NO_REGION && Item_detach(&actor)) {
 				PlaceItem(&actor, x, y);
 			}
 		}

@@ -103,7 +103,8 @@ void Explode(objref attacker, Loc x, Loc y, int width, int weaponNum, int ammoNu
 		PlaySprite(&gSpriteManager, x - width / 2, y - width / 2, 0, 0, effect + 1024, 0, -1, 5);
 	}
 
-	if (FindItemInArea(&found, x - radius, y - radius, x + radius, y + radius, 0, -1, -1, 255)) {
+	if (FindItemInArea(&found, x - radius, y - radius, x + radius, y + radius, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+		FIND_ANY_FRAME)) {
 		while (found.current.valid()) {
 			if (attacker.off != found.current.off &&
 				!(IS_NPC(found.current) && NPC_FLAG(found.current, NPC_DEAD)) &&

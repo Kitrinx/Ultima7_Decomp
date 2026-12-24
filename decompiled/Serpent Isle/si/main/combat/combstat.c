@@ -14,7 +14,7 @@
 #define KIND(b) ((char) ((int) (b) & 7))
 #define IS_KIND(b, k) ((char) (KIND(b) == (k)))
 #define FLAG(v, m) ((unsigned char) ((v) & (m)))
-#define ALIGNMENT(r) ((unsigned char) ((NPC(r)->status & 0x18) >> 3))
+#define ALIGNMENT(r) ((unsigned char) ((NPC(r)->status & NPC_ALIGNMENT_MASK) >> 3))
 #define IS_ATTACK_MODE(r, m) ((unsigned char) (Item_getQuality(r) == (m)))
 
 inline char GetAttackMode(NPCRef r)
@@ -81,7 +81,7 @@ int Combat::countEnemies()
 		GetNpcIbo(&npc, i);
 		if (npc.valid()) {
 			info = GetItemZAndStuff(&npc);
-			if (!(IS_KIND(info.flags, 4) ? 0 : (int) IsItemInCellWindow(npc)))
+			if (!(IS_KIND(info.flags, LOCATION_OFF_MAP) ? 0 : (int) IsItemInCellWindow(npc)))
 				continue;
 			if (NPC(&npc)->workType == WORK_COMBAT && (ALIGNMENT(&npc) == ALIGNMENT_EVIL || ALIGNMENT(&npc) == ALIGNMENT_CHAOTIC)
 				&& !IsNpcUnconscious(&npc) && !IS_ATTACK_MODE(&npc, ATTACK_FLEE))

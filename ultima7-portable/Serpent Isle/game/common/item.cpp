@@ -37,7 +37,7 @@ int16_t ChunkItemLists[4][16][16];
 
 inline uint8_t GetLocationKind(ItemInfo &info) { return (int16_t)info.flags & 7; }
 inline int8_t IsContained(ItemInfo &info) { return GetLocationKind(info) >= LOCATION_CONTAINED; }
-inline int8_t IsOnMap(ItemInfo &info) { return GetLocationKind(info) <= 3; }
+inline int8_t IsOnMap(ItemInfo &info) { return GetLocationKind(info) <= LOCATION_LAST_REGION; }
 inline uint8_t IsEquipped(ItemInfo &info) { return info.kind() == LOCATION_EQUIPPED; }
 inline uint8_t GetLocationKind(ItemInfo &&info) { return GetLocationKind(info); }
 inline int8_t IsContained(ItemInfo &&info) { return IsContained(info); }
@@ -162,12 +162,12 @@ void SetItemZAndStuff(objref *ref, ItemInfo &info)
 
 void Item_setTemporary(objref *ref)
 {
-	OrItemZAndStuff(ref, 8);
+	OrItemZAndStuff(ref, ITEM_TEMPORARY);
 }
 
 void Item_clearTemporary(objref *ref)
 {
-	MaskItemZAndStuff(ref, 0xf7);
+	MaskItemZAndStuff(ref, 0xff & ~ITEM_TEMPORARY);
 }
 
 uint8_t Item_hasHitPoints(objref *ref)
@@ -254,7 +254,7 @@ void Item_setCarriesLight(objref *ref)
 
 void Item_clearCarriesLight(objref *ref)
 {
-	Item_setQualityFlags(ref, Item_getQualityFlags(ref) & 0x7f);
+	Item_setQualityFlags(ref, Item_getQualityFlags(ref) & (0xff & ~QUALITY_CARRIES_LIGHT));
 }
 
 void Item_setLocationKind(objref *ref, uint8_t value)
@@ -466,7 +466,7 @@ uint8_t Item_getRegion(objref *ref)
 	int16_t extra;
 
 	kind = GetLocationKind(GetItemZAndStuff(ref));
-	if (kind <= 3)
+	if (kind <= LOCATION_LAST_REGION)
 		return LoadedRegions[kind];
 	if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_REGION)) {
 		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
@@ -475,7 +475,7 @@ uint8_t Item_getRegion(objref *ref)
 		}
 		return ref->ptr()->data.direct.quality;
 	}
-	return 255;
+	return NO_REGION;
 }
 
 void Item_setRegion(objref *ref, uint8_t region)
@@ -529,7 +529,7 @@ int16_t FindRegionSlot(Loc x, Loc y)
 	for (i = 0; i < 4; i++)
 		if (LoadedRegions[i] == region)
 			return i;
-	return 255;
+	return NO_REGION;
 }
 
 inline int16_t GetContentsOf(objref *container)
@@ -578,7 +578,7 @@ int16_t * Item_findLink(objref *ref)
 
 	if (ref->valid()) {
 		kind = GetLocationKind(GetItemZAndStuff(ref));
-		if (kind <= 3) {
+		if (kind <= LOCATION_LAST_REGION) {
 			x = ref->ptr()->position.world.x >> 4;
 			y = ref->ptr()->position.world.y >> 4;
 			link = &ChunkItemLists[kind][y][x];
@@ -745,7 +745,7 @@ uint8_t Item_move(objref *ref, CellCoord x, CellCoord y)
 		if (!OnMultipartStep(*ref, x, y, GetItemZAndStuff(ref).z()))
 			return 0;
 	}
-	if (FindRegionSlot(x, y) == 255 && !ref->isNpc())
+	if (FindRegionSlot(x, y) == NO_REGION && !ref->isNpc())
 		return 0;
 	if (Item_detach(ref)) {
 		if (!PlaceItem(ref, x, y)) {
@@ -771,7 +771,7 @@ uint8_t Item_move(objref *ref, Loc x, Loc y, int16_t z)
 	}
 	if (z < 0 || z > 15)
 		return 0;
-	if (FindRegionSlot(x, y) == 255 && !ref->isNpc())
+	if (FindRegionSlot(x, y) == NO_REGION && !ref->isNpc())
 		return 0;
 	if (Item_detach(ref)) {
 		if (!PlaceItem(ref, x, y, z)) {
@@ -850,7 +850,7 @@ uint8_t Item_detach(objref *ref)
 	link = Item_findLink(ref);
 	if (link) {
 		kind = GetItemZAndStuff(ref).kind();
-		if (kind <= 3) {
+		if (kind <= LOCATION_LAST_REGION) {
 			RemoveTypeFromCollision(*ref);
 		} else if (IsEquipped(GetItemZAndStuff(ref))) {
 			Item_unequip(ref);
@@ -858,7 +858,7 @@ uint8_t Item_detach(objref *ref)
 		*link = ref->ptr()->next;
 		ref->ptr()->next = DetachedItems.off;
 		DetachedItems.off = ref->off;
-		if ((uint8_t)(CLASS_FLAGS(*ref) & CLASS_REGION) && kind <= 3)
+		if ((uint8_t)(CLASS_FLAGS(*ref) & CLASS_REGION) && kind <= LOCATION_LAST_REGION)
 			Item_setRegion(ref, LoadedRegions[kind]);
 		if (notify) {
 			OnMultipartRemoved(*ref);
@@ -901,7 +901,7 @@ uint8_t PlaceItemDirect(objref *ref, Loc x, Loc y, int16_t z)
 		MaskItemZAndStuff(ref, 15);
 		OrItemZAndStuff(ref, (uint8_t)z << 4);
 		regionIndex = FindRegionSlot(x, y);
-		if (regionIndex != 255) {
+		if (regionIndex != NO_REGION) {
 			chunkX = (x.value & 0xff) >> 4;
 			chunkY = (y.value & 0xff) >> 4;
 			head = &ChunkItemLists[regionIndex][chunkY][chunkX];

@@ -17,7 +17,7 @@
 #include "combmode.h"
 #include "combat.h"
 #define IN_PARTY(n) ((int8_t) (((n)->status & NPC_IN_PARTY) != 0))
-#define IS_CONJURED(n) ((uint8_t) ((n)->typeFlagsHigh & 0x40))
+#define IS_CONJURED(n) ((uint8_t) ((n)->typeFlagsHigh & NPC_CONJURED))
 
 void ClearPartyMissileFlags(void)
 {

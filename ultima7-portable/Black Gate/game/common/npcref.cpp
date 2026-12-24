@@ -33,9 +33,6 @@
 /* set in scheduleFlags when the NPC's target is a place, not an item */
 #define TARGET_IS_PLACE 0x200
 
-/* in typeFlagsHigh: might, which doubles a statistic and lifts a weak one to 10 */
-#define NPC_MIGHT       0x10
-
 /* an NPC's extra record: its number sits where other items keep flags */
 struct NpcExtra {
 	int16_t contents;
@@ -253,9 +250,9 @@ uint8_t CreateNpc(objref *ref, TypeFrame &shape, CellCoord x, CellCoord y, int16
 						GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_ETHEREAL;
 					}
 				}
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~0x40;
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~0x80;
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~4;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_CONJURED;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_SUMMONED;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_BLEEDING;
 				Item_setQualityFlags(ref, 0);
 				CombatGroups.movePoints[Item_getNpcNumber(ref)] = 0;
 				return 1;
@@ -281,9 +278,9 @@ uint8_t CreateNpc(objref *ref, TypeFrame &shape, CellCoord x, CellCoord y, int16
 				if ((uint8_t)MonsterRecords.get(monsterIndex)->ethereal) {
 					GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_ETHEREAL;
 				}
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~0x40;
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~0x80;
-				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~4;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_CONJURED;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_SUMMONED;
+				GetNpcBufferForIbo(ref)->typeFlagsHigh = GetNpcBufferForIbo(ref)->typeFlagsHigh & ~NPC_BLEEDING;
 				Item_setQualityFlags(ref, 0);
 				CombatGroups.movePoints[Item_getNpcNumber(ref)] = 0;
 				return 1;
@@ -405,19 +402,19 @@ void Npc_setTargetWeapon(objref *ref, uint16_t value)
 
 void Npc_setMale(objref *ref)
 {
-	GetNpcBufferForIbo(ref)->typeFlagsHigh |= 2;
+	GetNpcBufferForIbo(ref)->typeFlagsHigh |= NPC_MALE;
 }
 
 void Npc_setFemale(objref *ref)
 {
 	uint8_t flags = GetNpcBufferForIbo(ref)->typeFlagsHigh;
 
-	GetNpcBufferForIbo(ref)->typeFlagsHigh = flags & ~2;
+	GetNpcBufferForIbo(ref)->typeFlagsHigh = flags & ~NPC_MALE;
 }
 
 uint8_t Npc_isMale(objref *ref)
 {
-	return GetNpcBufferForIbo(ref)->typeFlagsHigh & 2;
+	return GetNpcBufferForIbo(ref)->typeFlagsHigh & NPC_MALE;
 }
 
 uint8_t IsNpcUnconscious(objref *ref)

@@ -83,7 +83,7 @@ int far RateWeapon(objref who, objref held, int minimum)
 	case -3:
 		if (!weaponData.uses)
 			return score;
-		FindItemInContainer(&items, who, 0, held.type(), 255, 255);
+		FindItemInContainer(&items, who, 0, held.type(), FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		while (items.current.valid()) {
 			++count;
 			FindItem(&items);
@@ -106,14 +106,14 @@ int far RateWeapon(objref who, objref held, int minimum)
 				}
 			}
 		}
-		if (FindItemInContainer(&items, who, 0, weaponData.ammo, 255, 255)) {
+		if (FindItemInContainer(&items, who, 0, weaponData.ammo, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 			count = Item_getQuantity(&items.current);
 			while (FindItem(&items))
 				count += Item_getQuantity(&items.current);
 			break;
 		}
 		count = 0;
-		FindItemInContainer(&items, who, 0, -1, 255, 255);
+		FindItemInContainer(&items, who, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		while (items.current.valid()) {
 			ammoIndex = GetAmmoNumber(items.current);
 			if (!ammoIndex.isNull()) {
@@ -182,7 +182,8 @@ unsigned char far SelectWeapon(objref who, unsigned char randomize, int mode)
 	}
 	best.off = 0;
 	bestScore = RateWeapon(who, best, mode);
-	for (FindItemInContainer(&items, who, 0, -1, 255, 255); items.current.valid(); FindItem(&items)) {
+	for (FindItemInContainer(&items, who, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+		FIND_ANY_FRAME); items.current.valid(); FindItem(&items)) {
 		if (occupied == 0 || (unsigned char)ReadyRecords.get(ReadyLookup.get(items.current.type()))->slot != 20) {
 			if (items.current.type() == TYPE_POWDER_KEG)
 				rating = -1;
@@ -211,7 +212,8 @@ selected:
 			objref shield;
 			shield.off = 0;
 			bestScore = 0;
-			for (FindItemInContainer(&items, who, 2, -1, 255, 255); items.current.valid(); FindItem(&items)) {
+			for (FindItemInContainer(&items, who, FIND_UNEQUIPPED, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+				FIND_ANY_FRAME); items.current.valid(); FindItem(&items)) {
 				unsigned char slot = ReadyRecords.get(ReadyLookup.get(items.current.type()))->slot;
 				if (slot == 1 || slot == 0) {
 					ArmorRef protection = GetArmorNumber(items.current);
@@ -241,7 +243,8 @@ selected:
 			return 1;
 		best.off = 0;
 		bestScore = -1;
-		for (FindItemInContainer(&items, who, 0, -1, 255, 255); items.current.valid(); FindItem(&items)) {
+		for (FindItemInContainer(&items, who, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME); items.current.valid(); FindItem(&items)) {
 			if (items.current.type() == ammoType)
 				rating = 0;
 			else {

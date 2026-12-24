@@ -11,6 +11,7 @@
 #include "type.h"
 #include "spell.h"
 #include "typelist.h"
+#include "search.h"
 
 #define SUB(off) ((struct SpellbookRecord far *) MK_FP(ItemBufferSegment, (off)))
 #define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
@@ -55,7 +56,7 @@ void ReagentCounter::countReagentsInPossession(NPCRef npc)
 	if (npc.valid() && Item_isAvatar(&npc))
 		have = 1;
 	for (i = 0; i < 11; i++)
-		ReagentCounts[i] = have ? CountHeldItems(0, npc.off, TYPE_REAGENT, 255, i) : 0;
+		ReagentCounts[i] = have ? CountHeldItems(0, npc.off, TYPE_REAGENT, FIND_ANY_QUALITY, i) : 0;
 	for (spell = 0; spell < 72; spell++)
 		SpellCastCounts[spell - 1] = getCastCount(spell);
 }

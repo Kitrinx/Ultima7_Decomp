@@ -28,6 +28,7 @@
 #include "collide.h"
 #include "colbuf.h"
 #include "typelist.h"
+#include "damage.h"
 
 #define TYPE_CLASS(s) (gItemTypeInfo[(s).type()].typeClass)
 #define IS_CLASS(s, n) ((uint8_t)(TYPE_CLASS(s) == (n)))
@@ -228,7 +229,9 @@ void AddChunkToCollision(CellCoord x, CellCoord y)
 {
 	AreaSearch found;
 
-	FindItemInArea(&found, x, y, (x + 16) - 1, (y + 16) - 1, 0xb0, -1, -1, 255);
+	FindItemInArea(&found, x, y, (x + 16) - 1, (y + 16) - 1,
+		FIND_INCLUDE_HIDDEN | FIND_INCLUDE_INVISIBLE | FIND_INCLUDE_CLICK_THROUGH, FIND_ANY_TYPE,
+		FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (found.current.valid()) {
 		AddTypeToCollision(found.current);
 		FindItem(&found);
@@ -373,12 +376,12 @@ void SettleChunkItems(CellCoord x, CellCoord y)
 	int16_t cx, cy, slot, z, w, h;
 
 	slot = FindRegionSlot(x.value, y.value);
-	if (slot == 255)
+	if (slot == NO_REGION)
 		return;
 	x.value = x.value & 0xfff0;
-	x.value = (x.value + 3072) % 3072;
+	x.value = (x.value + WORLD_SIZE) % WORLD_SIZE;
 	y.value = y.value & 0xfff0;
-	y.value = (y.value + 3072) % 3072;
+	y.value = (y.value + WORLD_SIZE) % WORLD_SIZE;
 	AddChunkToCollision(x, y);
 	cx = (x.value & 0xff) >> 4;
 	cy = (y.value & 0xff) >> 4;
@@ -386,7 +389,7 @@ void SettleChunkItems(CellCoord x, CellCoord y)
 	while (p.valid()) {
 		typeFrame = p.ptr()->typeFrame;
 		if ((GetItemTypeWeight(typeFrame.type()) != 0 || IS_NPC(p.ptr()->getTypeFrame()))
-			&& !(Item_getQualityFlags(&p) & 0x10)
+			&& !(Item_getQualityFlags(&p) & QUALITY_NO_SETTLE)
 			&& !IS_CLASS(p.ptr()->getTypeFrame(), TYPE_CLASS_BUILDING)
 			&& (!IS_NPC(p.ptr()->getTypeFrame()) || !(GetNpcBufferForIbo(&NPCRef(p))->typeFlags & NPC_FLY))) {
 			x.value = Item_getX(p);
@@ -423,13 +426,13 @@ void ApplyContactEffect(objref npc, objref item)
 			if (item.frame() == 8)
 				break;
 			ActionQueue.add(npc.off, MakeScript(SCRIPT_NO_HALT, SCRIPT_HIT, GenerateRandomIntegerInRange(2) + 2,
-				1, SCRIPT_END));
+				DAMAGE_FIRE, SCRIPT_END));
 			hit = 1;
 			break;
 		case TYPE_BLUE_FLAME:
 		case TYPE_FIRE_FIELD:
 			ActionQueue.add(npc.off, MakeScript(SCRIPT_NO_HALT, SCRIPT_HIT, GenerateRandomIntegerInRange(2) + 2,
-				1, SCRIPT_END));
+				DAMAGE_FIRE, SCRIPT_END));
 			hit = 1;
 			break;
 		case TYPE_FIELD_POISON:
@@ -447,13 +450,12 @@ void ApplyContactEffect(objref npc, objref item)
 			break;
 		case TYPE_CALTROPS:
 			ActionQueue.add(npc.off, MakeScript(SCRIPT_NO_HALT, SCRIPT_HIT, GenerateRandomIntegerInRange(1) + 1,
-				0, SCRIPT_END));
+				DAMAGE_NORMAL, SCRIPT_END));
 			hit = 1;
 			break;
 		}
-		/* status 0x400 marks the npc as hurt by contact this step */
 		if (hit)
-			ChangeNpcFlags(npc, 0, 0x400);
+			ChangeNpcFlags(npc, 0, NPC_HURT_BY_CONTACT);
 		if (both)
 			ActionQueue.add(item.off, MakeScript(SCRIPT_REMOVE, SCRIPT_PREV_FRAME_MIN, SCRIPT_CONTINUE,
 				SCRIPT_PREV_FRAME_MIN, SCRIPT_LOOP, -3, item.frame(), SCRIPT_END));
@@ -469,7 +471,7 @@ void CheckContactEffects(objref npc)
 	uint8_t chunk;
 	int16_t itemZ;
 
-	ChangeNpcFlags(npc, 0x400, 0);
+	ChangeNpcFlags(npc, NPC_HURT_BY_CONTACT, 0);
 	x = Item_getX(npc);
 	y = Item_getY(npc);
 	z = Item_getZ(&npc);
@@ -482,7 +484,7 @@ void CheckContactEffects(objref npc)
 			cx = x + i * 16;
 			cy = y + i * 16;    /* i, not j, as shipped */
 			chunk = FindRegionSlot(cx, cy);
-			if (chunk != 255) {
+			if (chunk != NO_REGION) {
 				cxi = (cx & 0xff) >> 4;
 				cyi = (cy & 0xff) >> 4;
 				for (p = ChunkItemLists[chunk][cyi][cxi]; p.valid(); p = p.next()) {
@@ -501,10 +503,10 @@ void CheckContactEffects(objref npc)
 					}
 				}
 			}
-			if (IS_SET(GetNpcBufferForIbo(&NPCRef(npc))->status, 0x400))
+			if (IS_SET(GetNpcBufferForIbo(&NPCRef(npc))->status, NPC_HURT_BY_CONTACT))
 				break;
 		}
-		if (IS_SET(GetNpcBufferForIbo(&NPCRef(npc))->status, 0x400))
+		if (IS_SET(GetNpcBufferForIbo(&NPCRef(npc))->status, NPC_HURT_BY_CONTACT))
 			return;
 	}
 }

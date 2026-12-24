@@ -29,6 +29,7 @@
 #define ITEM_FLAG_CHARMED           2
 #define ITEM_FLAG_CURSED            3
 #define ITEM_FLAG_DEAD              4
+#define ITEM_FLAG_HURT_BY_CONTACT   5
 #define ITEM_FLAG_IN_PARTY          6
 #define ITEM_FLAG_PARALYZED         7
 #define ITEM_FLAG_POISONED          8
@@ -98,8 +99,8 @@ void UC_GetItemFlag(Value *args, Value *ret)
 	case ITEM_FLAG_DEAD:
 		result = NPC_FLAG(ref, NPC_DEAD);
 		break;
-	case 5:
-		result = NPC_FLAG(ref, 0x400);
+	case ITEM_FLAG_HURT_BY_CONTACT:
+		result = NPC_FLAG(ref, NPC_HURT_BY_CONTACT);
 		break;
 	case ITEM_FLAG_IN_PARTY:
 		result = NPC_FLAG(ref, NPC_IN_PARTY);
@@ -128,7 +129,7 @@ void UC_GetItemFlag(Value *args, Value *ret)
 		result = (uint8_t)monster->deathSafe;
 		break;
 	case ITEM_FLAG_IN_ACTION:
-		result = (uint8_t)(NPCRef(ref).buffer()->typeFlagsHigh & 0x20);
+		result = (uint8_t)(NPCRef(ref).buffer()->typeFlagsHigh & NPC_IN_ACTION);
 		break;
 	case ITEM_FLAG_DONT_MOVE:
 		result = AvatarDontMove;
@@ -190,8 +191,8 @@ void UC_SetItemFlag(Value *args, Value *)
 	case ITEM_FLAG_DEAD:
 		NPCRef(ref).changeFlags(0, NPC_DEAD);
 		break;
-	case 5:
-		NPCRef(ref).changeFlags(0, 0x400);
+	case ITEM_FLAG_HURT_BY_CONTACT:
+		NPCRef(ref).changeFlags(0, NPC_HURT_BY_CONTACT);
 		break;
 	case ITEM_FLAG_PARALYZED:
 		ApplyParalysis(ref);
@@ -209,10 +210,10 @@ void UC_SetItemFlag(Value *args, Value *)
 		Item_setOkayToTake(&ref);
 		break;
 	case ITEM_FLAG_MIGHT:
-		SetExtended(NPCRef(ref), 0x10);
+		SetExtended(NPCRef(ref), NPC_MIGHT);
 		break;
 	case ITEM_FLAG_IN_ACTION:
-		SetExtended(NPCRef(ref), 0x20);
+		SetExtended(NPCRef(ref), NPC_IN_ACTION);
 		break;
 	case ITEM_FLAG_DONT_MOVE:
 		AvatarDontMove = 1;
@@ -260,8 +261,8 @@ void UC_ClearItemFlag(Value *args, Value *)
 	case ITEM_FLAG_DEAD:
 		NPCRef(ref).changeFlags(NPC_DEAD, 0);
 		break;
-	case 5:
-		NPCRef(ref).changeFlags(0x400, 0);
+	case ITEM_FLAG_HURT_BY_CONTACT:
+		NPCRef(ref).changeFlags(NPC_HURT_BY_CONTACT, 0);
 		break;
 	case ITEM_FLAG_PARALYZED:
 		EndParalysis(ref);
@@ -279,10 +280,10 @@ void UC_ClearItemFlag(Value *args, Value *)
 		Item_clearOkayToTake(&ref);
 		break;
 	case ITEM_FLAG_MIGHT:
-		ClearExtended(NPCRef(ref), 0x10);
+		ClearExtended(NPCRef(ref), NPC_MIGHT);
 		break;
 	case ITEM_FLAG_IN_ACTION:
-		ClearExtended(NPCRef(ref), 0x20);
+		ClearExtended(NPCRef(ref), NPC_IN_ACTION);
 		break;
 	case ITEM_FLAG_DONT_MOVE:
 		AvatarDontMove = 0;

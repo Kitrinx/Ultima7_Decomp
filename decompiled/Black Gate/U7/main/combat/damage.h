@@ -5,6 +5,14 @@
 
 struct NPCRef;
 
+/* Damage types. Armor doesn't reduce direct, ethereal or sonic damage, nor does strength add to direct. */
+#define DAMAGE_NORMAL       0
+#define DAMAGE_FIRE         1
+#define DAMAGE_MAGIC        2
+#define DAMAGE_DIRECT       3   /* lightning, poison, hunger, cold */
+#define DAMAGE_ETHEREAL     4   /* Black Gate's Ethereal Ring blocks it */
+#define DAMAGE_SONIC        5   /* Black Gate's Caddellite Helmet blocks it; acid in Serpent Isle */
+
 int far ReduceHealth(objref target, int damage, int type, objref attacker);
 int far CountWeaponAmmo(objref npc, int weapon);
 unsigned far GetWeaponRange(objref npc, int weapon);

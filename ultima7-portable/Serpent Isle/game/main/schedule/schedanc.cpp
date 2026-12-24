@@ -22,8 +22,8 @@
 #define TEXT_DANCE_SONG     219 /* "Dee dee, dee da..." and seven more */
 
 /* the NPC's facing, and that facing turned by n eighths, as SCRIPT_FACE operands */
-#define FACE_AHEAD(p) ((uint8_t) (NPC(p)->status & 7) + 48)
-#define FACE_TURNED(p, n) (((uint8_t) (NPC(p)->status & 7) + (n)) % 8 + 48)
+#define FACE_AHEAD(p) ((uint8_t) (NPC(p)->status & NPC_FACING_MASK) + 48)
+#define FACE_TURNED(p, n) (((uint8_t) (NPC(p)->status & NPC_FACING_MASK) + (n)) % 8 + 48)
 
 /* remember where the activity started */
 inline void MarkStart(objref *p)
@@ -111,7 +111,7 @@ void RunDanceSchedule(objref *npc)
 	case 9:
 		if (RollChance(8) && !singing)
 			RunUsable(0, *npc, -1);
-		if (NPC(npc)->workType == 4 /* dance */) {
+		if (NPC(npc)->workType == WORK_DANCE) {
 			ScheduleSlot &slot = CUR_SCHED(npc);    /* Borland found the slot before rolling. */
 			slot.state = GenerateRandomIntegerInRange(6) + 2;
 		}

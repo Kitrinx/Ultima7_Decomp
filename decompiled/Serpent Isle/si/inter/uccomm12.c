@@ -92,7 +92,7 @@ void far UC_RemoveItemsInArea(Value *args)
 	AreaSearch search;
 
 	if (type == TYPE_EGG) {
-		FindItemInArea(&search, x0, y0, x1, y1, 16, type, -1, frame);
+		FindItemInArea(&search, x0, y0, x1, y1, FIND_INCLUDE_HIDDEN, type, FIND_ANY_QUALITY, frame);
 		while ((unsigned char)(gItemTypeInfo[search.current.type()].typeClass == TYPE_CLASS_EGG)) {
 			if (search.current.frame() == frame) {
 				current = search.current;
@@ -102,7 +102,7 @@ void far UC_RemoveItemsInArea(Value *args)
 			}
 		}
 	} else {
-		FindItemInArea(&search, x0, y0, x1, y1, 0, type, -1, frame);
+		FindItemInArea(&search, x0, y0, x1, y1, 0, type, FIND_ANY_QUALITY, frame);
 		while (search.current.valid()) {
 			if (search.current.frame() == frame) {
 				current = search.current;

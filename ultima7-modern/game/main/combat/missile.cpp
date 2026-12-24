@@ -323,7 +323,7 @@ static uint8_t PartyLetsShotPass(objref attacker, Coord x, Coord y, int16_t z)
 
 	if (!InPartyOrAvatar(attacker))
 		return 0;
-	FindItemInArea(&found, x, y, Coord(x + 7), Coord(y + 7), 4, -1, -1, 255);
+	FindItemInArea(&found, x, y, Coord(x + 7), Coord(y + 7), FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	for (; found.current.valid(); FindItem(&found))
 		if ((uint8_t)IsPointInItem(found.current, x, y, z))
 			return InPartyOrAvatar(found.current);
@@ -431,7 +431,7 @@ uint8_t MissileTracker::update()
 						state = 0;
 						if (kind != 4) {
 							FindItemInArea(&found, nextX, nextY, Coord(nextX + 7), Coord(nextY + 7),
-								4, -1, -1, 255);
+								FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 							while (found.current.valid()) {
 								if (IsPointInItem(found.current, nextX, nextY, nextZ))
 									break;

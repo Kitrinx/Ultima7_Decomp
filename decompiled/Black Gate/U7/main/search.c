@@ -74,7 +74,7 @@ char FindItemInContainer(AreaSearch *search, objref container, int flags, int ty
 /* Steps to the next item in the container, descending into containers and climbing back out. */
 int far StepContainerSearch(AreaSearch *search)
 {
-	if ((search->flags & 0x100) || search->firstStep != 0) {
+	if ((search->flags & FIND_TOP_LEVEL_ONLY) || search->firstStep != 0) {
 		search->current.off = *(int far *) search->current.ptr();
 	} else {
 		objref current = search->current.off;
@@ -97,10 +97,7 @@ int far StepContainerSearch(AreaSearch *search)
 
 void StepAreaSearch(AreaSearch *search) { search->next(); }
 
-/* Steps the search to its next match. Flags: 1 only equipped items, 2 none equipped, 4 only NPCs,
- * 8 only NPCs not dead, 0x10 include types of class flag 0x400, 0x20 include items whose quality
- * flag 1 is set (0x40 for party members), 0x80 include click-through types, 0x100 stay on a
- * container's top level. */
+/* Steps the search to its next match. */
 char far FindItem(AreaSearch *search)
 {
 	objref ref;
@@ -115,31 +112,31 @@ char far FindItem(AreaSearch *search)
 			return 0;
 		ref = search->current.off;
 		typeFrame = search->current.ptr()->typeFrame;
-		if (search->type != -1 && search->type != typeFrame.type())
+		if (search->type != FIND_ANY_TYPE && search->type != typeFrame.type())
 			continue;
-		if (search->quality != (char) -1 && (!Item_hasQuality(&search->current) ||
+		if (search->quality != (char) FIND_ANY_QUALITY && (!Item_hasQuality(&search->current) ||
 			Item_getQuality(&search->current) != search->quality))
 			continue;
-		if (search->frame != 255 && typeFrame.frame() != search->frame)
+		if (search->frame != FIND_ANY_FRAME && typeFrame.frame() != search->frame)
 			continue;
-		if ((search->flags & 1) && !FoundEquipped(search))
+		if ((search->flags & FIND_EQUIPPED) && !FoundEquipped(search))
 			continue;
-		if ((search->flags & 2) && FoundEquipped(search))
+		if ((search->flags & FIND_UNEQUIPPED) && FoundEquipped(search))
 			continue;
-		if ((search->flags & 4) && !HAS_FLAG(typeFrame, CLASS_NPC))
+		if ((search->flags & FIND_NPC) && !HAS_FLAG(typeFrame, CLASS_NPC))
 			continue;
-		if ((search->flags & 8) && (!HAS_FLAG(typeFrame, CLASS_NPC) || NPC_FLAG(&ref, NPC_DEAD)))
+		if ((search->flags & FIND_ALIVE_NPC) && (!HAS_FLAG(typeFrame, CLASS_NPC) || NPC_FLAG(&ref, NPC_DEAD)))
 			continue;
-		if (!(search->flags & 0x10) && HAS_FLAG(typeFrame, 0x400))
+		if (!(search->flags & FIND_INCLUDE_HIDDEN) && HAS_FLAG(typeFrame, CLASS_HIDDEN))
 			continue;
 		if (FLAG(Item_getQualityFlags(&search->current), QUALITY_INVISIBLE)) {
 			if (HAS_FLAG(typeFrame, CLASS_NPC) && NPC_FLAG(&ref, NPC_IN_PARTY)) {
-				if (!(search->flags & 0x60))
+				if (!(search->flags & (FIND_INCLUDE_INVISIBLE | FIND_INCLUDE_INVISIBLE_PARTY)))
 					continue;
-			} else if (!(search->flags & 0x20))
+			} else if (!(search->flags & FIND_INCLUDE_INVISIBLE))
 				continue;
 		}
-		if (!(search->flags & 0x80) && (char) gItemTypeInfo[typeFrame.type()].clickThrough)
+		if (!(search->flags & FIND_INCLUDE_CLICK_THROUGH) && (char) gItemTypeInfo[typeFrame.type()].clickThrough)
 			continue;
 		return 1;
 	}
@@ -229,9 +226,10 @@ objref far FindItemInChunkLists(int type, char quality, int frame)
 				/* ref never advances, so a miss here loops forever */
 				while (ref.valid()) {
 					typeFrame = ref.ptr()->typeFrame;
-					if ((type == -1 || typeFrame.type() == type) &&
-						(quality == (char) -1 || (HasQuality(&ref) && Item_getQuality(&ref) == quality)) &&
-						(frame == 255 || typeFrame.frame() == frame))
+					if ((type == FIND_ANY_TYPE || typeFrame.type() == type) &&
+						(quality == (char) FIND_ANY_QUALITY || (HasQuality(&ref) &&
+						Item_getQuality(&ref) == quality)) &&
+						(frame == FIND_ANY_FRAME || typeFrame.frame() == frame))
 						return ref;
 				}
 			}

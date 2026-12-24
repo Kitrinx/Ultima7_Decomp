@@ -34,16 +34,16 @@ void far RunTalkSchedule(objref *npc)
 	case 1:
 		type = objref(npc->off).type();
 		monster = MonsterLookup.get(type);
-		if (!PathNextToItem(npc, AvatarRef, 100) && (unsigned)Item_getNpcNumber(npc) < 256) {
+		if (!PathNextToItem(npc, AvatarRef, 100) && (unsigned)Item_getNpcNumber(npc) < FIRST_MONSTER_NUMBER) {
 			unsigned char period, workType;
 
 			period = GameTime.getHour() / 3;
 			workType = Schedule_getWorkType(&ScheduleTable, Item_getNpcNumber(npc), period);
-			if (workType == 0xff) {
+			if (workType == WORK_NONE) {
 				Npc_setSchedule(npc, WORK_WANDER);
 				CUR_SCHED(npc).state = 1;
 			}
-			if (workType != 3 /* talk */) {
+			if (workType != WORK_TALK) {
 				CUR_SCHED(npc).state = 0;
 				Npc_setSchedule(npc, workType);
 				CUR_SCHED(npc).state = 1;

@@ -123,7 +123,7 @@ void UC_Clone(Value *args)
 	if (copy.valid()) {
 		Item_setTemporary(&copy);
 		ChangeStatus(&copy, NPC_IN_PARTY, 0);
-		GetNpcBufferForIbo(&copy)->typeFlagsHigh = GetNpcBufferForIbo(&copy)->typeFlagsHigh | 0x40;
+		GetNpcBufferForIbo(&copy)->typeFlagsHigh = GetNpcBufferForIbo(&copy)->typeFlagsHigh | NPC_CONJURED;
 		Npc_setSchedule(&copy, GetNpcBufferForIbo(&r)->workType);
 		GetNpcBufferForIbo(&copy)->schedules[GetNpcBufferForIbo(&copy)->currentSchedule].state = 1;
 	}

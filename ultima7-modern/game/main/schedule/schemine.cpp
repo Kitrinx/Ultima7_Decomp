@@ -20,7 +20,7 @@
 #include "search.h"
 #include "rules.h"
 #include "typelist.h"
-#define FACING(p) ((uint8_t) (NPC(p)->status & 7))
+#define FACING(p) ((uint8_t) (NPC(p)->status & NPC_FACING_MASK))
 
 /*
  * Mine: take up a pick and hack at lead or iron ore. Now and then the rock ahead cracks a frame
@@ -73,7 +73,7 @@ void RunMinerSchedule(objref *npc)
 		if (RollChance(4)) {
 			x = Coord(Item_getX(*npc) + DirDeltaX[FACING(npc)] * 3);
 			y = Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)] * 3);
-			FindItemInArea(&rock, x, y, x, y, 0, CUR_SCHED(npc).y, 0xff, 0xff);
+			FindItemInArea(&rock, x, y, x, y, 0, CUR_SCHED(npc).y, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			if (rock.found()) {
 				if (rock.current.frame() == 0 && RollChance(10)) {
 					x = Item_getX(rock.current);

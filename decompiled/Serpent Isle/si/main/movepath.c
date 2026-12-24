@@ -75,7 +75,7 @@ void far StepAvatar(char direction, int count)
 
 	if (Autoroute != 0)
 		StopAutoroute(2);
-	if (!(Item_getQualityFlags(&AvatarRef) & 0x20)) {
+	if (!(Item_getQualityFlags(&AvatarRef) & QUALITY_BUSY)) {
 		if (CombatGroups.battleMusic | AvatarInCombat) {
 			while ((char)(CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] >= 16)) {
 				CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] -= 16;
@@ -135,7 +135,7 @@ char far ContinueAutoroute()
 {
 	char status;
 
-	if (Autoroute == 0 || (unsigned char)(Item_getQualityFlags(&AvatarRef) & 0x20))
+	if (Autoroute == 0 || (unsigned char)(Item_getQualityFlags(&AvatarRef) & QUALITY_BUSY))
 		return 0;
 	if (CombatGroups.battleMusic | AvatarInCombat) {
 		while ((char)(CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] >= 16)) {
@@ -257,7 +257,7 @@ char far WalkNPCRoute(objref npc, int steps)
 
 	for (int i = 0; i < 15; ++i) {
 		if (RouteOwners[i] == objref(npc.off) && RouteOwners[i].valid()) {
-			if ((unsigned char)(Item_getQualityFlags(&npc) & 0x20))
+			if ((unsigned char)(Item_getQualityFlags(&npc) & QUALITY_BUSY))
 				return 1;
 			status = NPCRoutes[i]->walk(steps);
 			if (status == 0 || status == 2)
@@ -352,7 +352,7 @@ void Route::toggleDoor()
 	}
 	if (paired) {
 		AreaSearch other;
-		FindNearestItemInZRange(&other, Loc(x), Loc(y), 1, 0, type, 255, frame + 16, z + 1, z + 5);
+		FindNearestItemInZRange(&other, Loc(x), Loc(y), 1, 0, type, FIND_ANY_QUALITY, frame + 16, z + 1, z + 5);
 		if (other.found()) {
 			char otherZ = Item_getZ(&other.current);
 			Item_detach(&other.current);
@@ -421,7 +421,8 @@ objref Route::findDoor(Coord x, Coord y, char z, char direction)
 	bottom = y;
 	objref result(0);
 	AreaSearch items;
-	FindItemInArea(&items, left, top, Coord(left + 7), Coord(top + 7), 0, -1, 255, 255);
+	FindItemInArea(&items, left, top, Coord(left + 7), Coord(top + 7), 0, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+		FIND_ANY_FRAME);
 	while (items.current.valid()) {
 		if ((unsigned char)gItemTypeInfo[items.current.type()].door) {
 			for (Coord cx = left; cx <= right; ++cx) {
@@ -545,7 +546,7 @@ char Route::walk(int steps)
 				moved = 0;
 			else
 				moved = 1;
-			if (!(Item_getQualityFlags(&actor) & 0x20)) {
+			if (!(Item_getQualityFlags(&actor) & QUALITY_BUSY)) {
 				unsigned char script[4];
 				script[2] = moved;
 				script[3] = direction;
@@ -565,7 +566,7 @@ char Route::walk(int steps)
 			moved = 0;
 		else
 			moved = 1;
-		if (!(Item_getQualityFlags(&actor) & 0x20)) {
+		if (!(Item_getQualityFlags(&actor) & QUALITY_BUSY)) {
 			unsigned char script[4];
 			script[2] = moved;
 			script[3] = direction;

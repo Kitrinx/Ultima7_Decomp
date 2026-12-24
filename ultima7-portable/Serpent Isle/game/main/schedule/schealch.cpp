@@ -47,7 +47,8 @@ void RunLabSchedule(objref *npc)
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_END));
 			if (RollChance(2)) {
-				FindNearestItem(&cauldron, Item_getX(*npc), Item_getY(*npc), 1, 0, TYPE_CAULDRON, 0xff, 0xff);
+				FindNearestItem(&cauldron, Item_getX(*npc), Item_getY(*npc), 1, 0, TYPE_CAULDRON, FIND_ANY_QUALITY,
+					FIND_ANY_FRAME);
 				if (cauldron.found()) {
 					/* Borland evaluated arguments right to left. */
 					int16_t wait = GenerateRandomIntegerInRange(91) + 40;

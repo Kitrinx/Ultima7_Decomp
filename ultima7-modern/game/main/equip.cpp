@@ -44,8 +44,8 @@ void QueueUnequipScript(ItemId item)
 {
 	uint8_t script[128];
 	script[0] = 1;
-	AppendScriptByte(script, 35);
-	AppendScriptByte(script, 85);
+	AppendScriptByte(script, SCRIPT_NO_HALT);
+	AppendScriptByte(script, SCRIPT_USECODE);
 	AppendScriptWord(script, 31003);
 	ActionQueue.add(item.off, (char *)script);
 }
@@ -145,8 +145,8 @@ void RunEquipUsecode(objref ref)
 		else if (!IsGameShape(Item_shape(ref), GAME_SI, 806)) {
 			uint8_t script[128];
 			script[0] = 1;
-			AppendScriptByte(script, 35);
-			AppendScriptByte(script, 85);
+			AppendScriptByte(script, SCRIPT_NO_HALT);
+			AppendScriptByte(script, SCRIPT_USECODE);
 			AppendScriptWord(script, 31002);
 			ActionQueue.add(ref.off, (char *)script);
 		}

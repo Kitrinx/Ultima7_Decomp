@@ -403,7 +403,7 @@ void EditNpcFlags(objref *npc)
 		PrintInRightPanel(1, 5, GetGameText(3, 106), GetGameText(5, 88), YN(HasStatus(npc, NPC_PROTECTED)));
 		PrintInRightPanel(1, 6, GetGameText(3, 106), GetGameText(5, 89), YN(HasStatus(npc, NPC_DEAD)));
 		PrintInRightPanel(1, 7, GetGameText(3, 106), GetGameText(5, 90),
-			YN((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & 0x20)));
+			YN((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & NPC_IN_ACTION)));
 		PrintInRightPanel(14, 0, GetGameText(3, 106), GetGameText(5, 91), YN(HasStatus(npc, NPC_IN_PARTY)));
 		PrintInRightPanel(14, 1, GetGameText(3, 106), GetGameText(5, 92),
 			YN((uint8_t) (Item_getQualityFlags(npc) & QUALITY_INVISIBLE)));
@@ -418,11 +418,11 @@ void EditNpcFlags(objref *npc)
 		PrintInRightPanel(14, 6, GetGameText(3, 106), GetGameText(5, 97),
 			YN(CombatGroups.isProtectee(Item_getNpcNumber(npc))));
 		PrintInRightPanel(14, 7, GetGameText(3, 106), GetGameText(5, 98),
-			YN((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & 0x40)));
+			YN((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & NPC_CONJURED)));
 		PrintInRightPanel(27, 0, GetGameText(3, 106), GetGameText(5, 99),
-			YN((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & 0x80)));
+			YN((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & NPC_SUMMONED)));
 		PrintInRightPanel(27, 1, GetGameText(3, 106), GetGameText(5, 100),
-			YN((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & 4)));
+			YN((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & NPC_BLEEDING)));
 		if (!Item_getNpcNumber(npc))
 			PrintInRightPanel(27, 2, GetGameText(3, 106), GetGameText(5, 101), Npc_isMale(npc) ? 'M' : 'F');
 		else
@@ -514,10 +514,10 @@ void EditNpcFlags(objref *npc)
 				ChangeStatus(npc, 0, NPC_DEAD);
 			break;
 		case 'H':
-			if ((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & 0x20))
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & ~0x20;
+			if ((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & NPC_IN_ACTION))
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & ~NPC_IN_ACTION;
 			else
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | 0x20;
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | NPC_IN_ACTION;
 			break;
 		case 'I':
 			if (HasStatus(npc, NPC_IN_PARTY))
@@ -527,7 +527,7 @@ void EditNpcFlags(objref *npc)
 			break;
 		case 'J':
 			if ((uint8_t) (Item_getQualityFlags(npc) & QUALITY_INVISIBLE))
-				Item_setQualityFlags(npc, Item_getQualityFlags(npc) & ~1);
+				Item_setQualityFlags(npc, Item_getQualityFlags(npc) & ~QUALITY_INVISIBLE);
 			else
 				Item_setInvisible(npc);
 			break;
@@ -574,22 +574,22 @@ void EditNpcFlags(objref *npc)
 			}
 			break;
 		case 'P':
-			if ((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & 0x40))
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & ~0x40;
+			if ((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & NPC_CONJURED))
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & ~NPC_CONJURED;
 			else
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | 0x40;
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | NPC_CONJURED;
 			break;
 		case 'Q':
-			if ((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & 0x80))
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & ~0x80;
+			if ((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & NPC_SUMMONED))
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & ~NPC_SUMMONED;
 			else
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | 0x80;
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | NPC_SUMMONED;
 			break;
 		case 'R':
-			if ((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & 4))
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & ~4;
+			if ((uint8_t) (GetNpcBufferForIbo(npc)->typeFlagsHigh & NPC_BLEEDING))
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & ~NPC_BLEEDING;
 			else
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | 4;
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | NPC_BLEEDING;
 			break;
 		case 'T':
 			if (!Item_isAvatar(npc)) {
@@ -865,10 +865,10 @@ void ModifyNpc(NPCRef *npc)
 			}
 			break;
 		case 'W':
-			if ((uint8_t)(GetNpcBufferForIbo(npc)->typeFlagsHigh & 1))
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & 0xfe;
+			if ((uint8_t)(GetNpcBufferForIbo(npc)->typeFlagsHigh & NPC_WANTS_PRIMARY))
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh & (0xff & ~NPC_WANTS_PRIMARY);
 			else
-				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | 1;
+				GetNpcBufferForIbo(npc)->typeFlagsHigh = GetNpcBufferForIbo(npc)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 			break;
 		case 'X':
 			return;
@@ -1076,8 +1076,8 @@ void ShowDebugMenu(void)
 				PrintInLeftPanel(1, 1, GetGameText(3, 141),
 					YN((uint8_t)(Item_getQualityFlags(&who) & QUALITY_BUSY)),
 					YN(HasStatus(&who, NPC_DEAD)),
-					YN((uint8_t)(NPC(&who)->typeFlagsHigh & 0x40)),
-					YN((uint8_t)(NPC(&who)->typeFlagsHigh & 0x80)),
+					YN((uint8_t)(NPC(&who)->typeFlagsHigh & NPC_CONJURED)),
+					YN((uint8_t)(NPC(&who)->typeFlagsHigh & NPC_SUMMONED)),
 					YN(HasPath(who)),
 					YN((uint8_t)gItemTypeInfo[who.type()].solid),
 					YN(CanVisit(&who)));
@@ -1126,14 +1126,14 @@ void ShowDebugMenu(void)
 					NPC(&who)->primaryTarget,
 					NPC(&who)->secondaryTarget,
 					NPC(&who)->oppressor,
-					YN((uint8_t)(NPC(&who)->typeFlagsHigh & 1)),
-					YN((uint8_t)(NPC(&who)->typeFlagsHigh & 0x20)),
+					YN((uint8_t)(NPC(&who)->typeFlagsHigh & NPC_WANTS_PRIMARY)),
+					YN((uint8_t)(NPC(&who)->typeFlagsHigh & NPC_IN_ACTION)),
 					YN(HasStatus(&who, NPC_IN_PARTY)),
 					YN(protectee));
 				PrintInLeftPanel(1, 9, GetGameText(3, 149),
 					NPC(&who)->iVr[0], NPC(&who)->iVr[1],
 					Npc_getScheduleVariable0(&who), Npc_getScheduleVariable1(&who),
-					Npc_getMovementRadius(&who));
+					Npc_getArrivalRadius(&who));
 				GetNpcIbo(&target, GetCombatTarget(&who));
 				if (target.valid()) {
 					if ((uint16_t)(GetMissileDistance(who, target)) <= GetAttackRange(&who))
@@ -1192,7 +1192,7 @@ void ShowDebugMenu(void)
 			}
 		case 'B':
 			number = PromptForIntegerWord(GetGameText(5, 171));
-			if (number >= 256) {
+			if (number >= FIRST_MONSTER_NUMBER) {
 				ConsoleShowMessage(GetGameText(5, 172));
 				break;
 			}
@@ -1203,14 +1203,14 @@ void ShowDebugMenu(void)
 				while (cmd != 'x') {
 					for (i = 0; i < 8; i++) {
 						workType = Schedule_getEntryWorkType(&ScheduleTable, number, i);
-						if (workType != 255) {
+						if (workType != WORK_NONE) {
 							sx = Schedule_getEntryX(&ScheduleTable, Item_getNpcNumber(&who), i);
 							sy = Schedule_getEntryY(&ScheduleTable, Item_getNpcNumber(&who), i);
 							region = Schedule_getEntryRegion(&ScheduleTable, Item_getNpcNumber(&who), i);
 							x = RegionX[region] + sx;
 							y = RegionY[region] + sy;
 						}
-						if (workType == 255)
+						if (workType == WORK_NONE)
 							PrintInLeftPanel(1, i + 1, GetGameText(3, 151),
 								i * 3 - (i > 0 ? 12 : 0) - (i > 4 ? 12 : 0) + 12,
 								i < 4 ? GetGameText(3, 152) : GetGameText(3, 153));
@@ -1231,7 +1231,7 @@ void ShowDebugMenu(void)
 						else
 							i = cmd - '0';
 						workType = Schedule_getEntryWorkType(&ScheduleTable, number, i);
-						if (workType == 255) {
+						if (workType == WORK_NONE) {
 							Schedule_insertEntry(&ScheduleTable, number);
 							sy = (uint8_t)(*(ScheduleTable.index + (uint8_t)number + 1)
 								- ScheduleTable.index[(uint8_t)number]) - 1;
@@ -1366,7 +1366,7 @@ void EmptyPickedContainer(void)
 	HavePlayerSelect(&container, &x, &y, &z);
 	if (container.valid()
 		&& (uint8_t) (ItemTypeClassFlags[gItemTypeInfo[container.type()].typeClass] & CLASS_CONTENTS)) {
-		FindItemInContainer(&found, container, 0x100, -1, 255, 255);
+		FindItemInContainer(&found, container, FIND_TOP_LEVEL_ONLY, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		while (found.found()) {
 			thing = found.current;
 			FindItem(&found);

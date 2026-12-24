@@ -227,7 +227,7 @@ int8_t StartPath(objref npc, CellCoord x, CellCoord y, int8_t z, int16_t limit, 
 	int16_t slot;
 
 	GetNpcBufferForIbo(&npc)->result = 0;
-	GetNpcBufferForIbo(&npc)->typeFlagsHigh = GetNpcBufferForIbo(&npc)->typeFlagsHigh & ~8;
+	GetNpcBufferForIbo(&npc)->typeFlagsHigh = GetNpcBufferForIbo(&npc)->typeFlagsHigh & ~NPC_PATH_STOPPED;
 	if (Item_getX(npc) == x && Item_getY(npc) == y && Item_getZ(&npc) == (uint16_t)z)
 		return 0;
 	for (int16_t i = 0; i < 15; i++) {
@@ -276,7 +276,7 @@ void StopPaths(objref npc)
 	int16_t i;
 
 	if (npc.valid()) {
-		GetNpcBufferForIbo(&npc)->typeFlagsHigh = GetNpcBufferForIbo(&npc)->typeFlagsHigh | 8;
+		GetNpcBufferForIbo(&npc)->typeFlagsHigh = GetNpcBufferForIbo(&npc)->typeFlagsHigh | NPC_PATH_STOPPED;
 		for (i = 0; i < 15; i++)
 			if (RouteOwners[i] == objref(npc.off))
 				EndPathSlot(i);

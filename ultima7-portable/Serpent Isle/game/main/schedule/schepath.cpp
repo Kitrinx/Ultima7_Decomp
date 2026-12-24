@@ -18,9 +18,6 @@
 #include "usehook.h"
 #include "movepath.h"
 
-/* the schedule of an NPC walking somewhere for usecode */
-#define WORK_PATHFIND   24
-
 /* the usable's event when the walk is given up */
 #define EVENT_PATH_FAILED   14
 
@@ -36,7 +33,7 @@ void AddPathfinder(objref npc);
 	PathfindNpcs[slot] = -1; \
 	PathfindTries[slot] = 0; \
 	RunUsable(event, item, NPC(npc)->scheduleToggle); \
-	if (NPC(npc)->workType != WORK_PATHFIND) \
+	if (NPC(npc)->workType != WORK_SPECIAL) \
 		return; \
 	Npc_setSchedule(npc, WORK_STAND); \
 	CUR_SCHED(npc).state = 1; \
@@ -123,7 +120,8 @@ void RunPathfindSchedule(objref *npc)
 						if (GetDistance(Item_getX(*npc), Item_getY(*npc), Item_getZ(npc), x, y, 0) <= 2) {
 							END_WALK(NPC(npc)->iVr[1] & 0xff);
 						} else {
-							FindItemInArea(&items, cx, cy, cx, cy, 0x20, -1, 255, 255);
+							FindItemInArea(&items, cx, cy, cx, cy, FIND_INCLUDE_INVISIBLE, FIND_ANY_TYPE,
+								FIND_ANY_QUALITY, FIND_ANY_FRAME);
 							if (items.found() && FindSpotNextToItem(npc, items.current, &cx, &cy, &spotZ)) {
 								result = StartPath(*npc, cx, cy, spotZ, 150, DiscardedPathLength, 0);
 								if (result == 0 || result == 1)
@@ -174,7 +172,7 @@ void AddPathfinder(objref npc)
 	for (i = 0; i < 10; i++) {
 		if (PathfindNpcs[i] != -1) {
 			GetNpcIbo(&other, PathfindNpcs[i]);
-			if (NPC(&other)->workType != WORK_PATHFIND || Item_getNpcNumber(&other) == Item_getNpcNumber(&npc)) {
+			if (NPC(&other)->workType != WORK_SPECIAL || Item_getNpcNumber(&other) == Item_getNpcNumber(&npc)) {
 				PathfindNpcs[i] = -1;
 				PathfindTries[i] = 0;
 			}
@@ -199,8 +197,8 @@ void PathfindNPC(int16_t number, Coord x, Coord y, int8_t z, uint8_t event, int1
 	objref npc = number;
 
 	AddPathfinder(npc);
-	Npc_setSchedule(&npc, WORK_PATHFIND);
-	Npc_pushSchedule(&npc, WORK_PATHFIND, x, y, z);
+	Npc_setSchedule(&npc, WORK_SPECIAL);
+	Npc_pushSchedule(&npc, WORK_SPECIAL, x, y, z);
 	CUR_SCHED(&npc).state = 1;
 	NPC(&npc)->scheduleValue = item;
 	NPC(&npc)->scheduleToggle = func;

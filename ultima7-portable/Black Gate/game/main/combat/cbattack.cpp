@@ -117,9 +117,9 @@ static int8_t PostAttackScript(objref actor, int16_t number)
 			return 0;
 		}
 	}
-	ranged = details.uses == 3 || (details.uses != 0 && delta > range);
+	ranged = details.uses == USES_MISSILE || (details.uses != USES_MELEE && delta > range);
 	monsterType = MonsterLookup.get(actor.type());
-	if (GetNpcBufferForIbo(&actor)->typeFlags & 0xf0) {
+	if (GetNpcBufferForIbo(&actor)->typeFlags & (NPC_FLY | NPC_WALK | NPC_SWIM | NPC_ETHEREAL)) {
 		script.append(SCRIPT_FACE);
 		script.append((uint8_t)(AttackTargetItem.valid() ? Item_getDirToItem(&actor, AttackTargetItem, 1)
 			: Item_getDirToCoords(&actor, AttackTargetX, AttackTargetY, 1)) + '0');
@@ -146,7 +146,7 @@ static int8_t PostAttackScript(objref actor, int16_t number)
 			if (sound) {
 				script.append(SCRIPT_SFX);
 				script.append(sound - 1);
-				script.append(1);
+				script.append(SCRIPT_CONTINUE);
 			}
 			if (details.meleeStrikeFrame)
 				script.append(SCRIPT_EXTEND1_FRAME);
@@ -164,7 +164,7 @@ static int8_t PostAttackScript(objref actor, int16_t number)
 			if (sound) {
 				script.append(SCRIPT_SFX);
 				script.append(sound - 1);
-				script.append(1);
+				script.append(SCRIPT_CONTINUE);
 			}
 			if (details.meleeStrikeFrame)
 				script.append(SCRIPT_EXTEND2_FRAME);
@@ -174,9 +174,9 @@ static int8_t PostAttackScript(objref actor, int16_t number)
 	if (ranged && sound) {
 		script.append(SCRIPT_SFX);
 		script.append(sound - 1);
-		script.append(1);
+		script.append(SCRIPT_CONTINUE);
 	}
-	script.append(122);        /* strike */
+	script.append(SCRIPT_ATTACK);
 	script.append(SCRIPT_READY_FRAME);
 	if (AttackTargetItem.valid())
 		Npc_setItemTarget(&actor, AttackTargetItem.off);
@@ -284,9 +284,9 @@ static int8_t ResolveAttack(objref actor, int16_t number)
 		if (details.returns)
 			returns = 1;
 	}
-	ranged = details.uses == 3 || delta > range;
-	useAmmo = details.ammo != -1 && ranged || details.uses == 0 && details.ammo == -2;
-	if ((details.uses == 0 || details.uses == 3) && delta > range) {
+	ranged = details.uses == USES_MISSILE || delta > range;
+	useAmmo = details.ammo != -1 && ranged || details.uses == USES_MELEE && details.ammo == -2;
+	if ((details.uses == USES_MELEE || details.uses == USES_MISSILE) && delta > range) {
 		if (actor == AvatarRef && !IsAvatarAutoAttack())
 			ReportNoCanDo(2);
 		return 0;

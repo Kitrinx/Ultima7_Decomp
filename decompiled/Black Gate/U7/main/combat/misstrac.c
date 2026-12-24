@@ -134,10 +134,10 @@ unsigned char far MissileTracker::fire(ItemId attacker,
 				updateChecksum();
 			}
 			reach = record.range;
-			if (record.uses == 2 || record.uses == 1) {
+			if (record.uses == USES_GOOD_THROWN || record.uses == USES_POOR_THROWN) {
 				if (actor.isNpc()) {
 					reach = NPCRef(actor).strength();
-					if (record.uses == 2)
+					if (record.uses == USES_GOOD_THROWN)
 						reach <<= 1;
 				} else
 					reach = 31;
@@ -153,9 +153,9 @@ unsigned char far MissileTracker::fire(ItemId attacker,
 	stopped = update();
 	if (!stopped && missile && kind != 4) {
 		Script command;
-		AppendScriptByte(&command.length, 46);
+		AppendScriptByte(&command.length, SCRIPT_MISSILE);
 		AppendScriptByte(&command.length, kind == 3 ? 34 : 2);
-		AppendScriptByte(&command.length, 121);
+		AppendScriptByte(&command.length, SCRIPT_UPDATE_MISSILE);
 		AppendScriptByte(&command.length, slot);
 		AppendScriptByte(&command.length, SCRIPT_LOOP);
 		AppendScriptByte(&command.length, -3);

@@ -25,12 +25,19 @@ char *MakeScript(char first, ...);
 /* Script actions; MakeScript takes one per byte and stops at SCRIPT_END. */
 #define SCRIPT_END              0xaeae
 #define SCRIPT_CONTINUE         1
+#define SCRIPT_REPEAT           10
 #define SCRIPT_LOOP             11
 #define SCRIPT_NO_HALT          35
+#define SCRIPT_WAIT_AWAY        36
 #define SCRIPT_WAIT             39
+#define SCRIPT_WAIT_MINUTES     40
+#define SCRIPT_WAIT_HOURS       41
+#define SCRIPT_WAIT_NEAR        43
 #define SCRIPT_FINISH           44
 #define SCRIPT_REMOVE           45
+#define SCRIPT_MISSILE          46
 #define SCRIPT_FRAME            70
+#define SCRIPT_HATCH            72
 #define SCRIPT_NEXT_FRAME_MAX   77
 #define SCRIPT_NEXT_FRAME       78
 #define SCRIPT_PREV_FRAME_MIN   79
@@ -40,6 +47,7 @@ char *MakeScript(char first, ...);
 #define SCRIPT_MUSIC            84
 #define SCRIPT_USECODE          85
 #define SCRIPT_SPEECH           86
+#define SCRIPT_ANIMATE          87
 #define SCRIPT_SFX              88
 #define SCRIPT_FACE             89
 #define SCRIPT_WEATHER          90
@@ -58,5 +66,7 @@ char *MakeScript(char first, ...);
 #define SCRIPT_UP_FRAME         111
 #define SCRIPT_OUT_FRAME        112
 #define SCRIPT_HIT              120
+#define SCRIPT_UPDATE_MISSILE   121
+#define SCRIPT_ATTACK           122
 
 #endif

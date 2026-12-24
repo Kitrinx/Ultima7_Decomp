@@ -58,7 +58,7 @@ void RunPatrolSchedule(objref *npc)
 		break;
 	case 1:
 		FindNearestItem(&marker, Item_getX(*npc), Item_getY(*npc),
-			25, 0x80, TYPE_PATH, 0xff, 0xff);
+			25, FIND_INCLUDE_CLICK_THROUGH, TYPE_PATH, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (marker.current.valid())
 			++CUR_SCHED(npc).state;
 		else
@@ -73,7 +73,7 @@ void RunPatrolSchedule(objref *npc)
 	case 3:
 		/* 0x40: act at this marker again instead of walking on */
 		if ((uint8_t) (CUR_SCHED(npc).counter & 0x40)) {
-			NPC(npc)->typeFlagsHigh = NPC(npc)->typeFlagsHigh & ~8;
+			NPC(npc)->typeFlagsHigh = NPC(npc)->typeFlagsHigh & ~NPC_PATH_STOPPED;
 			NPC(npc)->result = 0;
 			CUR_SCHED(npc).state = 5;
 		} else {
@@ -90,7 +90,7 @@ void RunPatrolSchedule(objref *npc)
 					CUR_SCHED(npc).y = 1;
 			}
 			FindNearestItem(&marker, Item_getX(*npc), Item_getY(*npc),
-				25, 0x80, TYPE_PATH, 0xff, CUR_SCHED(npc).x);
+				25, FIND_INCLUDE_CLICK_THROUGH, TYPE_PATH, FIND_ANY_QUALITY, CUR_SCHED(npc).x);
 			if (marker.current.valid()) {
 				CUR_SCHED(npc).counter = (uint16_t) Item_getQuality(&marker.current);
 				result = StartPath(*npc, Item_getX(marker.current), Item_getY(marker.current),
@@ -268,13 +268,13 @@ void RunPatrolSchedule(objref *npc)
 				Npc_pushSchedule(npc, WORK_LOITER, CUR_SCHED(npc).state, -1, 0);
 				CUR_SCHED(npc).state = 1;
 			}
-		} else if ((uint16_t) Item_getNpcNumber(npc) < 256) {
+		} else if ((uint16_t) Item_getNpcNumber(npc) < FIRST_MONSTER_NUMBER) {
 			/* an NPC with a schedule of its own goes back to it, unless that is patrolling */
 			uint8_t period, work;
 
 			period = GameTime.getHour() / 3;
 			work = Schedule_getWorkType(&ScheduleTable, Item_getNpcNumber(npc), period);
-			if (work == 0xff) {
+			if (work == WORK_NONE) {
 				Npc_setSchedule(npc, WORK_WANDER);
 				CUR_SCHED(npc).state = 1;
 			}

@@ -133,7 +133,7 @@ void UC_Clone(Value *args)
 		if (copy.valid()) {
 			Item_setTemporary(&copy);
 			ChangeStatus(&copy, NPC_IN_PARTY, 0);
-			GetNpcBufferForIbo(&copy)->typeFlagsHigh = GetNpcBufferForIbo(&copy)->typeFlagsHigh | 0x40;
+			GetNpcBufferForIbo(&copy)->typeFlagsHigh = GetNpcBufferForIbo(&copy)->typeFlagsHigh | NPC_CONJURED;
 			Npc_setSchedule(&copy, GetNpcBufferForIbo(&r)->workType);
 			GetNpcBufferForIbo(&copy)->schedules[GetNpcBufferForIbo(&copy)->currentSchedule].state = 1;
 		}
@@ -186,7 +186,7 @@ void UC_ResurrectNPC(Value *args)
 		ChangeStatus(&r, NPC_PARALYZED, 0);
 		ChangeStatus(&r, NPC_POISONED, 0);
 		ChangeStatus(&r, NPC_PROTECTED, 0);
-		Item_setQualityFlags(&r, Item_getQualityFlags(&r) & 0xfe);
+		Item_setQualityFlags(&r, Item_getQualityFlags(&r) & (0xff & ~QUALITY_INVISIBLE));
 		Item_setHitPoints(&r, GetNpcBufferForIbo(&r)->strength & 0x1f);
 		for (uint8_t i = 0; i < 12; i++) {
 			if (DeadPartyMembers[i] == r) {

@@ -206,7 +206,7 @@ void UpdateNPCStatus()
 						healed = health + increment;
 						Item_setHitPoints(&ref, healed > strength ? strength : healed);
 						if (wasDead && !HasNoHitPoints(&ref)) {
-							if (CanVisit(&ref) && !GetItemFlags(&ref, 0x20))
+							if (CanVisit(&ref) && !GetItemFlags(&ref, QUALITY_BUSY))
 								EndSleep(ref);
 							else {
 								NpcBuffer *record = GetNpcBufferForIbo(&ref);
@@ -231,7 +231,7 @@ void UpdateNPCStatus()
 				}
 			}
 			if (CanVisit(&ref)) {
-				if (!GetItemFlags(&ref, 0x20) && Item_getHitPoints(&ref) <= 0 &&
+				if (!GetItemFlags(&ref, QUALITY_BUSY) && Item_getHitPoints(&ref) <= 0 &&
 					GenerateRandomIntegerInRange(1000) < 15) {
 					Item_setHitPoints(&ref, Item_getHitPoints(&ref) + 1);
 					if (Item_getHitPoints(&ref) >= 1) {
@@ -242,14 +242,14 @@ void UpdateNPCStatus()
 					EndPoison(ref);
 				}
 				if (HasStatus(&ref, NPC_POISONED) && GenerateRandomIntegerInRange(1000) < 5) {
-					ReduceHealth(ref, 1, 3, 0);
+					ReduceHealth(ref, 1, DAMAGE_DIRECT, 0);
 				}
-				if (!GetItemFlags(&ref, 0x20) && HasStatus(&ref, NPC_ASLEEP) &&
+				if (!GetItemFlags(&ref, QUALITY_BUSY) && HasStatus(&ref, NPC_ASLEEP) &&
 					Item_getHitPoints(&ref) > 0 && GetNpcBufferForIbo(&ref)->workType != WORK_SLEEP &&
 					GenerateRandomIntegerInRange(1000) < 10) {
 					EndSleep(ref);
 				}
-				if (GetItemFlags(&ref, 1)) {
+				if (GetItemFlags(&ref, QUALITY_INVISIBLE)) {
 					WearOffInvisibility(ref);
 				}
 				if (HasStatus(&ref, NPC_CHARMED) && GenerateRandomIntegerInRange(1000) < 5) {
@@ -264,33 +264,33 @@ void UpdateNPCStatus()
 				if (HasStatus(&ref, NPC_PROTECTED) && GenerateRandomIntegerInRange(1000) < 5) {
 					ChangeStatus(&ref, NPC_PROTECTED, 0);
 				}
-				if (GetNpcBufferForIbo(&ref)->marked(0x10) &&
+				if (GetNpcBufferForIbo(&ref)->marked(NPC_MIGHT) &&
 					GenerateRandomIntegerInRange(1000) < 5) {
-					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~0x10;
+					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~NPC_MIGHT;
 				}
-				if (GetNpcBufferForIbo(&ref)->moving(0x10) &&
+				if (GetNpcBufferForIbo(&ref)->moving(NPC_FLY) &&
 					!HasStatus(&ref, NPC_ASLEEP) && !HasStatus(&ref, NPC_PARALYZED) &&
-					!GetItemFlags(&ref, 0x20) && GetNpcBufferForIbo(&ref)->workType != WORK_STAND &&
+					!GetItemFlags(&ref, QUALITY_BUSY) && GetNpcBufferForIbo(&ref)->workType != WORK_STAND &&
 					!HasNPCStepped(Item_getNpcNumber(&ref))) {
-					ActionQueue.add(ref.off, (char *)MakeScript(SCRIPT_NO_HALT, 0x57, 1, 0xff, SCRIPT_END));
+					ActionQueue.add(ref.off, (char *)MakeScript(SCRIPT_NO_HALT, SCRIPT_ANIMATE, 1, 0xff, SCRIPT_END));
 				}
 				if (Item_getHitPoints(&ref) > 0 && GenerateRandomIntegerInRange(1000) < 100) {
 					CheckContactEffects(ref);
 				}
-				if (number > 255 && GetNpcBufferForIbo(&ref)->marked(0x80) &&
+				if (number > FIRST_MONSTER_NUMBER - 1 && GetNpcBufferForIbo(&ref)->marked(NPC_SUMMONED) &&
 					GenerateRandomIntegerInRange(1000) < 1) {
-					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~0x40;
-					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~0x80;
+					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~NPC_CONJURED;
+					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~NPC_SUMMONED;
 					type = ref.type();
-					ChangeStatus(&ref, 0x18, ALIGNMENT_CHAOTIC << 3);
-					Npc_setSchedule(&ref, type == TYPE_LICHE_KING || RollChance(4) ? 0 : 12);
+					ChangeStatus(&ref, NPC_ALIGNMENT_MASK, ALIGNMENT_CHAOTIC << 3);
+					Npc_setSchedule(&ref, type == TYPE_LICHE_KING || RollChance(4) ? WORK_COMBAT : WORK_WANDER);
 					GetNpcBufferForIbo(&ref)->schedules[GetNpcBufferForIbo(&ref)->currentSchedule].state = 1;
 				}
 				if (HasStatus(&ref, NPC_IN_PARTY)) {
 					if (GetNpcBufferForIbo(&ref)->workType == WORK_COMBAT) {
 						if (IsFamished(&ref) && Item_getHitPoints(&ref) > 0
 							&& GenerateRandomIntegerInRange(1000) < 15) {
-							ReduceHealth(ref, 1, 3, 0);
+							ReduceHealth(ref, 1, DAMAGE_DIRECT, 0);
 						}
 					} else if (IsHungry(&ref)) {
 						if (GenerateRandomIntegerInRange(1000) < 4) {
@@ -304,7 +304,7 @@ void UpdateNPCStatus()
 						}
 					} else if (IsFamished(&ref)) {
 						if (Item_getHitPoints(&ref) > 0 && GenerateRandomIntegerInRange(1000) < 15) {
-							ReduceHealth(ref, 1, 3, 0);
+							ReduceHealth(ref, 1, DAMAGE_DIRECT, 0);
 						}
 						if (GenerateRandomIntegerInRange(1000) < 15) {
 							SpriteManager_barkOnItem(&gSpriteManager, ref.off,
@@ -353,7 +353,7 @@ void HideMarkerShapes()
 uint8_t PostItemScript(uint8_t *script, objref ref)
 {
 	script[0] = 4;
-	script[1] = 0x57;
+	script[1] = SCRIPT_ANIMATE;
 	return ActionQueue.add(ref.off, (char *)script);
 }
 

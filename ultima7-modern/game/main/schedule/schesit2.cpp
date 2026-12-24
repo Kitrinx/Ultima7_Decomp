@@ -40,9 +40,9 @@ void DoWorkSit(objref *npc)
 		}
 		for (i = 0; i < 2; i++) {
 			FindNearestItem(&anchor, Item_getX(*npc), Item_getY(*npc),
-				25, 0, CUR_SCHED(npc).x, 0xff, 0xff);
+				25, 0, CUR_SCHED(npc).x, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			FindNearestItem(&seats, Item_getX(anchor.current), Item_getY(anchor.current),
-				12, 0, type, 0xff, 0xff);
+				12, 0, type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			if (anchor.found() && seats.found()) {
 				x = Coord(Item_getX(seats.current) + DirDeltaX[SEAT_FACING(seats.current)]);
 				y = Coord(Item_getY(seats.current) + DirDeltaY[SEAT_FACING(seats.current)]);
@@ -64,7 +64,7 @@ void DoWorkSit(objref *npc)
 			FindItemInArea(&seats,
 				Coord(Item_getX(*npc) - 12), Coord(Item_getY(*npc) - 12),
 				Coord(Item_getX(*npc) + 12), Coord(Item_getY(*npc) + 12),
-				0, type, 0xff, 0xff);
+				0, type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			selected = seats;
 			count = 0;
 			while (selected.found()) {

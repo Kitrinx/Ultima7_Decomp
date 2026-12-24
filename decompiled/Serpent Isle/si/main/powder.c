@@ -32,7 +32,7 @@ void far ExplodePowderKeg(objref source)
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 5), Coord(Item_getY(source) - 5),
 		Coord(Item_getX(source) + 5), Coord(Item_getY(source) + 5),
-		0, TYPE_POWDER_KEG, 0, 255);
+		0, TYPE_POWDER_KEG, 0, FIND_ANY_FRAME);
 	while (items.found()) {
 		int delay = Item_greatestDeltaToItem(source, items.current) + 2;
 		Script command;
@@ -46,7 +46,7 @@ void far ExplodePowderKeg(objref source)
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 6), Coord(Item_getY(source) - 6),
 		Coord(Item_getX(source) + 6), Coord(Item_getY(source) + 6),
-		0, TYPE_DDOOR_EW, 255, 255);
+		0, TYPE_DDOOR_EW, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.found()) {
 		unsigned frame;
 
@@ -64,7 +64,7 @@ void far ExplodePowderKeg(objref source)
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 6), Coord(Item_getY(source) - 6),
 		Coord(Item_getX(source) + 6), Coord(Item_getY(source) + 6),
-		0, TYPE_DDOOR_NS, 255, 255);
+		0, TYPE_DDOOR_NS, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.found()) {
 		unsigned frame;
 
@@ -82,7 +82,7 @@ void far ExplodePowderKeg(objref source)
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 6), Coord(Item_getY(source) - 6),
 		Coord(Item_getX(source) + 6), Coord(Item_getY(source) + 6),
-		0, TYPE_DOOR_EW, 255, 255);
+		0, TYPE_DOOR_EW, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.found()) {
 		unsigned frame;
 
@@ -100,7 +100,7 @@ void far ExplodePowderKeg(objref source)
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 6), Coord(Item_getY(source) - 6),
 		Coord(Item_getX(source) + 6), Coord(Item_getY(source) + 6),
-		0, TYPE_DOOR_NS, 255, 255);
+		0, TYPE_DOOR_NS, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.found()) {
 		unsigned frame;
 

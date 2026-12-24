@@ -123,10 +123,10 @@ void far Egg_addWeather(EggRecord far *egg, Script *code)
 	AppendScriptByte(&code->length, SCRIPT_WEATHER);
 	AppendScriptByte(&code->length, egg->data1.bytes.first);
 	if (egg->data1.bytes.second == 0) {
-		AppendScriptByte(&code->length, 41);
+		AppendScriptByte(&code->length, SCRIPT_WAIT_HOURS);
 		AppendScriptByte(&code->length, 100);
 	} else {
-		AppendScriptByte(&code->length, 40);
+		AppendScriptByte(&code->length, SCRIPT_WAIT_MINUTES);
 		AppendScriptByte(&code->length, egg->data1.bytes.second);
 	}
 	AppendScriptByte(&code->length, SCRIPT_WEATHER);
@@ -140,7 +140,8 @@ void far Egg_pressButton(EggRecord far *egg, objref ref, Coord x, Coord y)
 	if (egg->data1.bytes.first == 0)
 		egg->data1.bytes.first = 10;
 	FindItemInArea(&found, x - egg->data1.bytes.first, y - egg->data1.bytes.first,
-		x + egg->data1.bytes.first, y + egg->data1.bytes.first, 0x10, -1, -1, 255);
+		x + egg->data1.bytes.first, y + egg->data1.bytes.first, FIND_INCLUDE_HIDDEN, FIND_ANY_TYPE,
+		FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (found.current.valid()) {
 		if (IS_EGG(found.current) && (unsigned char)GetEggData(found.current)->criteria == CRITERIA_BUTTON)
 			Egg_activate(found.current, 1);
@@ -161,7 +162,8 @@ unsigned char far TriggerEggsUnderItem(objref ref, CellCoord x, CellCoord y)
 		return 0;
 	AreaSearch found;
 	triggered = 0;
-	FindItemInArea(&found, x - 16, y - 16, x + 16, y + 16, 0x10, -1, -1, 255);
+	FindItemInArea(&found, x - 16, y - 16, x + 16, y + 16, FIND_INCLUDE_HIDDEN, FIND_ANY_TYPE,
+		FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (found.current.valid()) {
 		if (IS_EGG(found.current) && !GetEggData(found.current)->hatched &&
 			(unsigned char)GetEggData(found.current)->criteria == CRITERIA_STEPPED_ON &&

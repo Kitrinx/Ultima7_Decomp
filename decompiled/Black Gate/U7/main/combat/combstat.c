@@ -12,7 +12,7 @@
 #include "npcref.h"
 #include "mapview.h"
 
-#define ALIGNMENT(r) ((unsigned char) ((NPC(r)->status & 0x18) >> 3))
+#define ALIGNMENT(r) ((unsigned char) ((NPC(r)->status & NPC_ALIGNMENT_MASK) >> 3))
 
 inline char IsOffMap(unsigned char flags)
 {

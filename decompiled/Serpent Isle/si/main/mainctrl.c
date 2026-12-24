@@ -270,7 +270,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'B': case 'b': case 0x130:
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				FindItemInContainer(&search, AvatarRef, 0, TYPE_SPELLBOOK, 255, 255);
+				FindItemInContainer(&search, AvatarRef, 0, TYPE_SPELLBOOK, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				if (search.found())
 					OpenAndLoopItemDialog(search.current);
 			}
@@ -278,7 +278,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'J': case 'j': case 0x124:
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				FindItemInContainer(&search, AvatarRef, 0, TYPE_JAWBONE, 255, 255);
+				FindItemInContainer(&search, AvatarRef, 0, TYPE_JAWBONE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				if (search.found())
 					OpenAndLoopItemDialog(search.current);
 			}
@@ -295,7 +295,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'M': case 'm': case 0x132:
 			if (!AvatarDontMove) {
 				objref nobody = 0;      /* anyone in the party */
-				if (CountHeldItems(1, nobody, TYPE_CLOTH_MAP, 255, 0))
+				if (CountHeldItems(1, nobody, TYPE_CLOTH_MAP, FIND_ANY_QUALITY, 0))
 					ShowWorldMap(0);
 			}
 			break;
@@ -339,7 +339,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'K': case 'k': case 0x125:
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_KEY_RING, 255, 0))
+				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_KEY_RING, FIND_ANY_QUALITY, 0))
 					RunUsable(1, search.current.off, TYPE_KEY_RING);
 			}
 			break;
@@ -350,7 +350,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'P': case 'p':
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_LOCKPICK, 255, 255))
+				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_LOCKPICK, FIND_ANY_QUALITY, FIND_ANY_FRAME))
 					RunUsable(1, search.current.off, TYPE_LOCKPICK);
 			}
 			break;
@@ -469,7 +469,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'W': case 'w':
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_DESK_ITEM, 255, FRAME_POCKETWATCH))
+				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_DESK_ITEM, FIND_ANY_QUALITY, FRAME_POCKETWATCH))
 					RunUsable(1, search.current.off, TYPE_DESK_ITEM);
 			}
 			break;

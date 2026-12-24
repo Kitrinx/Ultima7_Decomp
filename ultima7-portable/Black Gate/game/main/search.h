@@ -35,6 +35,22 @@ struct AreaSearch : AreaScan {
 	operator objref() { return objref(current.off); }
 };
 
+/* Flags of the item searches. */
+#define FIND_EQUIPPED                   0x01
+#define FIND_UNEQUIPPED                 0x02
+#define FIND_NPC                        0x04
+#define FIND_ALIVE_NPC                  0x08
+#define FIND_INCLUDE_HIDDEN             0x10    /* CLASS_HIDDEN types: eggs, traps, moongates, barges */
+#define FIND_INCLUDE_INVISIBLE          0x20    /* party members too */
+#define FIND_INCLUDE_INVISIBLE_PARTY    0x40    /* party members only */
+#define FIND_INCLUDE_CLICK_THROUGH      0x80
+#define FIND_TOP_LEVEL_ONLY             0x100   /* skip what a container's own containers hold */
+
+/* Matches everything, as a search's type, quality or frame. */
+#define FIND_ANY_TYPE       (-1)
+#define FIND_ANY_QUALITY    255
+#define FIND_ANY_FRAME      255
+
 /* Searches of one cell and of a rectangle; FindItem steps to the next match. */
 int8_t FindItemInArea(AreaSearch *search, Loc x, Loc y, int16_t flags, int16_t type, int8_t quality, int16_t frame);
 int8_t FindItemInArea(AreaSearch *search, Loc x0, Loc y0, Loc x1, Loc y1, int16_t flags, int16_t type, int8_t quality,

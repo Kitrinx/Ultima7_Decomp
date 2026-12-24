@@ -42,6 +42,6 @@ unsigned char far GetDirectionTo(objref *from, objref to);
 
 int far Npc_getScheduleVariable0(objref *);
 int far Npc_getScheduleVariable1(objref *);
-unsigned char far Npc_getMovementRadius(objref *);
+unsigned char far Npc_getArrivalRadius(objref *);
 
 #endif

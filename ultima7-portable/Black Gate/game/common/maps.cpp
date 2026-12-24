@@ -78,7 +78,7 @@ int8_t SetCurrentMap(Coord map)
 
 	if (map < CellCoord(MapCount)) {
 		for (i = 0; i < 4; i++) {
-			if (LoadedRegions[i] != 255) {
+			if (LoadedRegions[i] != NO_REGION) {
 				region[0] = LoadedRegions[i];
 				SaveRegion(region, i, 1);
 			}
@@ -87,8 +87,8 @@ int8_t SetCurrentMap(Coord map)
 		MapFirstRegion = GetMapFirstRegion(map);
 		MapWidth = MapSizes[map];
 		for (i = 0; i < 4; i++)
-			LoadedRegions[i] = 255;
-		CurrentRegion = 255;
+			LoadedRegions[i] = NO_REGION;
+		CurrentRegion = NO_REGION;
 		RegionsChanged = 1;
 		return 1;
 	}

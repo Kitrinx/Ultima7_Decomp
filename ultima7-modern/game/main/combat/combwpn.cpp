@@ -106,7 +106,7 @@ void ApplyWeaponHit(objref attacker, objref target, int16_t weapon, int16_t ammo
  * fells, else -1. */
 static int16_t DrainHealth(NPCRef npc, NPCRef attacker)
 {
-	int16_t reward = ReduceHealth(npc, RandomBetween(1, 3), 0, attacker);
+	int16_t reward = ReduceHealth(npc, RandomBetween(1, 3), DAMAGE_NORMAL, attacker);
 
 	return reward ? reward : -1;
 }
@@ -133,7 +133,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 		self.off = attacker.off;
 		strength = self.strength();
 		intelligence = self.intelligence();
-		alignment = (self.buffer()->status & 0x18) >> 3;
+		alignment = (self.buffer()->status & NPC_ALIGNMENT_MASK) >> 3;
 	} else {
 		(objref &)self = objref(0);
 		strength = 0;
@@ -142,7 +142,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 	}
 	if (weapon.none()) {
 		damage = NaturalDamage;
-		damageType = 0;
+		damageType = DAMAGE_NORMAL;
 		explodes = 0;
 		sleep = charm = curse = poison = paralyze = drainMana = drainHealth = effect7 = 0;
 		event = 0;
@@ -199,11 +199,11 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 		if (HitTargetItem.valid()) {
 			/* the initial alignment, so a charmed NPC counts for its own side */
 			if (HitTargetItem.isNpc())
-				targetAlignment = (NPCRef(HitTargetItem).buffer()->status & 0x60) >> 5;
+				targetAlignment = (NPCRef(HitTargetItem).buffer()->status & NPC_INITIAL_ALIGNMENT_MASK) >> 5;
 			else
 				targetAlignment = 4;
 			if (weapon.none()) {
-				result = DealDamage(strength, damage, 0, HitTargetItem, self);
+				result = DealDamage(strength, damage, DAMAGE_NORMAL, HitTargetItem, self);
 			} else if (damage == 0) {
 				result = -1;
 				resist = intelligence;
@@ -236,26 +236,45 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 							Npc_setMana(&npc, 0);
 						else {
 							Npc_setNoCastFlag(&npc);
-							uint8_t deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_KILL, -1, 255);
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_SCREWUP, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_BANG, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_ZAP, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DOUSE, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_IGNITE, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_CURSE, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_SWORDSTRIKE, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DISPEL, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_ENERGY_MIST, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_PARALYZE, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_POISON, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_TELEKINESIS, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DEATH_BOLT, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_GLIMMER, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DELAYED_EXPLOSION, -1, 255)
+							uint8_t deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_KILL, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME);
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_SCREWUP, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_BANG, FIND_ANY_QUALITY, FIND_ANY_FRAME) ||
+								deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_ZAP, FIND_ANY_QUALITY, FIND_ANY_FRAME) ||
+								deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DOUSE, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_IGNITE, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_CURSE, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_SWORDSTRIKE, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DISPEL, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_ENERGY_MIST, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_PARALYZE, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_POISON, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_TELEKINESIS, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DEATH_BOLT, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_GLIMMER, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DELAYED_EXPLOSION, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME)
 								|| deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DEATH_VORTEX, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_LIGHTNING, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, TYPE_FIRE_BOLT, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DEATH_VORTEX, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_LIGHTNING, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_FIRE_BOLT, FIND_ANY_QUALITY,
+								FIND_ANY_FRAME) || deleted;
 							if (deleted) {
 								ClearAllBarks(npc);
 								BarkLine(&npc, 155 + GenerateRandomIntegerInRange(3), 5);

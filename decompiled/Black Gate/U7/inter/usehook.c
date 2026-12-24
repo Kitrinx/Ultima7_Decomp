@@ -63,7 +63,7 @@ char RunUsable(unsigned char event, int item, unsigned func)
 			if (OinkMode && Item_getNpcNumber(&objref(item)) != 26)
 				func = OINK_USABLE;
 			else {
-				if ((unsigned)Item_getNpcNumber(&objref(item)) >= 256) {
+				if ((unsigned)Item_getNpcNumber(&objref(item)) >= FIRST_MONSTER_NUMBER) {
 					func = objref(item).type();
 				} else {
 					func = Item_getNpcNumber(&objref(item)) + NPC_USABLES;

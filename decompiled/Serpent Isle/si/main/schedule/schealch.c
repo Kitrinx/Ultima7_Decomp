@@ -46,7 +46,8 @@ void far RunLabSchedule(objref *npc)
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_END));
 			if (RollChance(2)) {
-				FindNearestItem(&cauldron, Item_getX(*npc), Item_getY(*npc), 1, 0, TYPE_CAULDRON, 0xff, 0xff);
+				FindNearestItem(&cauldron, Item_getX(*npc), Item_getY(*npc), 1, 0, TYPE_CAULDRON, FIND_ANY_QUALITY,
+					FIND_ANY_FRAME);
 				if (cauldron.found())
 					PostScriptToItem(&cauldron.current, MakeScript(SCRIPT_WAIT, 6, /* Borland: args right to left, random(91) wait before random(4) frame */
 						SCRIPT_FRAME, GenerateRandomIntegerInRange(4) + 1,

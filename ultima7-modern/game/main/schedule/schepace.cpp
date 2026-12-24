@@ -73,7 +73,7 @@ void RunPaceSchedule(objref *npc)
 				FindItemAt(&blocker,
 					Coord(Item_getX(*npc) + DirDeltaX[GetHeading(npc)]),
 					Coord(Item_getY(*npc) + DirDeltaY[GetHeading(npc)]),
-					4, -1, 0xff, 0xff);
+					FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				if (blocker.found()) {
 					ActionQueue.add(*npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 					/* "Step aside!", "Stand away!" or "Move on!" */

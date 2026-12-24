@@ -142,7 +142,7 @@ void Npc_setSchedule(objref *who, int8_t activity)
 			PlayMusic(16);
 	}
 	NPC(who)->iVr[0] = -1;
-	NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh & ~0x20;
+	NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh & ~NPC_IN_ACTION;
 	NPC(who)->currentSchedule = 0;
 	CUR_SCHED(who).state = 0;
 	CUR_SCHED(who).kind = activity;
@@ -151,8 +151,8 @@ void Npc_setSchedule(objref *who, int8_t activity)
 	CUR_SCHED(who).counter = 0;
 	NPC(who)->scheduleValue = 0;
 	NPC(who)->scheduleToggle = 0;
-	NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh | 1;
-	if (NPC_FLAG(who, NPC_IN_PARTY) || (uint8_t)(NPC(who)->typeFlagsHigh & 0x40)) {
+	NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh | NPC_WANTS_PRIMARY;
+	if (NPC_FLAG(who, NPC_IN_PARTY) || (uint8_t)(NPC(who)->typeFlagsHigh & NPC_CONJURED)) {
 		Item_setQuality(who, NPC(who)->defaultAttackMode);
 	} else {
 		grade = 0;
@@ -169,16 +169,16 @@ void Npc_setSchedule(objref *who, int8_t activity)
 	}
 	Npc_clearTargets(who);
 	if (activity == WORK_COMBAT) {
-		NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh & ~4;
+		NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh & ~NPC_BLEEDING;
 		NPC(who)->face = 0;
 		SelectWeapon(*who, 0, 0);
 		if (!Item_isAvatar(who) && RollChance(3)) {
-			if (NPC_FLAG(who, NPC_IN_PARTY) || (uint8_t)(NPC(who)->typeFlagsHigh & 0x40)) {
+			if (NPC_FLAG(who, NPC_IN_PARTY) || (uint8_t)(NPC(who)->typeFlagsHigh & NPC_CONJURED)) {
 				bark = 0;
 				for (i = 0; i < NPC_COUNT; i++) {
 					GetNpcIbo(&other, i);
 					if (other.valid() && VISIBLE(&other) &&
-						!NPC_FLAG(&other, NPC_IN_PARTY) && !(uint8_t)(NPC(&other)->typeFlagsHigh & 0x40) &&
+						!NPC_FLAG(&other, NPC_IN_PARTY) && !(uint8_t)(NPC(&other)->typeFlagsHigh & NPC_CONJURED) &&
 						NPC(&other)->workType == WORK_COMBAT) {
 						bark = 1;
 						break;

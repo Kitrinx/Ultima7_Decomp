@@ -2,6 +2,7 @@
 #define NPCREF_H
 
 #include "objref.h"
+#include "iteminfo.h"
 #include "u7npc.h"
 
 /* An item known to be an NPC. */
@@ -156,7 +157,7 @@ unsigned char far Item_getQualityFlags(objref *ref);
 inline void NPCRef::charm(unsigned char side) { CharmNpc(this, side); }
 inline void NPCRef::uncharm() { UncharmNpc(this); }
 inline void NPCRef::wakeUp() { WakeUpNpc(this); }
-inline unsigned char NPCRef::invisible() { return Item_getQualityFlags(this) & 1; }
+inline unsigned char NPCRef::invisible() { return Item_getQualityFlags(this) & QUALITY_INVISIBLE; }
 inline unsigned char NPCRef::hasMetFlag() { return Npc_hasMetFlag(this); }
 inline void NPCRef::setMetFlag() { Npc_setMetFlag(this); }
 inline void NPCRef::clearMetFlag() { Npc_clearMetFlag(this); }

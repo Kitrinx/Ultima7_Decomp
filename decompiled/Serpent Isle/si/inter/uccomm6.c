@@ -94,7 +94,7 @@ void far UC_GetNPCName(Value *args, Value *ret)
 	while (LinkList_stepForward(args - 1, (Link **)&node)) {
 		obj = GetItemRef(node);
 		r = obj;
-		if ((unsigned)Item_getNpcNumber(&r) < 256)
+		if ((unsigned)Item_getNpcNumber(&r) < FIRST_MONSTER_NUMBER)
 			ret->appendFarString(GetNpcBufferForIbo(&r)->name);
 		else {
 			sprintf(buf, "Type0x%x", r.type());
@@ -117,9 +117,9 @@ void far UC_RemovePartyItems(Value *args, Value *ret)
 	int i;
 
 	if (quality == UC_ALL)
-		quality = 255;
+		quality = FIND_ANY_QUALITY;
 	if (frame == UC_ALL)
-		frame = 255;
+		frame = FIND_ANY_FRAME;
 	left = CountHeldItems(1, who, type, quality, frame);
 	if (count == UC_ALL)
 		count = left;
@@ -204,7 +204,7 @@ void far UC_AddPartyItems(Value *args, Value *ret)
 			AreaSearch s;
 
 			FindItemInArea(&s, CellWindowX, CellWindowY, Coord(CellWindowX + (CELL_WINDOW - 1)),
-				Coord(CellWindowY + (CELL_WINDOW - 1)), 0, -1, 255, 255);
+				Coord(CellWindowY + (CELL_WINDOW - 1)), 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			while (s.found() && !IsTemporary(&s.current))
 				FindItem(&s);
 			if (!s.found() || !(unsigned char)Item_delete(&s.current) || !PlaceItem(&r, x, y, z)) {
@@ -287,9 +287,9 @@ void far UC_TakeFromCont(Value *args, Value *ret)
 		return;
 	}
 	if (quality == UC_ALL)
-		quality = 255;
+		quality = FIND_ANY_QUALITY;
 	if (frame == UC_ALL)
-		frame = 255;
+		frame = FIND_ANY_FRAME;
 	if (obj == UC_PARTY) {
 		left = CountHeldItems(1, cont, type, quality, frame);
 	} else {

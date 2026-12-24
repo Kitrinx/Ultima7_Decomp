@@ -20,10 +20,6 @@
 #define IS_NPC(type) ((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[type].typeClass] & CLASS_NPC) != 0))
 #define BARGE(extra) ((BargeInfo far *)MK_FP(ItemBufferSegment, (extra)))
 
-/* FindItemInArea flags */
-#define FIND_EGGS       0x10
-#define FIND_NO_NPCS    0x20
-
 /* A barge's extra record: its size in cells and the direction it faces. */
 struct BargeInfo {
 	unsigned char width, height, unusedField1, facing;
@@ -219,7 +215,7 @@ char far Barge_move(objref &barge, unsigned char dir, int dist)
 
 	/* Lift everything on the deck off the map. */
 	count = 0;
-	FindArea(&items, x1, y1, x2, y2, FIND_NO_NPCS, -1, 255, 255);
+	FindArea(&items, x1, y1, x2, y2, FIND_INCLUDE_INVISIBLE, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.found()) {
 		cur = items.current;
 		type = cur.type();
@@ -347,7 +343,7 @@ char far Barge_turn(objref &barge, unsigned char dir)
 
 	/* Lift everything on the deck off the map. */
 	count = 0;
-	FindArea(&items, x1, y1, x2, y2, FIND_NO_NPCS, -1, 255, 255);
+	FindArea(&items, x1, y1, x2, y2, FIND_INCLUDE_INVISIBLE, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.found()) {
 		cur = items.current;
 		type = cur.type();
@@ -456,7 +452,7 @@ char far Barge_rise(objref &barge)
 	z = Item_getZ(&barge);
 	count = 0;
 	rise = 1;
-	FindArea(&items, x1, y1, x2, y2, FIND_NO_NPCS, -1, 255, 255);
+	FindArea(&items, x1, y1, x2, y2, FIND_INCLUDE_INVISIBLE, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.found()) {
 		object = items.current;
 		type = object.type();
@@ -507,7 +503,7 @@ char far Barge_descend(objref &barge)
 	if (z == 1 && !Barge_checkTerrain(barge, x1, y1, x2, y2, 0))
 		return 0;
 	count = 0;
-	FindArea(&items, x1, y1, x2, y2, FIND_NO_NPCS, -1, 255, 255);
+	FindArea(&items, x1, y1, x2, y2, FIND_INCLUDE_INVISIBLE, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.found()) {
 		object = items.current;
 		type = object.type();
@@ -560,7 +556,8 @@ objref far FindBargeUnder(objref item)
 	x = Item_getX(item);
 	y = Item_getY(item);
 	barge = 0;
-	for (FindArea(&items, x - 20, y - 20, x + 20, y + 20, FIND_EGGS, TYPE_BARGE, 255, 255);
+	for (FindArea(&items, x - 20, y - 20, x + 20, y + 20, FIND_INCLUDE_HIDDEN, TYPE_BARGE, FIND_ANY_QUALITY,
+		FIND_ANY_FRAME);
 		items.current.valid(); FindItem(&items)) {
 		object = items.current;
 		left = Item_getX(object);

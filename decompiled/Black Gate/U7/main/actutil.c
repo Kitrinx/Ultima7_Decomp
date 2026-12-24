@@ -68,11 +68,11 @@ objref far CreateCarriedItem(TypeFrame far &wanted, objref container)
 	else if (wanted.flipped())
 		frame = wanted.frame();
 	else
-		frame = 255;
+		frame = FIND_ANY_FRAME;
 	CreateItemInContainer(&item, type, container);
 	Item_setTemporary(&item);
 	Item_clearOkayToTake(&item);
-	if (frame == 255)
+	if (frame == FIND_ANY_FRAME)
 		Item_setFrame(&item, GenerateRandomIntegerInRange(ShapeManager_getFrameCount(&gShapeManager, type)));
 	else
 		Item_setFrame(&item, ClampShapeFrame(item.type(), frame));
@@ -86,8 +86,8 @@ objref far FindCarriedItem(objref *container, TypeFrame far &wanted)
 	if (wanted.flipped())
 		frame = wanted.frame();
 	else
-		frame = 255;
-	FindItemInContainer(&found, *container, 0, wanted.type(), 255, frame);
+		frame = FIND_ANY_FRAME;
+	FindItemInContainer(&found, *container, 0, wanted.type(), FIND_ANY_QUALITY, frame);
 	return objref(found.current.off);
 }
 
@@ -132,10 +132,12 @@ NPCRef far ChooseNpcInFront(objref *npc, unsigned char includeParty)
 	none.off = 0;
 	if (GetNpcBufferForIbo(npc)->facing() == 2)
 		FindItemInArea(&found, Coord(Item_getX(*npc) + 1), Coord(Item_getY(*npc) - 7),
-			Coord(Item_getX(*npc) + 20), Coord(Item_getY(*npc) + 7), 4, -1, 255, 255);
+			Coord(Item_getX(*npc) + 20), Coord(Item_getY(*npc) + 7), FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 	else if (GetNpcBufferForIbo(npc)->facing() == 4)
 		FindItemInArea(&found, Coord(Item_getX(*npc) - 7), Coord(Item_getY(*npc) + 1),
-			Coord(Item_getX(*npc) + 7), Coord(Item_getY(*npc) + 20), 4, -1, 255, 255);
+			Coord(Item_getX(*npc) + 7), Coord(Item_getY(*npc) + 20), FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 	else
 		return none;
 	scan = found;
@@ -170,7 +172,7 @@ void far WakeUpNpc(objref *npc)
 	if ((unsigned char)(Item_getQualityFlags(npc) & QUALITY_BUSY))
 		ActionQueue.remove(npc->off, 1, 0);
 	FindItemInArea(&found, Item_getX(*npc), Item_getY(*npc),
-		Item_getX(*npc), Item_getY(*npc), 0, TYPE_BED_NS, 255, 255);
+		Item_getX(*npc), Item_getY(*npc), 0, TYPE_BED_NS, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	x = (int)Item_getX(*npc) & ~15;
 	y = (int)Item_getY(*npc) & ~15;
 	if (found.found()) {
@@ -187,7 +189,7 @@ void far WakeUpNpc(objref *npc)
 		AddChunkToCollision(x, y);
 	} else {
 		FindItemInArea(&found, Item_getX(*npc), Item_getY(*npc),
-			Item_getX(*npc), Item_getY(*npc), 0, TYPE_BED_EW, 255, 255);
+			Item_getX(*npc), Item_getY(*npc), 0, TYPE_BED_EW, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (found.found() == 0)
 			return;
 		collision = CheckMove(Item_getX(*npc), Item_getY(*npc),

@@ -85,7 +85,7 @@ void far UC_GetNPCName(Value *args, Value *ret)
 	while (LinkList_stepForward(args - 1, (Link **)&node)) {
 		obj = GetItemRef(node);
 		r = obj;
-		if ((unsigned)Item_getNpcNumber(&r) < 256)
+		if ((unsigned)Item_getNpcNumber(&r) < FIRST_MONSTER_NUMBER)
 			ret->appendFarString(GetNpcBufferForIbo(&r)->name);
 		else {
 			sprintf(buf, "Type0x%x", r.type());
@@ -108,9 +108,9 @@ void far UC_RemovePartyItems(Value *args, Value *ret)
 	int i;
 
 	if (quality == UC_ALL)
-		quality = 255;
+		quality = FIND_ANY_QUALITY;
 	if (frame == UC_ALL)
-		frame = 255;
+		frame = FIND_ANY_FRAME;
 	left = CountHeldItems(1, who, type, quality, frame);
 	if (left < count)
 		ret->appendInt(0);

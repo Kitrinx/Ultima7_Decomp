@@ -246,7 +246,7 @@ void UC_Schedule(Value *args, Value *)
 		uint8_t time = GameTime.getHour() / 3;
 		uint8_t type = Schedule_getWorkType(&ScheduleTable, npc, time);
 
-		if (type == 255)
+		if (type == WORK_NONE)
 			AssertFail("This npc, %d, has no schedules!", npc);
 		Npc_setSchedule(&r, type);
 	}
@@ -296,7 +296,7 @@ void UC_NewSchedule(Value *args, Value *)
 		return;
 	if (!r.isBody())
 		return;
-	if ((uint16_t)Item_getNpcNumber(&r) > 255)
+	if ((uint16_t)Item_getNpcNumber(&r) > FIRST_MONSTER_NUMBER - 1)
 		return;
 	npc = Item_getNpcNumber(&r);
 	have = (uint8_t)(*(ScheduleTable.index + npc + 1) - ScheduleTable.index[npc]);

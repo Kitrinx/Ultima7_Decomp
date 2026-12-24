@@ -110,7 +110,7 @@ uint8_t CloneItem(objref *source)
 		Item_storeQuantity(&copy, Item_getQuantity(source));
 		Item_setQuality(&copy, Item_getQuality(source));
 		Item_setQualityFlags(&copy, Item_getQualityFlags(source));
-		Item_setQualityFlags(&copy, Item_getQualityFlags(&copy) & ~0x20);
+		Item_setQualityFlags(&copy, Item_getQualityFlags(&copy) & ~QUALITY_BUSY);
 		if (Item_isOkayToTake(source)) {
 			Item_setOkayToTake(&copy);
 		}

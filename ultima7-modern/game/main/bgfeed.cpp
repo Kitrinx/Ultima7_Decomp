@@ -51,7 +51,8 @@ static objref FindPartyFood(void)
 	AreaSearch search;
 
 	for (int8_t i = 0; i < PartySize; i++) {
-		for (FindItemInContainer(&search, PartyMembers[i], 0, TYPE_FOOD, -1, 255); search.found(); FindItem(&search)) {
+		for (FindItemInContainer(&search, PartyMembers[i], 0, TYPE_FOOD, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME); search.found(); FindItem(&search)) {
 			if (FoodValue[search.current.frame() & 31])
 				return search.current;
 		}
@@ -79,7 +80,8 @@ static objref FindPartyGoblet(void)
 
 	for (int8_t i = 0; i < PartySize; i++)
 		for (uint8_t k = 0; k < 2; k++)
-			for (FindItemInContainer(&search, PartyMembers[i], 0, types[k], -1, 255); search.found(); FindItem(&search))
+			for (FindItemInContainer(&search, PartyMembers[i], 0, types[k], FIND_ANY_QUALITY,
+				FIND_ANY_FRAME); search.found(); FindItem(&search))
 				if (GobletValue(search.current))
 					return search.current;
 	return objref(0);

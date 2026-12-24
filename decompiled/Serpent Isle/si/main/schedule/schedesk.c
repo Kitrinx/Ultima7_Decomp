@@ -35,8 +35,8 @@ void far RunDeskWorkSchedule(objref *npc)
 	case 10:
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
-		FindNearestItem(&desk1, x, y, 25, 0, TYPE_DESK_NS, 0xff, 0xff);
-		FindNearestItem(&desk2, x, y, 25, 0, TYPE_DESK_EW, 0xff, 0xff);
+		FindNearestItem(&desk1, x, y, 25, 0, TYPE_DESK_NS, FIND_ANY_QUALITY, FIND_ANY_FRAME);
+		FindNearestItem(&desk2, x, y, 25, 0, TYPE_DESK_EW, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (Item_greatestDeltaToItem(*npc, desk1.current.off) < Item_greatestDeltaToItem(*npc, desk2.current.off) ||
 			!desk2.found())
 			Npc_pushSchedule(npc, WORK_SIT, TYPE_DESK_NS, -1, 0);
@@ -53,7 +53,7 @@ void far RunDeskWorkSchedule(objref *npc)
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
 		for (i = 0, any = 0; i < 4; i++) {
-			FindNearestItem(&place, x, y, 25, 0, places[i], 0xff, 0xff);
+			FindNearestItem(&place, x, y, 25, 0, places[i], FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			if (place.found()) {
 				found[i] = 1;
 				any = 1;

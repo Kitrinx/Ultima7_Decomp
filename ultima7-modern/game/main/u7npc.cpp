@@ -175,9 +175,9 @@ void ResetNpcSchedules(void)
 		GetNpcIbo(&npc, npcNum);
 		if (npc.valid()) {
 			previous = NPC(&npc)->workType;
-			if (npcNum < 256 && NPC(&npc)->workType != WORK_WAIT) {
+			if (npcNum < FIRST_MONSTER_NUMBER && NPC(&npc)->workType != WORK_WAIT) {
 				workType = Schedule_getWorkType(&ScheduleTable, npcNum, GameTime.getHour() / 3);
-				if (workType == 255) {
+				if (workType == WORK_NONE) {
 					Npc_setSchedule(&npc, previous);
 					CUR_SCHED(&npc).state = 1;
 				} else

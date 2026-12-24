@@ -47,9 +47,9 @@ static void Slime_joinNeighbors(objref ref, Coord x, Coord y, int8_t enabled)
 	int16_t z = Item_getZ(&ref);
 	Coord otherX, otherY;
 
-	FindItemInArea(&search, Coord(x.value - 2), Coord(y.value - 2), Coord(x.value + 2), Coord(y.value + 2), 4,
+	FindItemInArea(&search, Coord(x.value - 2), Coord(y.value - 2), Coord(x.value + 2), Coord(y.value + 2), FIND_NPC,
 		TYPE_SLIME,
-		255, 255, z, z);  /* slime */
+		FIND_ANY_QUALITY, FIND_ANY_FRAME, z, z);  /* slime */
 	while (search.found()) {
 		Item_getXAndY(search.current, &otherX.value, &otherY.value);
 		if (x == otherX && Coord(y.value - 2) == otherY) {
@@ -108,7 +108,7 @@ uint8_t OnMultipartStep(objref ref, Loc, Loc, int16_t)
 	z = Item_getZ(&ref);
 	switch (Item_shape(ref)) {
 	case TYPE_SLIME:
-		if (!(uint8_t)FindItemInArea(&search, x, y, 0, TYPE_BLOOD_TRAILS, 255, 255)) {
+		if (!(uint8_t)FindItemInArea(&search, x, y, 0, TYPE_BLOOD_TRAILS, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 			if (GenerateRandomIntegerInRange(6)) {
 				if (CreateItem(&search.current,
 					TypeFrame(TYPE_BLOOD_TRAILS | (((GenerateRandomIntegerInRange(4) + 4) << 10) & 0x7c00)), x, y, z))

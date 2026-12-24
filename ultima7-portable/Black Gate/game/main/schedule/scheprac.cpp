@@ -26,12 +26,12 @@ void RunDuelSchedule(objref *npc)
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
 		if (RollChance(2) && FindItemInArea(&target, Coord(x - 25), Coord(y - 25), Coord(x + 25),
-			Coord(y + 25), 0, TYPE_ARCHERY_TARGET, 0xff, 0xff)) {
+			Coord(y + 25), 0, TYPE_ARCHERY_TARGET, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 			Npc_pushSchedule(npc, WORK_ARCHERY, -1, -1);
 			break;
 		}
 		if (FindItemInArea(&dummy, Coord(x - 25), Coord(y - 25), Coord(x + 25), Coord(y + 25),
-			0, TYPE_FENCING_DUMMY, 0xff, 0xff))
+			0, TYPE_FENCING_DUMMY, FIND_ANY_QUALITY, FIND_ANY_FRAME))
 			Npc_pushSchedule(npc, WORK_FENCING, -1, -1);
 		break;
 	case 2:

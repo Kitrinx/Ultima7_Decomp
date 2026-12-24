@@ -58,7 +58,7 @@ void RunPatrolSchedule(objref *npc)
 		break;
 	case 1:
 		FindNearestItem(&marker, Item_getX(*npc), Item_getY(*npc),
-			25, 0x80, TYPE_PATH, 0xff, 0xff);
+			25, FIND_INCLUDE_CLICK_THROUGH, TYPE_PATH, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (marker.current.valid())
 			++CUR_SCHED(npc).state;
 		else
@@ -73,7 +73,7 @@ void RunPatrolSchedule(objref *npc)
 	case 3:
 		/* 0x40: act at this marker again instead of walking on */
 		if ((uint8_t) (CUR_SCHED(npc).counter & 0x40)) {
-			NPC(npc)->typeFlagsHigh = NPC(npc)->typeFlagsHigh & ~8;
+			NPC(npc)->typeFlagsHigh = NPC(npc)->typeFlagsHigh & ~NPC_PATH_STOPPED;
 			NPC(npc)->result = 0;
 			CUR_SCHED(npc).state = 5;
 		} else {
@@ -90,7 +90,7 @@ void RunPatrolSchedule(objref *npc)
 					CUR_SCHED(npc).y = 1;
 			}
 			FindNearestItem(&marker, Item_getX(*npc), Item_getY(*npc),
-				25, 0x80, TYPE_PATH, 0xff, CUR_SCHED(npc).x);
+				25, FIND_INCLUDE_CLICK_THROUGH, TYPE_PATH, FIND_ANY_QUALITY, CUR_SCHED(npc).x);
 			if (marker.current.valid()) {
 				CUR_SCHED(npc).counter = (uint16_t) Item_getQuality(&marker.current);
 				result = StartPath(*npc, Item_getX(marker.current), Item_getY(marker.current),

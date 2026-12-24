@@ -32,15 +32,15 @@
 uint8_t SchedulePeriod;
 uint8_t AvatarStepRequested, AutorouteActive;
 #define NPC_FLAG(n, bit) ((uint8_t) (((n)->status & (bit)) != 0))
-#define ALIGNMENT(n) ((int8_t) (((n)->status & 0x18) >> 3))
+#define ALIGNMENT(n) ((int8_t) (((n)->status & NPC_ALIGNMENT_MASK) >> 3))
 #define IS_ATTACK_MODE(r, m) ((uint8_t) (Item_getQuality(r) == (m)))
 #define HAS_PRIMARY(n) ((uint8_t) ((n)->primaryTarget != -1))
 #define HAS_SECONDARY(n) ((uint8_t) ((n)->secondaryTarget != -1))
 #define HAS_OPPRESSOR(n) ((uint8_t) ((n)->oppressor != -1))
 #define HAS_IVR(n) ((uint8_t) ((n)->iVr[0] != -1))
 #define MOVE_FLAGS(r, m) ((uint8_t) (Item_getQualityFlags(r) & (m)))
-#define IS_CONJURED(n) ((uint8_t) ((n)->typeFlagsHigh & 0x40))
-#define WANTS_PRIMARY(n) ((uint8_t) ((n)->typeFlagsHigh & 1))
+#define IS_CONJURED(n) ((uint8_t) ((n)->typeFlagsHigh & NPC_CONJURED))
+#define WANTS_PRIMARY(n) ((uint8_t) ((n)->typeFlagsHigh & NPC_WANTS_PRIMARY))
 
 inline uint8_t HasMovePoints(objref *p) { return CombatGroups.movePoints[(uint16_t)Item_getNpcNumber(p)] >= 16; }
 inline uint8_t IsActive(objref *p)
@@ -52,7 +52,7 @@ inline uint8_t IsActive(objref *p)
 		return 0;
 	return IsItemInCellWindow(*p);
 }
-inline uint8_t IsInAction(NPCRef r) { return NPC(&r)->typeFlagsHigh & 0x20; }
+inline uint8_t IsInAction(NPCRef r) { return NPC(&r)->typeFlagsHigh & NPC_IN_ACTION; }
 
 void StopFlanking(objref *npc)
 {
@@ -139,7 +139,7 @@ void UpdateCombatNPCs()
 				continue;
 			if (!IsActive(&actor))
 				continue;
-			if (MOVE_FLAGS(&actor, 0x20))
+			if (MOVE_FLAGS(&actor, QUALITY_BUSY))
 				continue;
 			if (NPC_FLAG(NPC(&actor), NPC_PARALYZED))
 				continue;
@@ -155,7 +155,7 @@ void UpdateCombatNPCs()
 				if (!AutorouteActive && !AvatarStepRequested) {
 					if (IsInCombat(&actor)) {
 						if ((uint8_t) (Item_getQuality(&actor) != ATTACK_MANUAL)) {
-							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 							GetNpcIbo(&target, NPC(&actor)->primaryTarget);
 							if (!HAS_PRIMARY(NPC(&actor))) {
 								mode = Item_getQuality(&actor);
@@ -184,7 +184,7 @@ void UpdateCombatNPCs()
 								&& !KillNpcMode)
 								RemoveFromCombat(actor);
 							if (HAS_PRIMARY(NPC(&actor))) {
-								NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+								NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 								if (PrepareAttack(&actor))
 									TakeCombatTurn(&actor);
 								else
@@ -406,7 +406,7 @@ void UpdateCombatNPCs()
 					GetNpcIbo(&leader, CombatGroups.leaders[GetAlignment(&actor)]);
 					if (leader.valid()) {
 						if (HAS_PRIMARY(NPC(&actor))) {
-							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 							if (PrepareAttack(&actor))
 								TakeCombatTurn(&actor);
 							else {
@@ -417,7 +417,7 @@ void UpdateCombatNPCs()
 							}
 						} else if (HAS_SECONDARY(NPC(&actor))) {
 							if (!RollChance(25)) {
-								NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~1;
+								NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 								if (PrepareAttack(&actor))
 									TakeCombatTurn(&actor);
 								else
@@ -445,7 +445,7 @@ void UpdateCombatNPCs()
 						if (PrepareAttack(&actor))
 							TakeCombatTurn(&actor);
 						else if (!ApproachTarget(&actor)) {
-							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~1;
+							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 							chosen = 0;
 							if (HAS_SECONDARY(NPC(&actor)) || (chosen = ChooseTarget(actor, 100)) != 0) {
 								if (PrepareAttack(&actor))
@@ -457,51 +457,51 @@ void UpdateCombatNPCs()
 										if (PrepareAttack(&actor))
 											TakeCombatTurn(&actor);
 										else if (!ApproachTarget(&actor)) {
-											NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+											NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 											IdleInCombat(&actor);
 										}
 									}
 								}
 							} else {
-								NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+								NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 								IdleInCombat(&actor);
 							}
 						}
 					} else if (!ChooseTarget(actor, 100)) {
 						if (HAS_SECONDARY(NPC(&actor)))
-							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~1;
+							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 						else if (!NPC_FLAG(NPC(&actor), NPC_IN_PARTY))
 							IdleInCombat(&actor);
 					}
 				} else if (!WANTS_PRIMARY(NPC(&actor))) {
 					if (!HAS_SECONDARY(NPC(&actor))) {
-						NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+						NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 						i--;
 					} else if (PrepareAttack(&actor))
 						TakeCombatTurn(&actor);
 					else if (!ApproachTarget(&actor)) {
-						NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+						NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 						if (HAS_PRIMARY(NPC(&actor)) || ChooseTarget(actor, 100)) {
 							if (PrepareAttack(&actor))
 								TakeCombatTurn(&actor);
 							else if (!ApproachTarget(&actor)) {
-								NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~1;
+								NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 								GetNpcIbo(&nearest, ChooseNearestTarget(&actor, 0, 1, 100));
 								if (nearest.valid()) {
 									Npc_setTarget(&actor, (uint16_t)Item_getNpcNumber(&nearest), 0);
 									if (PrepareAttack(&actor))
 										TakeCombatTurn(&actor);
 									else if (!ApproachTarget(&actor)) {
-										NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+										NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 										IdleInCombat(&actor);
 									}
 								} else {
-									NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+									NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 									IdleInCombat(&actor);
 								}
 							}
 						} else {
-							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~1;
+							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 							IdleInCombat(&actor);
 						}
 					}

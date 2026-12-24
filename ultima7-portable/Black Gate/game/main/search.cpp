@@ -75,7 +75,7 @@ int8_t FindItemInContainer(AreaSearch *search, objref container, int16_t flags, 
 /* Steps to the next item in the container, descending into containers and climbing back out. */
 int16_t StepContainerSearch(AreaSearch *search)
 {
-	if ((search->flags & 0x100) || search->firstStep != 0) {
+	if ((search->flags & FIND_TOP_LEVEL_ONLY) || search->firstStep != 0) {
 		search->current.off = *(int16_t *) search->current.ptr();
 	} else {
 		objref current = search->current.off;
@@ -98,10 +98,7 @@ int16_t StepContainerSearch(AreaSearch *search)
 
 void StepAreaSearch(AreaSearch *search) { search->next(); }
 
-/* Steps the search to its next match. Flags: 1 only equipped items, 2 none equipped, 4 only NPCs,
- * 8 only NPCs not dead, 0x10 include types of class flag 0x400, 0x20 include items whose quality
- * flag 1 is set (0x40 for party members), 0x80 include click-through types, 0x100 stay on a
- * container's top level. */
+/* Steps the search to its next match. */
 int8_t FindItem(AreaSearch *search)
 {
 	objref ref;
@@ -116,32 +113,32 @@ int8_t FindItem(AreaSearch *search)
 			return 0;
 		ref = search->current.off;
 		typeFrame = search->current.ptr()->typeFrame;
-		if (search->type != -1 && (uint16_t)(search->type) != typeFrame.type())
+		if (search->type != FIND_ANY_TYPE && (uint16_t)(search->type) != typeFrame.type())
 			continue;
 		/* A byte compare, as Borland made it, so qualities over 127 match. */
-		if (search->quality != (int8_t) -1 && (!Item_hasQuality(&search->current) ||
+		if (search->quality != (int8_t) FIND_ANY_QUALITY && (!Item_hasQuality(&search->current) ||
 			Item_getQuality(&search->current) != (uint8_t)search->quality))
 			continue;
-		if (search->frame != 255 && typeFrame.frame() != (uint16_t)(search->frame))
+		if (search->frame != FIND_ANY_FRAME && typeFrame.frame() != (uint16_t)(search->frame))
 			continue;
-		if ((search->flags & 1) && !FoundEquipped(search))
+		if ((search->flags & FIND_EQUIPPED) && !FoundEquipped(search))
 			continue;
-		if ((search->flags & 2) && FoundEquipped(search))
+		if ((search->flags & FIND_UNEQUIPPED) && FoundEquipped(search))
 			continue;
-		if ((search->flags & 4) && !HAS_FLAG(typeFrame, CLASS_NPC))
+		if ((search->flags & FIND_NPC) && !HAS_FLAG(typeFrame, CLASS_NPC))
 			continue;
-		if ((search->flags & 8) && (!HAS_FLAG(typeFrame, CLASS_NPC) || NPC_FLAG(&ref, NPC_DEAD)))
+		if ((search->flags & FIND_ALIVE_NPC) && (!HAS_FLAG(typeFrame, CLASS_NPC) || NPC_FLAG(&ref, NPC_DEAD)))
 			continue;
-		if (!(search->flags & 0x10) && HAS_FLAG(typeFrame, 0x400))
+		if (!(search->flags & FIND_INCLUDE_HIDDEN) && HAS_FLAG(typeFrame, CLASS_HIDDEN))
 			continue;
 		if (FLAG(Item_getQualityFlags(&search->current), QUALITY_INVISIBLE)) {
 			if (HAS_FLAG(typeFrame, CLASS_NPC) && NPC_FLAG(&ref, NPC_IN_PARTY)) {
-				if (!(search->flags & 0x60))
+				if (!(search->flags & (FIND_INCLUDE_INVISIBLE | FIND_INCLUDE_INVISIBLE_PARTY)))
 					continue;
-			} else if (!(search->flags & 0x20))
+			} else if (!(search->flags & FIND_INCLUDE_INVISIBLE))
 				continue;
 		}
-		if (!(search->flags & 0x80) && (int8_t) gItemTypeInfo[typeFrame.type()].clickThrough)
+		if (!(search->flags & FIND_INCLUDE_CLICK_THROUGH) && (int8_t) gItemTypeInfo[typeFrame.type()].clickThrough)
 			continue;
 		return 1;
 	}
@@ -231,9 +228,10 @@ objref FindItemInChunkLists(int16_t type, int8_t quality, int16_t frame)
 				/* ref never advances, so a miss here loops forever */
 				while (ref.valid()) {
 					typeFrame = ref.ptr()->typeFrame;
-					if ((type == -1 || typeFrame.type() == (uint16_t)type) &&
-						(quality == (int8_t) -1 || (HasQuality(&ref) && Item_getQuality(&ref) == (uint8_t)quality)) &&
-						(frame == 255 || typeFrame.frame() == (uint16_t)frame))
+					if ((type == FIND_ANY_TYPE || typeFrame.type() == (uint16_t)type) &&
+						(quality == (int8_t) FIND_ANY_QUALITY || (HasQuality(&ref) &&
+						Item_getQuality(&ref) == (uint8_t)quality)) &&
+						(frame == FIND_ANY_FRAME || typeFrame.frame() == (uint16_t)frame))
 						return ref;
 				}
 			}

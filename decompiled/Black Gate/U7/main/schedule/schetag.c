@@ -37,7 +37,8 @@ void far DoWorkTag(objref *npc)
 	switch (CUR_SCHED(npc).state) {
 	case 0:
 		FindItemInArea(&npcs, Coord(Item_getX(*npc) - 10), Coord(Item_getY(*npc) - 10),
-			Coord(Item_getX(*npc) + 10), Coord(Item_getY(*npc) + 10), 4, -1, 0xff, 0xff);
+			Coord(Item_getX(*npc) + 10), Coord(Item_getY(*npc) + 10), FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 		pick = npcs;
 		while (pick.found()) {
 			count++;

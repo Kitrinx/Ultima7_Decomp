@@ -61,8 +61,8 @@ void DoWorkCheckShutters(objref *npc)
 		default:
 			radius = 15;
 		}
-		FindNearestItem(&first, x, y, radius, 0, type, 0xff, 0xff);
-		FindNearestItem(&second, x, y, radius, 0, otherType, 0xff, 0xff);
+		FindNearestItem(&first, x, y, radius, 0, type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
+		FindNearestItem(&second, x, y, radius, 0, otherType, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (first.found() && !second.found())
 			shutters = objref(first);
 		else if (!first.found() && second.found())
@@ -90,7 +90,7 @@ void DoWorkCheckShutters(objref *npc)
 		y = Item_getY(*npc);
 		facing = NPC(npc)->facing();
 		/* the type the walk ended at is in result */
-		FindNearestItem(&nearby, x, y, 3, 0, NPC(npc)->result, 0xff, 0xff);
+		FindNearestItem(&nearby, x, y, 3, 0, NPC(npc)->result, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (nearby.found()) {
 			/* "These should be closed." and two more at open shutters, else "Ah, 'tis better!" and two more */
 			if (NPC(npc)->result == TYPE_OPEN_SHUTTER_EW || NPC(npc)->result == TYPE_OPEN_SHUTTER_NS)

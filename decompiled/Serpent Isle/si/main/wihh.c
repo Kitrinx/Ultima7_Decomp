@@ -242,9 +242,9 @@ void far SetNpcTint(int obj)
 	char frame = -1;
 	if (obj != 0) {
 		objref ref = obj;
-		if ((unsigned char)(NPC(&ref)->typeFlags & 8)) {
+		if ((unsigned char)(NPC(&ref)->typeFlags & NPC_HIT_FLASH)) {
 			frame = 12;
-			NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~8;
+			NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~NPC_HIT_FLASH;
 		} else if (FLAG(&ref, NPC_CHARMED))
 			frame = 14;
 		else if (FLAG(&ref, NPC_CURSED))

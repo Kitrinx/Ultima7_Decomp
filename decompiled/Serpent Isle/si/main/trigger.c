@@ -57,8 +57,8 @@ unsigned char far Egg_hatch(objref ref)
 void far Egg_addWaitNear(objref *ref, Script *code)
 {
 	switch ((unsigned char)EGG(*ref)->criteria) {
-	case 1: AppendScriptByte(&code->length, 43); break;
-	case 2: AppendScriptByte(&code->length, 43); break;
+	case 1: AppendScriptByte(&code->length, SCRIPT_WAIT_NEAR); break;
+	case 2: AppendScriptByte(&code->length, SCRIPT_WAIT_NEAR); break;
 	case 3: AppendScriptByte(&code->length, 30); break;
 	default: return;
 	}
@@ -69,8 +69,8 @@ void far Egg_addWaitNear(objref *ref, Script *code)
 void far Egg_addWaitAway(objref *ref, Script *code)
 {
 	switch ((unsigned char)EGG(*ref)->criteria) {
-	case 1: AppendScriptByte(&code->length, 36); break;
-	case 2: AppendScriptByte(&code->length, 36); break;
+	case 1: AppendScriptByte(&code->length, SCRIPT_WAIT_AWAY); break;
+	case 2: AppendScriptByte(&code->length, SCRIPT_WAIT_AWAY); break;
 	case 3: AppendScriptByte(&code->length, 31); break;
 	default: return;
 	}
@@ -91,7 +91,7 @@ extern "C" void far Egg_activate(objref ref, unsigned char force)
 	Script code;
 	if (!force)
 		Egg_addWaitNear(&ref, &code);
-	AppendScriptByte(&code.length, 72);
+	AppendScriptByte(&code.length, SCRIPT_HATCH);
 	switch ((unsigned char)EGG(ref)->kind) {
 	case EGG_MONSTER: case EGG_BUTTON: break;
 	case EGG_MISSILE: Egg_addMissileDelay(EGG(ref), &code); break;
@@ -116,7 +116,7 @@ extern "C" void far Egg_activate(objref ref, unsigned char force)
 		if (force != 0)
 			Egg_addWaitNear(&ref, &code);
 		if (proximity != 0)
-			AppendScriptByte(&code.length, 10);
+			AppendScriptByte(&code.length, SCRIPT_REPEAT);
 	}
 	if (code.valid())
 		ActionQueue.add(ref.off, (char *)&code);

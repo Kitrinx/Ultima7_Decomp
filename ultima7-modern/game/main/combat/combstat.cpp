@@ -15,7 +15,7 @@
 #define KIND(b) ((int8_t) ((int16_t) (b) & 7))
 #define IS_KIND(b, k) ((int8_t) (KIND(b) == (k)))
 #define FLAG(v, m) ((uint8_t) ((v) & (m)))
-#define ALIGNMENT(r) ((uint8_t) ((NPC(r)->status & 0x18) >> 3))
+#define ALIGNMENT(r) ((uint8_t) ((NPC(r)->status & NPC_ALIGNMENT_MASK) >> 3))
 #define IS_ATTACK_MODE(r, m) ((uint8_t) (Item_getQuality(r) == (m)))
 
 inline int8_t GetAttackMode(NPCRef r)
@@ -89,7 +89,7 @@ int16_t Combat::countEnemies()
 		GetNpcIbo(&npc, i);
 		if (npc.valid()) {
 			info = GetItemZAndStuff(&npc);
-			if (!(IS_KIND(info.flags, 4) ? 0 : (int16_t) IsItemInCellWindow(npc)))
+			if (!(IS_KIND(info.flags, LOCATION_OFF_MAP) ? 0 : (int16_t) IsItemInCellWindow(npc)))
 				continue;
 			if (NPC(&npc)->workType == WORK_COMBAT && (ALIGNMENT(&npc) == ALIGNMENT_EVIL || ALIGNMENT(&npc) == ALIGNMENT_CHAOTIC)
 				&& !IsNpcUnconscious(&npc) && !IS_ATTACK_MODE(&npc, ATTACK_FLEE))

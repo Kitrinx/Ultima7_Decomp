@@ -48,7 +48,7 @@ struct CombatSaver : DataNode {
 };
 inline unsigned char IsKindAtLeast(ItemInfo far &info, unsigned char value) { return info.kind() >= value; }
 inline unsigned char IsCharmed(objref *p) { return (NPC(p)->status & NPC_CHARMED) != 0; }
-inline unsigned char GetInitialAlignment(objref *p) { return (NPC(p)->status & 0x60) >> 5; }
+inline unsigned char GetInitialAlignment(objref *p) { return (NPC(p)->status & NPC_INITIAL_ALIGNMENT_MASK) >> 5; }
 inline void StartSchedule(NPCRef &npc, char type)
 {
 	Npc_setSchedule(&npc, type);
@@ -201,7 +201,7 @@ void Combat::loseSightOf(int target)
 					Npc_setTarget(&npc, -1, 1);
 				if (NPC(&npc)->secondaryTarget == number)
 					Npc_setTarget(&npc, -1, 0);
-				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | 1;
+				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 			}
 		}
 	}
@@ -227,12 +227,12 @@ void Combat::releaseProtectors(unsigned char group, int target)
 			Npc_setTarget(&npc, secondary, 0);
 			NPC(&npc)->oppressor = oppressor;
 			if (!HasTarget(&npc) && !HasSecondary(&npc) && target != -1) {
-				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh & ~1;
+				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 				Npc_setTarget(&npc, target, 0);
 			} else if (wantedPrimary)
-				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | 1;
+				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 			else
-				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh & ~1;
+				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 		}
 	}
 }
@@ -265,7 +265,8 @@ void far ReportCrime(int thing, char hostile, char runUsable)
 	alerted = 0;
 	if (InDungeon)
 		return;
-	for (owner = objref(thing); IsKindAtLeast(GetItemZAndStuff(&owner), 6); owner = Item_getContainer(&owner))
+	for (owner = objref(thing); IsKindAtLeast(GetItemZAndStuff(&owner),
+		LOCATION_CONTAINED); owner = Item_getContainer(&owner))
 		;
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&npc, i);
@@ -273,7 +274,7 @@ void far ReportCrime(int thing, char hostile, char runUsable)
 			(Item_greatestDeltaToItem(npc, AvatarRef) <= 20 ||
 			owner.valid() && Item_greatestDeltaToItem(npc, owner) <= 20) &&
 			!IsInParty(&npc) && !IsInMode(&npc, ATTACK_FLEE) && IsSentient(npc) &&
-			GetAlignment(&npc) == ALIGNMENT_NEUTRAL && !(unsigned char)(NPC(&npc)->typeFlagsHigh & 0x40) &&
+			GetAlignment(&npc) == ALIGNMENT_NEUTRAL && !(unsigned char)(NPC(&npc)->typeFlagsHigh & NPC_CONJURED) &&
 			NPC(&npc)->workType != WORK_WAIT &&
 			(type = npc.type()) != TYPE_LICHE &&
 			type != TYPE_M_GHOST && type != TYPE_F_GHOST))
@@ -319,7 +320,7 @@ void far ReportCrime(int thing, char hostile, char runUsable)
 			SpriteManager_barkOnItem(&gSpriteManager, npc,
 				GetGameText(1, GenerateRandomIntegerInRange(3) + 110), 3, 15, 0);
 		Npc_setSchedule(&npc, NPC(&npc)->workType);
-		if (i < 256)
+		if (i < FIRST_MONSTER_NUMBER)
 			CUR_SCHED(&npc).state = 0xff;
 		Npc_pushSchedule(&npc, WORK_HOUND, -1, -1);
 		CUR_SCHED(&npc).state = 1;
@@ -451,8 +452,8 @@ placed:
 		}
 		/* conjured and summoned */
 		if (summoned) {
-			NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | 0x40;
-			NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | 0x80;
+			NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | NPC_CONJURED;
+			NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | NPC_SUMMONED;
 		}
 	}
 	return 1;
@@ -522,11 +523,11 @@ void far CharmNpc(objref *npc, unsigned char side)
 		return;
 	if (!IsCharmed(npc))
 		NPC(npc)->setInitialAlignment(GetAlignment(npc));
-	ChangeStatus(npc, 0, 0x100);
+	ChangeStatus(npc, 0, NPC_CHARMED);
 	/* dead for a moment, so every attacker lets go of it */
-	ChangeStatus(npc, 0, 0x8000);
+	ChangeStatus(npc, 0, NPC_DEAD);
 	RemoveFromCombat(*npc);
-	ChangeStatus(npc, 0x8000, 0);
+	ChangeStatus(npc, NPC_DEAD, 0);
 	NPC(npc)->setAlignment(side);
 	if (NPC(npc)->workType == WORK_COMBAT)
 		StartSchedule(*npc, WORK_COMBAT);
@@ -536,11 +537,11 @@ void far UncharmNpc(objref *npc)
 {
 	if (!IsCharmed(npc) || IsDead(npc))
 		return;
-	ChangeStatus(npc, 0x100, 0);
+	ChangeStatus(npc, NPC_CHARMED, 0);
 	/* dead for a moment, so every attacker lets go of it */
-	ChangeStatus(npc, 0, 0x8000);
+	ChangeStatus(npc, 0, NPC_DEAD);
 	RemoveFromCombat(*npc);
-	ChangeStatus(npc, 0x8000, 0);
+	ChangeStatus(npc, NPC_DEAD, 0);
 	NPC(npc)->setAlignment(GetInitialAlignment(npc));
 	if (NPC(npc)->workType == WORK_COMBAT)
 		StartSchedule(*npc, WORK_COMBAT);

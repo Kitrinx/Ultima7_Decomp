@@ -126,7 +126,7 @@ uint16_t MakeTypeFrame(uint16_t type, uint16_t frame)
 {
 	TypeFrame result(0);
 	result.setType(type);
-	if (frame != 255) {
+	if (frame != FIND_ANY_FRAME) {
 		result.setFrame(frame);
 		result.bits |= 0x8000;
 	}
@@ -175,7 +175,7 @@ void PickUpItemSchedule(objref *ref)
 	if (typeFrame.flipped())
 		frame = typeFrame.frame();
 	else
-		frame = 255;
+		frame = FIND_ANY_FRAME;
 	switch (CUR_SCHED(ref).state) {
 	case 0:
 		item = FindCarriedItem(ref, TypeFrame(CUR_SCHED(ref).x));
@@ -196,7 +196,7 @@ void PickUpItemSchedule(objref *ref)
 				Npc_popSchedule(ref, -1);
 		} else {
 			FindNearestItem(&found, Item_getX(*ref), Item_getY(*ref),
-				8, 0, typeFrame.type(), 255, frame);
+				8, 0, typeFrame.type(), FIND_ANY_QUALITY, frame);
 			if (found.current.valid()) {
 				if (Item_getZ(&found.current) >= Item_getZ(ref) + 2) {
 					CUR_SCHED(ref).counter = 1;
@@ -213,7 +213,7 @@ void PickUpItemSchedule(objref *ref)
 		break;
 	case 2:
 		FindNearestItem(&found, Item_getX(*ref), Item_getY(*ref),
-			8, 0, typeFrame.type(), 255, frame);
+			8, 0, typeFrame.type(), FIND_ANY_QUALITY, frame);
 		if (found.current.valid()) {
 			Item_moveIntoContainer(&found.current, *ref);
 			++CUR_SCHED(ref).state;
@@ -246,7 +246,7 @@ void PutDownItemSchedule(objref *ref)
 	if (wanted.flipped())
 		frame = wanted.frame();
 	else
-		frame = 255;
+		frame = FIND_ANY_FRAME;
 
 	switch (CUR_SCHED(ref).state) {
 	case 0:
@@ -311,7 +311,7 @@ void PutDownItemSchedule(objref *ref)
 			break;
 		}
 		FindNearestItem(&nearby, Item_getX(*ref), Item_getY(*ref),
-			8, 0, wanted.type(), 255, frame);
+			8, 0, wanted.type(), FIND_ANY_QUALITY, frame);
 		if (nearby.current.valid()) {
 			CUR_SCHED(ref).y = Item_getZ(&nearby.current) + GetHeight(&nearby.current);
 			NPC(ref)->scheduleValue = GetFacing(ref);
@@ -381,24 +381,24 @@ uint8_t StartWalkToItem(objref *ref, TypeFrame &wanted, TypeFrame &nearType, uin
 	if (wanted.flipped())
 		wantedFrame = wanted.frame();
 	else
-		wantedFrame = 255;
+		wantedFrame = FIND_ANY_FRAME;
 	uint16_t referenceType = nearType.type();
 	uint16_t referenceFrame;
 	uint8_t found;
 	if (nearType.flipped())
 		referenceFrame = nearType.frame();
 	else
-		referenceFrame = 255;
+		referenceFrame = FIND_ANY_FRAME;
 
 	if (nearType.bits == 0xffff || retry)
 		FindNearestItem(&target, Item_getX(*ref), Item_getY(*ref), 25, 0,
-			wantedType, 255, wantedFrame);
+			wantedType, FIND_ANY_QUALITY, wantedFrame);
 	else {
-		FindNearestItem(&nearby, Item_getX(*ref), Item_getY(*ref), 25, 0x100,
-			referenceType, 255, referenceFrame);
+		FindNearestItem(&nearby, Item_getX(*ref), Item_getY(*ref), 25, FIND_TOP_LEVEL_ONLY,
+			referenceType, FIND_ANY_QUALITY, referenceFrame);
 		if (nearby.current.valid())
-			FindNearestItem(&target, Item_getX(nearby.current), Item_getY(nearby.current), 25, 0x100,
-				wantedType, 255, wantedFrame);
+			FindNearestItem(&target, Item_getX(nearby.current), Item_getY(nearby.current), 25, FIND_TOP_LEVEL_ONLY,
+				wantedType, FIND_ANY_QUALITY, wantedFrame);
 	}
 	if (target.current.valid()) {
 		x = Item_getX(target.current);

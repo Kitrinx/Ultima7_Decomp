@@ -118,7 +118,8 @@ void TripContactItem(void)
 		npc = ContactOther;
 		other = ContactItem;
 	}
-	if (npc.valid() && !GetNpcBufferForIbo(&npc)->hasStatus(0x400) && !GetNpcBufferForIbo(&npc)->hasStatus(NPC_DEAD)) {
+	if (npc.valid() && !GetNpcBufferForIbo(&npc)->hasStatus(NPC_HURT_BY_CONTACT) &&
+		!GetNpcBufferForIbo(&npc)->hasStatus(NPC_DEAD)) {
 		hit = 0;
 		if (IS_CLASS(other, TYPE_CLASS_EGG) && !EGG(other)->hatched) {
 			if ((uint8_t) EGG(other)->criteria == CRITERIA_AVATAR_FOOTPAD)
@@ -218,7 +219,7 @@ uint8_t PlaceItem(objref *ref, CellCoord x, CellCoord y)
 		if ((uint8_t)gItemTypeInfo[ref->type()].multipart)
 			OnMultipartPlaced(*ref, &x, &y);
 		area = FindRegionSlot(x, y);
-		if (area != 255) {
+		if (area != NO_REGION) {
 			tx = (x & 0xff) >> 4;
 			ty = (y & 0xff) >> 4;
 			xEnd = (tx << 4) + 15;
@@ -274,7 +275,7 @@ uint8_t PlaceItem(objref *ref, CellCoord x, CellCoord y)
 			AddTypeToCollision(*ref);
 			if (IS_NPC(*ref)) {
 				objref npc = *ref;
-				GetNpcBufferForIbo(&npc)->changeFlags(0x400, 0);
+				GetNpcBufferForIbo(&npc)->changeFlags(NPC_HURT_BY_CONTACT, 0);
 				if (Item_getZ(ref) == 0) {
 					objref worn;
 					TypeFrame typeFrame;
@@ -329,7 +330,7 @@ uint8_t PlaceItem(objref *ref, CellCoord x, CellCoord y)
 			ref->ptr()->position.world.x = x;
 			ref->ptr()->position.world.y = y;
 			ref->ptr()->next = 0;
-			Item_setLocationKind(ref, 4);    /* off the map */
+			Item_setLocationKind(ref, LOCATION_OFF_MAP);
 			Item_setRegion(ref, GetRegionAt(x, y, CurrentMap));
 			if ((uint8_t)gItemTypeInfo[ref->type()].multipart)
 				OnMultipartPlaced(*ref, &x, &y);
@@ -382,7 +383,7 @@ uint8_t AreaScan::nextChunk()
 		} else
 			cx -= 16;
 		chunk = FindRegionSlot(cx, cy);
-		if (chunk != 255) {
+		if (chunk != NO_REGION) {
 			col = (cx & 0xff) >> 4;
 			row = (cy & 0xff) >> 4;
 			current = ChunkItemLists[chunk][row][col];
@@ -641,7 +642,7 @@ uint8_t RenderOrder::build(CellCoord x0, CellCoord y0, CellCoord x1, CellCoord y
 		cx = left;
 		for (col = 0; col < 5; col++) {
 			chunk = FindRegionSlot(cx, cy);
-			if (chunk != 255) {
+			if (chunk != NO_REGION) {
 				ix = (cx & 0xff) >> 4;
 				iy = (cy & 0xff) >> 4;
 				ChunkNextItem[row][col] = ChunkItemLists[chunk][iy][ix];
@@ -876,7 +877,7 @@ uint8_t RenderOrder::build(CellCoord x0, CellCoord y0, CellCoord x1, CellCoord y
 		cx = left;
 		for (col = 0; col < 5; col++) {
 			chunk = FindRegionSlot(cx, cy);
-			if (chunk != 255) {
+			if (chunk != NO_REGION) {
 				ix = (cx & 0xff) >> 4;
 				iy = (cy & 0xff) >> 4;
 				for (cur = ChunkItemLists[chunk][iy][ix]; cur.valid(); cur = cur.next())

@@ -66,6 +66,8 @@ extern const uint16_t ItemTypeClassFlags[16];
 #define CLASS_QUALITY_FLAGS     0x040
 #define CLASS_CONTENTS          0x080
 #define CLASS_NPC               0x100
+#define CLASS_HUMAN             0x200
+#define CLASS_HIDDEN            0x400   /* eggs, traps, moongates and barges: searches skip them by default */
 
 #ifdef __cplusplus
 /* What an item's type says about it. */

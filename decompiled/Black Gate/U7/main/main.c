@@ -88,7 +88,7 @@ extern "C" void far MainGameLoop(void)
 		gCamera.setTarget(AvatarRef);
 		DrawWorld(&gCamera);
 		/* clear the avatar's scripted flag */
-		Item_setQualityFlags(&AvatarRef, Item_getQualityFlags(&AvatarRef) & 0xdf);
+		Item_setQualityFlags(&AvatarRef, Item_getQualityFlags(&AvatarRef) & (0xff & ~QUALITY_BUSY));
 		RestartRequested = 0;
 		EndgameRequested = 0;
 		while (!ShouldExitMainGameLoop && !RestartRequested && !EndgameRequested && !EndgameQuitRequested)

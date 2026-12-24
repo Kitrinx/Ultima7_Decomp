@@ -109,7 +109,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 		self.off = attacker.off;
 		strength = self.strength();
 		intelligence = self.intelligence();
-		alignment = (self.buffer()->status & 0x18) >> 3;
+		alignment = (self.buffer()->status & NPC_ALIGNMENT_MASK) >> 3;
 	} else {
 		(objref &)self = objref(0);
 		strength = 0;
@@ -118,7 +118,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 	}
 	if (weapon.none()) {
 		damage = NaturalDamage;
-		damageType = 0;
+		damageType = DAMAGE_NORMAL;
 		explodes = 0;
 		sleep = charm = curse = poison = paralyze = drainMana = drainHealth = effect7 = 0;
 		event = 0;
@@ -175,11 +175,11 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 		if (HitTargetItem.valid()) {
 			/* the initial alignment, so a charmed NPC counts for its own side */
 			if (HitTargetItem.isNpc())
-				targetAlignment = (NPCRef(HitTargetItem).buffer()->status & 0x60) >> 5;
+				targetAlignment = (NPCRef(HitTargetItem).buffer()->status & NPC_INITIAL_ALIGNMENT_MASK) >> 5;
 			else
 				targetAlignment = 4;
 			if (weapon.none()) {
-				result = DealDamage(strength, damage, 0, HitTargetItem, self);
+				result = DealDamage(strength, damage, DAMAGE_NORMAL, HitTargetItem, self);
 			} else if (damage == 0) {
 				result = -1;
 				resist = intelligence;

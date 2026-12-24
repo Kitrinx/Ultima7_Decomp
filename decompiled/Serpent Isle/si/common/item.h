@@ -14,13 +14,6 @@ struct ItemExtra {
 	unsigned char region, quality, flags, z, hitPoints, qualityFlags;
 };
 
-/* bits of an item's quality flags */
-#define QUALITY_INVISIBLE       0x01
-#define QUALITY_OKAY_TO_TAKE    0x08
-#define QUALITY_BUSY            0x20
-#define QUALITY_WEAPON_READY    0x40
-#define QUALITY_CARRIES_LIGHT   0x80
-
 extern ItemRecord far *ItemBuffer;
 extern int ItemFreeList;
 extern objref DetachedItems;

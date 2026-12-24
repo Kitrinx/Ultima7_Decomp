@@ -187,8 +187,9 @@ void Use(objref *object, Coord x, Coord y, int16_t z)
 				}
 			}
 			WeaponRecords.read(weaponIndex.index, &details);
-			thrown = details.uses == 3;
-			needsAmmo = details.ammo != -1 && (thrown || (details.uses != 2 && details.uses != 1));
+			thrown = details.uses == USES_MISSILE;
+			needsAmmo = details.ammo != -1 && (thrown ||
+				(details.uses != USES_GOOD_THROWN && details.uses != USES_POOR_THROWN));
 		}
 		if (object->multipart()) {
 			target = objref(GetMultipartTarget(*object));

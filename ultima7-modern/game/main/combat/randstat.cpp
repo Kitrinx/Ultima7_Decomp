@@ -67,25 +67,25 @@ void RandomizeCreature(objref ref, TypeFrame &appearance)
 	EquipCreature(ref, index);
 
 	if (record.walk)
-		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | 0x20;
+		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | NPC_WALK;
 	else
-		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~0x20;
+		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~NPC_WALK;
 	if (record.swim)
-		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | 0x40;
+		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | NPC_SWIM;
 	else
-		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~0x40;
+		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~NPC_SWIM;
 	if (record.fly)
-		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | 0x10;
+		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | NPC_FLY;
 	else
-		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~0x10;
+		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~NPC_FLY;
 	if (record.ethereal) {
 		if ((uint8_t)ShapeInfo(ref.type())->solid) {
 			CheatPrintfWait(GetGameText(3, 238), Item_getNpcNumber(&ref));
-			NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | 0x10;
+			NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | NPC_FLY;
 		} else
-			NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | 0x80;
+			NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | NPC_ETHEREAL;
 	} else
-		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~0x80;
+		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~NPC_ETHEREAL;
 }
 
 void EquipCreatureByType(objref *ref)
@@ -193,14 +193,16 @@ uint8_t EquipCreature(objref ref, int16_t monsterIndex)
 			Item_setQuality(&item, quality);
 			Item_setTemporary(&item);
 			Item_setOkayToTake(&item);
-			FindItemInContainer(&items, ref, 0x102, -1, 0xff, 0xff);
+			FindItemInContainer(&items, ref, FIND_UNEQUIPPED | FIND_TOP_LEVEL_ONLY, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+				FIND_ANY_FRAME);
 			while (items.current.valid()) {
 				if (items.current == item ||
 					(uint8_t)ReadyRecords.get(ReadyLookup.get(Item_shape(items.current)))->spell)
 					FindItem(&items);
 				else {
 					Item_moveIntoContainer(&items.current, item);
-					FindItemInContainer(&items, ref, 0x102, -1, 0xff, 0xff);
+					FindItemInContainer(&items, ref, FIND_UNEQUIPPED | FIND_TOP_LEVEL_ONLY, FIND_ANY_TYPE,
+						FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				}
 			}
 		}

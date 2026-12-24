@@ -39,11 +39,11 @@ void RunEatAtInnSchedule(objref *npc)
 	case 3:
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
-		dir = (uint8_t) (NPC(npc)->status & 7);
+		dir = (uint8_t) (NPC(npc)->status & NPC_FACING_MASK);
 		if (RollChance(2)) {
 			FindItemInArea(&food, Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
 				Coord(x + DirDeltaX[dir] * 2), Coord(y + DirDeltaY[dir] * 2),
-				0, TYPE_FOOD, 0xff, 0xff);
+				0, TYPE_FOOD, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			if (food.found()) {
 				Item_delete(&food.current);
 				/* "Mmmm, tasty!", "Burp!" or "Mmmm..." */

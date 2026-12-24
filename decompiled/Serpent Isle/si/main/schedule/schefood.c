@@ -50,9 +50,9 @@ void far RunEatSchedule(objref *npc)
 	case 6:
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
-		dir = (unsigned char) (NPC(npc)->status & 7);
+		dir = (unsigned char) (NPC(npc)->status & NPC_FACING_MASK);
 		FindItemInArea(&food, Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
-			Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, TYPE_FOOD, 0xff, 0xff);
+			Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, TYPE_FOOD, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (food.found())
 			Item_delete(&food.current);
 		CUR_SCHED(npc).state++;

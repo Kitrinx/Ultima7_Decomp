@@ -51,7 +51,7 @@ void SendNPCToLunch(objref npc)
 	}
 	DetachItem(npc.off);
 	info = GetItemZAndStuff(&npc);
-	if ((uint8_t)(info.flags & 8))  /* temporary */
+	if ((uint8_t)(info.flags & ITEM_TEMPORARY))
 		Item_delete(&npc);
 	else {
 		x = GenerateRandomIntegerInRange(16) + 1440;

@@ -75,19 +75,19 @@ void DoWorkCheckShutters(objref *npc)
 			radius = 15;
 		}
 		/* the nearest shutters of each type in any of the four frames */
-		FindNearestItem(&first, x, y, radius, 0, type, 0xff, frame);
+		FindNearestItem(&first, x, y, radius, 0, type, FIND_ANY_QUALITY, frame);
 		int8_t f;
 		for (f = frame - 1; ShuttersOpenByFrame() && f >= (int8_t) frame - 3; f--) {
-			FindNearestItem(&next, x, y, radius, 0, type, 0xff, f);
+			FindNearestItem(&next, x, y, radius, 0, type, FIND_ANY_QUALITY, f);
 			if (!first.found() && next.found())
 				first = next;
 			else if (first.found() && next.found()
 				&& Item_greatestDeltaToItem(*npc, next.current) < Item_greatestDeltaToItem(*npc, first.current))
 				first = next;
 		}
-		FindNearestItem(&second, x, y, radius, 0, otherType, 0xff, frame);
+		FindNearestItem(&second, x, y, radius, 0, otherType, FIND_ANY_QUALITY, frame);
 		for (f = frame - 1; ShuttersOpenByFrame() && f >= (int8_t) frame - 3; f--) {
-			FindNearestItem(&next, x, y, radius, 0, otherType, 0xff, f);
+			FindNearestItem(&next, x, y, radius, 0, otherType, FIND_ANY_QUALITY, f);
 			if (!second.found() && next.found())
 				second = next;
 			else if (second.found() && next.found()
@@ -126,7 +126,7 @@ void DoWorkCheckShutters(objref *npc)
 		facing = NPC(npc)->facing();
 		/* the type the walk ended at is in result, the frame of the shutters picked in counter */
 		frame = ShuttersOpenByFrame() ? CUR_SCHED(npc).counter : 0xff;
-		FindNearestItem(&nearby, x, y, 3, 0, NPC(npc)->result, 0xff, frame);
+		FindNearestItem(&nearby, x, y, 3, 0, NPC(npc)->result, FIND_ANY_QUALITY, frame);
 		if (nearby.found()) {
 			/* "These should be closed." and two more at night, else "Ah, 'tis better!" and two more */
 			if (!IsDaytime())

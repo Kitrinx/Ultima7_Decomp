@@ -48,7 +48,7 @@ void UC_SetLight(Value *args)
 
 	owner = objref(Item_getContainer(&ref).off);
 	if (owner.valid())
-		FindItemInContainer(&items, owner, 0x100, -1, 255, 255);
+		FindItemInContainer(&items, owner, FIND_TOP_LEVEL_ONLY, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	if (owner.isBody() && owner.valid()) {
 		while (items.current.valid()) {
 			if ((uint8_t)ShapeInfo(items.current.type())->light)
@@ -128,7 +128,8 @@ void UC_BgSetOrrery(Value *args)
 	Coord nearX = ARG(args - 1, 1);
 	Coord nearY = ARG(args - 1, 2);
 
-	if (!(int16_t)(uint8_t)FindNearestItem(&items, nearX, nearY, 25, 0x10, TYPE_ORRERY_PLANET_BRITANNIA, -1, 255))
+	if (!(int16_t)(uint8_t)FindNearestItem(&items, nearX, nearY, 25, FIND_INCLUDE_HIDDEN,
+		TYPE_ORRERY_PLANET_BRITANNIA, FIND_ANY_QUALITY, FIND_ANY_FRAME))
 		CheatPrintfWait("Called orrery code but there's no britannia near.");
 	int16_t phase = ARG(args - 2, 1);
 	Coord x = Item_getX(items.current);
@@ -136,11 +137,12 @@ void UC_BgSetOrrery(Value *args)
 	objref planets[8];
 	TypeFrame appearance;
 	appearance.setType(TYPE_ORRERY_PLANET);
-	FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, -1, 255);
+	FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.current.valid()) {
 		if (items.current.frame() != 8) {
 			Item_delete(&items.current);
-			FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, -1, 255);
+			FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, FIND_ANY_QUALITY,
+				FIND_ANY_FRAME);
 		} else {
 			FindItem(&items);
 		}

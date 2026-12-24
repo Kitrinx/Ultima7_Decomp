@@ -24,7 +24,7 @@ void far DoWorkRead(objref *npc)
 
 	x = Item_getX(*npc);
 	y = Item_getY(*npc);
-	dir = (unsigned char) (NPC(npc)->status & 7);
+	dir = (unsigned char) (NPC(npc)->status & NPC_FACING_MASK);
 
 	switch (CUR_SCHED(npc).state) {
 	case 0:
@@ -37,7 +37,7 @@ void far DoWorkRead(objref *npc)
 			do {
 				FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]), /* Borland: dir + 7 reads past DirDeltaX/Y into the next tables */
 					WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
-					0, TYPE_BOOK, 0xff, 0xff);
+					0, TYPE_BOOK, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				i++;
 			} while (!book.found() && i <= 9);
 			/* books come in threes of frames: the first is shown while read, the second after */
@@ -52,7 +52,7 @@ void far DoWorkRead(objref *npc)
 		do {
 			FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]), /* Borland: dir + 7 reads past DirDeltaX/Y into the next tables */
 				WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
-				0, TYPE_BOOK, 0xff, 0xff);
+				0, TYPE_BOOK, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			i++;
 		} while (!book.found() && i <= 9);
 		if (book.found() && book.current.frame() % 3 == 0)

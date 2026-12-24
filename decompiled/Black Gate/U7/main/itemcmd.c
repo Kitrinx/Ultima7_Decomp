@@ -168,7 +168,7 @@ void SetItemFrame(int object, int frame)
 		return;
 	if (IS_NPC(objref(object))) {
 		unsigned direction =
-			FacingFrameOffsets[(unsigned char) ((GetNpcBufferForIbo(&objref(object))->status & 7) >> 1)];
+			FacingFrameOffsets[(unsigned char) ((GetNpcBufferForIbo(&objref(object))->status & NPC_FACING_MASK) >> 1)];
 
 		if (gShapeManager.isFrameEmpty(type, (direction + frame) & 0x1f)) {
 			frame = FallbackFrames[frame];
@@ -248,12 +248,12 @@ unsigned char Item_isScripted(ItemId *object)
 
 void Item_setScripted(ItemId *object)
 {
-	SetItemFlags(objref(*object), 0x20);
+	SetItemFlags(objref(*object), QUALITY_BUSY);
 }
 
 void Item_clearScripted(ItemId *object)
 {
-	ClearItemFlags(objref(*object), 0x20);
+	ClearItemFlags(objref(*object), QUALITY_BUSY);
 }
 
 void Item_animateStep(ItemId *object)
@@ -264,11 +264,11 @@ void Item_animateStep(ItemId *object)
 		if (objref(*object) != AvatarRef && Item_getFrame(object))
 			frame = 0;
 		else {
-			if (ItemFlags(objref(*object), 4))
+			if (ItemFlags(objref(*object), QUALITY_STEP_TOGGLE))
 				frame = 1;
 			else
 				frame = 2;
-			ToggleItemFlags(objref(*object), 4);
+			ToggleItemFlags(objref(*object), QUALITY_STEP_TOGGLE);
 		}
 		Item_setScriptFrame(object, frame);
 		unsigned type = objref(*object).type();
@@ -302,7 +302,7 @@ void SetNPCFacing(int object, unsigned char facing)
 
 	if (facing % 2) {
 		objref ref(object);
-		int difference = facing - (unsigned char)(GetNpcBufferForIbo(&ref)->status & 7);
+		int difference = facing - (unsigned char)(GetNpcBufferForIbo(&ref)->status & NPC_FACING_MASK);
 		if (difference < 0)
 			difference = -difference;
 		if (difference > 4)
@@ -313,8 +313,8 @@ void SetNPCFacing(int object, unsigned char facing)
 	if (turn) {
 		objref ref(object);
 		NpcBuffer far *record = GetNpcBufferForIbo(&ref);
-		record->status &= 0xfff8;
-		record->status |= facing & 7;
+		record->status &= ~NPC_FACING_MASK;
+		record->status |= facing & NPC_FACING_MASK;
 		SetItemFrame(object, objref(object).frame() & 0xf);
 	}
 }
@@ -381,7 +381,8 @@ void Item_teleport(ItemId *object, unsigned char frame)
 		AreaSearch destination;
 		regionX = RegionX[CurrentRegion];
 		regionY = RegionY[CurrentRegion];
-		FindItemInArea(&destination, regionX, regionY, regionX + 512, regionY + 512, 16, TYPE_EGG, frame, 6);
+		FindItemInArea(&destination, regionX, regionY, regionX + 512, regionY + 512, FIND_INCLUDE_HIDDEN,
+			TYPE_EGG, frame, 6);
 		if (destination.current.valid() == 0)
 			return;
 		x = Item_getX(destination.current);

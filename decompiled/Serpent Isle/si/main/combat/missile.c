@@ -402,7 +402,7 @@ unsigned char far MissileTracker::update()
 						state = 0;
 						if (kind != 4) {
 							FindItemInArea(&found, nextX, nextY, Coord(nextX + 7), Coord(nextY + 7),
-								4, -1, -1, 255);
+								FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 							while (found.current.valid()) {
 								if (IsPointInItem(found.current, nextX, nextY, nextZ))
 									break;

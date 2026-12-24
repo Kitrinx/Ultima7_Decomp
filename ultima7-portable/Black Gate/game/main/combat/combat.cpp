@@ -19,7 +19,7 @@
 #include "combat.h"
 #define IS_VALID(r) ((int8_t) ((r).off != 0))
 #define IN_PARTY(n) ((int8_t) (((n)->status & NPC_IN_PARTY) != 0))
-#define IS_CONJURED(n) ((uint8_t) ((n)->typeFlagsHigh & 0x40))
+#define IS_CONJURED(n) ((uint8_t) ((n)->typeFlagsHigh & NPC_CONJURED))
 
 void ClearPartyMissileFlags(void)
 {

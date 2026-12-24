@@ -24,6 +24,7 @@
 #include "combmode.h"
 #include "legalmov.h"
 #include "typelist.h"
+#include "damage.h"
 
 struct Coord {
 	int v;
@@ -51,10 +52,9 @@ int SummonTypes[10] = {TYPE_SKELETON, TYPE_HEADLESS, TYPE_HARPIE, TYPE_GHOST, TY
 unsigned char SummonCounts[10] = {4, 4, 2, 1, 1, 1, 1, 4, 8, 3};
 unsigned char SummonOdds[10] = {50, 65, 69, 73, 77, 81, 85, 89, 95, 100};
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);
-/* damage type 1 is fire */
 inline unsigned char IsImmuneToFire(int type)
 {
-	return (MonsterRecords.get(type)->immune >> 1) & 1;
+	return (MonsterRecords.get(type)->immune >> DAMAGE_FIRE) & 1;
 }
 
 unsigned char far IsTargeting(objref *actor, objref other)
@@ -179,7 +179,7 @@ void far SetAttackMode(NPCRef &actor, char mode)
 	if (IsProtecting(&actor) && IsInGroup(&actor))
 		ReassignProtector(&actor);
 	if (mode == ATTACK_PROTECT) {
-		NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+		NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 		if (RollChance(3))
 			SpriteManager_barkOnItem(&gSpriteManager, actor,
 				GetGameText(1, GenerateRandomIntegerInRange(3) + 52), 5, 15, 0);

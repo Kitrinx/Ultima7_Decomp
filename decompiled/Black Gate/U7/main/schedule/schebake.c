@@ -20,7 +20,7 @@
 
 unsigned char BakedFoodFrames[6] = { 0, 2, 3, 4, 5, 6 };
 
-#define FACING(p) ((unsigned char) (NPC(p)->status & 7))
+#define FACING(p) ((unsigned char) (NPC(p)->status & NPC_FACING_MASK))
 
 /* start over; the dough's type is passed where the container belongs */
 inline void PutBack(objref *p)
@@ -67,12 +67,13 @@ void far RunBakeSchedule(objref *npc)
 		CUR_SCHED(npc).state = 1;
 		break;
 	case 30:
-		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_BAKING_HEARTH, 0xff, 0xff);
+		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_BAKING_HEARTH, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 		if (nearby.found()) {
 			FindItemInArea(&nearby,
 				Coord(Item_getX(nearby.current) - 1), Item_getY(nearby.current),
 				Coord(Item_getX(nearby.current) - 1), Item_getY(nearby.current),
-				0, TYPE_FOOD, 0xff, 0xff);
+				0, TYPE_FOOD, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			if (nearby.found())
 				CUR_SCHED(npc).state++;
 			else
@@ -133,7 +134,7 @@ void far RunBakeSchedule(objref *npc)
 		FindItemInArea(&nearby,
 			Coord(Item_getX(*npc) + DirDeltaX[FACING(npc)]),
 			Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]),
-			0x100, TYPE_DOUGH, 0xff, 0);
+			FIND_TOP_LEVEL_ONLY, TYPE_DOUGH, FIND_ANY_QUALITY, 0);
 		PostScriptToItem(&objref(nearby.current.off), MakeScript(SCRIPT_WAIT, 10, SCRIPT_NEXT_FRAME, SCRIPT_WAIT, 10,
 			SCRIPT_NEXT_FRAME, SCRIPT_END));
 		break;
@@ -147,12 +148,13 @@ void far RunBakeSchedule(objref *npc)
 			CUR_SCHED(npc).state = 1;
 		break;
 	case 50:
-		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_BAKING_HEARTH, 0xff, 0xff);
+		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_BAKING_HEARTH, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 		if (nearby.found()) {
 			FindItemInArea(&selected,
 				Coord(Item_getX(nearby.current) - 1), Item_getY(nearby.current),
 				Coord(Item_getX(nearby.current) - 1), Item_getY(nearby.current),
-				0, TYPE_DOUGH, 0xff, 0xff);
+				0, TYPE_DOUGH, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			if (selected.found()) {
 				x = Item_getX(selected.current);
 				y = Item_getY(selected.current);

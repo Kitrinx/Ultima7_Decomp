@@ -50,13 +50,13 @@ inline unsigned char GetItemKind(objref *item)
 inline unsigned char IsOnMap(objref *item)
 {
 	ItemInfo info = GetItemZAndStuff(item);
-	return info.kind() <= 3;
+	return info.kind() <= LOCATION_LAST_REGION;
 }
 inline unsigned char IsContained(objref *item)
 {
 	ItemInfo info = GetItemZAndStuff(item);
-	return (unsigned char)((unsigned)info.flags & 7) >= 6;
+	return (unsigned char)((unsigned)info.flags & 7) >= LOCATION_CONTAINED;
 }
-inline unsigned char IsTemporary(objref *item) { return GetItemZAndStuff(item).flags & 8; }
+inline unsigned char IsTemporary(objref *item) { return GetItemZAndStuff(item).flags & ITEM_TEMPORARY; }
 
 #endif

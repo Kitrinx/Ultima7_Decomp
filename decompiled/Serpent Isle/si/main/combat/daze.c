@@ -51,7 +51,7 @@ int far SplitCreature(objref ref)
 			return 0;
 		if (Item_getX(ref) == x && Item_getY(ref) == y)
 			continue;
-		if (FindItemInArea(&nearby, x, y, 4, -1, 255, 255))
+		if (FindItemInArea(&nearby, x, y, FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME))
 			continue;
 		/* z takes the result of the comparison, not the support level */
 		if ((z = FindSupportLevel(x, y, ItemTop(&ref), &TypeFrame(ref.ptr()->typeFrame)) > Item_getZ(&ref) + 1) != 0)
@@ -79,7 +79,7 @@ unsigned char far FallToGround(objref ref)
 
 unsigned char far PutToSleep(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x80) || HasStatus(&ref, 0x8000) || (PowerAvatar && Item_isAvatar(&ref)))
+	if (HasStatus(&ref, NPC_ASLEEP) || HasStatus(&ref, NPC_DEAD) || (PowerAvatar && Item_isAvatar(&ref)))
 		return 0;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((unsigned char)monster->powerSafe || (unsigned char)monster->sleepSafe)
@@ -97,7 +97,7 @@ unsigned char far PutToSleep(NPCRef ref)
 		AppendScriptByte(&script.length, SCRIPT_LIE_FRAME);
 		ActionQueue.add(ref.off, (char *)&script);
 	}
-	ChangeStatus(&ref, 0, 0x80);
+	ChangeStatus(&ref, 0, NPC_ASLEEP);
 	return 1;
 }
 
@@ -108,73 +108,73 @@ void far ApplyCharm(objref *ref, unsigned char mode)
 
 void far ApplyCurse(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x200) || (PowerAvatar && Item_isAvatar(&ref)))
+	if (HasStatus(&ref, NPC_CURSED) || (PowerAvatar && Item_isAvatar(&ref)))
 		return;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((unsigned char)monster->powerSafe || (unsigned char)monster->curseSafe)
 		return;
-	ChangeStatus(&ref, 0, 0x200);
+	ChangeStatus(&ref, 0, NPC_CURSED);
 }
 
 unsigned char far ApplyPoison(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x2000) || (PowerAvatar && Item_isAvatar(&ref)))
+	if (HasStatus(&ref, NPC_POISONED) || (PowerAvatar && Item_isAvatar(&ref)))
 		return 0;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((unsigned char)monster->poisonSafe)
 		return 0;
-	ChangeStatus(&ref, 0, 0x2000);
+	ChangeStatus(&ref, 0, NPC_POISONED);
 	return 1;
 }
 
 void far ApplyParalysis(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x1000) || (PowerAvatar && Item_isAvatar(&ref)))
+	if (HasStatus(&ref, NPC_PARALYZED) || (PowerAvatar && Item_isAvatar(&ref)))
 		return;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((unsigned char)monster->powerSafe || (unsigned char)monster->paralysisSafe)
 		return;
-	ChangeStatus(&ref, 0, 0x1000);
+	ChangeStatus(&ref, 0, NPC_PARALYZED);
 	/* a paralyzed flyer falls, and is hurt if it drops */
-	if (GetNpcBufferForIbo(&ref)->moving(0x10)) {
+	if (GetNpcBufferForIbo(&ref)->moving(NPC_FLY)) {
 		if (FallToGround(ref))
-			ReduceHealth(ref, GenerateRandomIntegerInRange(5) + 1, 0, 0);
+			ReduceHealth(ref, GenerateRandomIntegerInRange(5) + 1, DAMAGE_NORMAL, 0);
 	}
 }
 
 void far EndSleep(objref ref)
 {
-	if (!HasStatus(&ref, 0x80))
+	if (!HasStatus(&ref, NPC_ASLEEP))
 		return;
 	ActionQueue.remove(ref.off, 1, 0);
 	ActionQueue.add(ref.off, (char *)MakeScript(SCRIPT_KNEEL_FRAME, SCRIPT_STAND_FRAME, SCRIPT_END));
-	ChangeStatus(&ref, 0x80, 0);
+	ChangeStatus(&ref, NPC_ASLEEP, 0);
 }
 
 void far EndCharm(objref ref)
 {
-	if (!HasStatus(&ref, 0x100))
+	if (!HasStatus(&ref, NPC_CHARMED))
 		return;
 	UncharmNpc(&ref);
 }
 
 void far EndCurse(NPCRef ref)
 {
-	if (!HasStatus(&ref, 0x200))
+	if (!HasStatus(&ref, NPC_CURSED))
 		return;
-	ChangeStatus(&ref, 0x200, 0);
+	ChangeStatus(&ref, NPC_CURSED, 0);
 }
 
 void far EndPoison(NPCRef ref)
 {
-	if (!HasStatus(&ref, 0x2000))
+	if (!HasStatus(&ref, NPC_POISONED))
 		return;
-	ChangeStatus(&ref, 0x2000, 0);
+	ChangeStatus(&ref, NPC_POISONED, 0);
 }
 
 void far EndParalysis(NPCRef ref)
 {
-	if (!HasStatus(&ref, 0x1000))
+	if (!HasStatus(&ref, NPC_PARALYZED))
 		return;
-	ChangeStatus(&ref, 0x1000, 0);
+	ChangeStatus(&ref, NPC_PARALYZED, 0);
 }

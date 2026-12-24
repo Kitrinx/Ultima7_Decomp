@@ -46,7 +46,7 @@ struct CombatSaver : DataNode {
 	void save(char *);
 };
 inline unsigned char IsCharmed(objref *p) { return (NPC(p)->status & NPC_CHARMED) != 0; }
-inline unsigned char GetInitialAlignment(objref *p) { return (NPC(p)->status & 0x60) >> 5; }
+inline unsigned char GetInitialAlignment(objref *p) { return (NPC(p)->status & NPC_INITIAL_ALIGNMENT_MASK) >> 5; }
 inline void StartSchedule(NPCRef &npc, char type)
 {
 	Npc_setSchedule(&npc, type);
@@ -198,7 +198,7 @@ void Combat::loseSightOf(int target)
 					Npc_setTarget(&npc, -1, 1);
 				if (NPC(&npc)->secondaryTarget == number)
 					Npc_setTarget(&npc, -1, 0);
-				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | 1;
+				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 			}
 		}
 	}
@@ -224,12 +224,12 @@ void Combat::releaseProtectors(unsigned char group, int target)
 			Npc_setTarget(&npc, secondary, 0);
 			NPC(&npc)->oppressor = oppressor;
 			if (!HasTarget(&npc) && !HasSecondary(&npc) && target != -1) {
-				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh & ~1;
+				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 				Npc_setTarget(&npc, target, 0);
 			} else if (wantedPrimary)
-				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | 1;
+				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 			else
-				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh & ~1;
+				NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 		}
 	}
 }
@@ -316,8 +316,8 @@ placed:
 		}
 		/* conjured and summoned */
 		if (summoned) {
-			NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | 0x40;
-			NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | 0x80;
+			NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | NPC_CONJURED;
+			NPC(&npc)->typeFlagsHigh = NPC(&npc)->typeFlagsHigh | NPC_SUMMONED;
 		}
 	}
 	return 1;
@@ -387,11 +387,11 @@ void far CharmNpc(objref *npc, unsigned char side)
 		return;
 	if (!IsCharmed(npc))
 		NPC(npc)->setInitialAlignment(GetAlignment(npc));
-	ChangeStatus(npc, 0, 0x100);
+	ChangeStatus(npc, 0, NPC_CHARMED);
 	/* dead for a moment, so every attacker lets go of it */
-	ChangeStatus(npc, 0, 0x8000);
+	ChangeStatus(npc, 0, NPC_DEAD);
 	RemoveFromCombat(*npc);
-	ChangeStatus(npc, 0x8000, 0);
+	ChangeStatus(npc, NPC_DEAD, 0);
 	NPC(npc)->setAlignment(side);
 	if (NPC(npc)->workType == WORK_COMBAT)
 		StartSchedule(*npc, WORK_COMBAT);
@@ -401,11 +401,11 @@ void far UncharmNpc(objref *npc)
 {
 	if (!IsCharmed(npc) || IsDead(npc))
 		return;
-	ChangeStatus(npc, 0x100, 0);
+	ChangeStatus(npc, NPC_CHARMED, 0);
 	/* dead for a moment, so every attacker lets go of it */
-	ChangeStatus(npc, 0, 0x8000);
+	ChangeStatus(npc, 0, NPC_DEAD);
 	RemoveFromCombat(*npc);
-	ChangeStatus(npc, 0x8000, 0);
+	ChangeStatus(npc, NPC_DEAD, 0);
 	NPC(npc)->setAlignment(GetInitialAlignment(npc));
 	if (NPC(npc)->workType == WORK_COMBAT)
 		StartSchedule(*npc, WORK_COMBAT);

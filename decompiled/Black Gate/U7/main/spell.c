@@ -10,6 +10,7 @@
 #include "type.h"
 #include "spell.h"
 #include "typelist.h"
+#include "search.h"
 
 extern unsigned char far SpellCastCounts[];
 
@@ -55,7 +56,7 @@ void ReagentCounter::countReagentsInPossession(NPCRef npc)
 	if (npc.valid() && npc.isAvatar())
 		have = 1;
 	for (i = 0; i < 8; i++)
-		ReagentCounts[i] = have ? CountHeldItems(0, npc.off, TYPE_REAGENT, 255, i) : 0;
+		ReagentCounts[i] = have ? CountHeldItems(0, npc.off, TYPE_REAGENT, FIND_ANY_QUALITY, i) : 0;
 	for (spell = 0; spell < 72; spell++)
 		SpellCastCounts[spell] = getCastCount(spell);
 }

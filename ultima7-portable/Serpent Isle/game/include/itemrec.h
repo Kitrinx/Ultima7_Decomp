@@ -50,13 +50,13 @@ inline uint8_t GetItemKind(objref *item)
 inline uint8_t IsOnMap(objref *item)
 {
 	ItemInfo info = GetItemZAndStuff(item);
-	return info.kind() <= 3;
+	return info.kind() <= LOCATION_LAST_REGION;
 }
 inline uint8_t IsContained(objref *item)
 {
 	ItemInfo info = GetItemZAndStuff(item);
-	return (uint8_t)((uint16_t)info.flags & 7) >= 6;
+	return (uint8_t)((uint16_t)info.flags & 7) >= LOCATION_CONTAINED;
 }
-inline uint8_t IsTemporary(objref *item) { return GetItemZAndStuff(item).flags & 8; }
+inline uint8_t IsTemporary(objref *item) { return GetItemZAndStuff(item).flags & ITEM_TEMPORARY; }
 
 #endif

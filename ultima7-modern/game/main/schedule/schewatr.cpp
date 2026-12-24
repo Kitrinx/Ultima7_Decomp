@@ -22,7 +22,8 @@ void DoWorkFillWaterTrough(objref *npc)
 
 	switch (CUR_SCHED(npc).state) {
 	case 0:
-		FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
+		FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_WATER_TROUGH_NS, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 		if (trough.found() && trough.current.frame() == 3)
 			Npc_popSchedule(npc, 0);
 		else
@@ -43,7 +44,8 @@ void DoWorkFillWaterTrough(objref *npc)
 		else {
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_END));
-			FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
+			FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_WATER_TROUGH_NS, FIND_ANY_QUALITY,
+				FIND_ANY_FRAME);
 			PostScriptToItem(&trough.current, MakeScript(SCRIPT_WAIT, 4,
 				SCRIPT_SFX, SoundNumber(SFX_SPLASH), SCRIPT_NEXT_FRAME_MAX, SCRIPT_END));
 		}
@@ -54,7 +56,8 @@ void DoWorkFillWaterTrough(objref *npc)
 			Item_setFrame(&bucket, 0);
 		PostScheduleScript(npc, MakeScript(SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 			SCRIPT_END));
-		FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
+		FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_WATER_TROUGH_NS, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 		if (trough.current.frame() < 3)
 			CUR_SCHED(npc).state = 1;
 		break;

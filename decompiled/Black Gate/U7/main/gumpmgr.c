@@ -387,7 +387,7 @@ void DropDraggedItem(objref obj, Panel *from, Panel *to, unsigned char quantity,
 				}
 				if (from == WorldArea) {
 					SettleChunkItems(x, y);
-					Item_setQualityFlags(&dragged, Item_getQualityFlags(&dragged) & 0xef);
+					Item_setQualityFlags(&dragged, Item_getQualityFlags(&dragged) & (0xff & ~QUALITY_NO_SETTLE));
 				}
 			}
 		}

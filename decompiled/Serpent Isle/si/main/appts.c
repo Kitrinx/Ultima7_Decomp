@@ -29,7 +29,7 @@ void far UpdateNpcSchedules(void)
 	int npcNum;
 
 	SchedulePeriod = GameTime.getHour() / 3;
-	for (npcNum = 0; npcNum < 256; npcNum++) {
+	for (npcNum = 0; npcNum < FIRST_MONSTER_NUMBER; npcNum++) {
 		if (DoScheduleNpc != -1 && DoScheduleNpc != npcNum)
 			continue;
 		GetNpcIbo(&npc, npcNum);
@@ -39,12 +39,12 @@ void far UpdateNpcSchedules(void)
 			&& !NPC_FLAG(&npc, NPC_DEAD)
 			&& (!NPC_FLAG(&npc, NPC_ASLEEP) || NPC(&npc)->workType == WORK_SLEEP)
 			&& NPC(&npc)->workType != WORK_WAIT
-			&& NPC(&npc)->workType != 24) {
-			busy = IS_KIND(&npc, 4) ? 0 : (int) IsItemInCellWindow(npc);
+			&& NPC(&npc)->workType != WORK_SPECIAL) {
+			busy = IS_KIND(&npc, LOCATION_OFF_MAP) ? 0 : (int) IsItemInCellWindow(npc);
 			if (NPC(&npc)->workType != WORK_COMBAT || !busy) {
 				workType = Schedule_getWorkType(&ScheduleTable,
 					Item_getNpcNumber(&npc), SchedulePeriod);
-				if (workType == 255)
+				if (workType == WORK_NONE)
 					continue;
 				Schedule_getCoord(&ScheduleTable, Item_getNpcNumber(&npc),
 					SchedulePeriod, &x, &y);

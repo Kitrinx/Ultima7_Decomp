@@ -25,7 +25,7 @@ char *IregPathFormat;
 char *MapPath;
 int16_t UnusedRegionWord;                   /* never referenced */
 
-uint8_t CurrentRegion = 255;
+uint8_t CurrentRegion = NO_REGION;
 
 /* forget every saved region and empty the four region slots */
 void ForgetSavedRegions(void)
@@ -35,7 +35,7 @@ void ForgetSavedRegions(void)
 	for (i = 0; i < 32; i++)
 		SavedRegionBits[i] = 0;
 	for (i = 0; i < 4; i++)
-		LoadedRegions[i] = 255;
+		LoadedRegions[i] = NO_REGION;
 }
 
 void EmptyRegionStub(void)
@@ -144,6 +144,6 @@ extern "C" void ResetLoadregGlobals(void)
 	memset(SavedRegionBits, 0, sizeof SavedRegionBits);
 	IregPathFormat = 0;
 	MapPath = 0;
-	CurrentRegion = 255;
+	CurrentRegion = NO_REGION;
 	UnusedRegionWord = 0;
 }

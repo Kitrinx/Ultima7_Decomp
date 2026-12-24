@@ -181,10 +181,11 @@ NPCRef FindUnservedDiner(objref *npc, TypeFrame &serving)
 	if (serving.flipped())
 		frame = serving.frame();
 	else
-		frame = 0xff;
+		frame = FIND_ANY_FRAME;
 	type = serving.type();
 	FindItemInArea(&npcs, Coord(Item_getX(*npc) - 25), Coord(Item_getY(*npc) - 25),
-		Coord(Item_getX(*npc) + 25), Coord(Item_getY(*npc) + 25), 4, -1, 0xff, 0xff);
+		Coord(Item_getX(*npc) + 25), Coord(Item_getY(*npc) + 25), FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+		FIND_ANY_FRAME);
 	while (npcs.found()) {
 		diner = npcs.current;
 		x = Item_getX(npcs.current);
@@ -193,7 +194,7 @@ NPCRef FindUnservedDiner(objref *npc, TypeFrame &serving)
 		if (NPC(&diner)->workType == WORK_EAT_AT_INN &&
 				(npcs.current.frame() == 10 || npcs.current.frame() == 26)) {
 			FindItemInArea(&served, Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
-				Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, serving.type(), 0xff, frame);
+				Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, serving.type(), FIND_ANY_QUALITY, frame);
 			if (!served.found()) {
 				if (type == TYPE_PLATE && CanWalkAt(Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
 						Item_getZ(&diner) + 2, type) ||
@@ -280,12 +281,12 @@ void SetDownServing(objref *npc, TypeFrame &serving)
 	else if (serving.flipped())
 		frame = serving.frame();
 	else
-		frame = 0xff;
+		frame = FIND_ANY_FRAME;
 	x = Item_getX(*npc);
 	y = Item_getY(*npc);
 	x += DirDeltaX[(GetFacing(npc) + (NPC(npc)->scheduleValue ? 7 : 1)) & 7];
 	y += DirDeltaY[(GetFacing(npc) + (NPC(npc)->scheduleValue ? 7 : 1)) & 7];
-	FindItemInArea(&existing, x, y, x, y, 0, serving.type(), 0xff, 0xff);
+	FindItemInArea(&existing, x, y, x, y, 0, serving.type(), FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	if (existing.found())
 		return;
 	/* nothing reads these */
@@ -300,7 +301,7 @@ void SetDownServing(objref *npc, TypeFrame &serving)
 		CreateItem(&dish, serving.type(), x, y, Item_getZ(npc) + (serving.type() == TYPE_PLATE ? 0 : 1) + 2);
 		Item_setTemporary(&dish);
 		Item_clearOkayToTake(&dish);
-		if (frame != 0xff)
+		if (frame != FIND_ANY_FRAME)
 			Item_setFrame(&dish, ClampShapeFrame(dish.type(), frame));
 	}
 }
@@ -317,15 +318,15 @@ objref FindItemToClear(objref *npc, TypeFrame &wanted)
 	if (wanted.flipped())
 		frame = wanted.frame();
 	else
-		frame = 0xff;
+		frame = FIND_ANY_FRAME;
 	FindItemInArea(&items, Coord(Item_getX(*npc) - 25), Coord(Item_getY(*npc) - 25),
-		Coord(Item_getX(*npc) + 25), Coord(Item_getY(*npc) + 25), 0, wanted.type(), 0xff, frame);
+		Coord(Item_getX(*npc) + 25), Coord(Item_getY(*npc) + 25), 0, wanted.type(), FIND_ANY_QUALITY, frame);
 	while (items.found()) {
 		x = Item_getX(items.current);
 		y = Item_getY(items.current);
 		for (dir = 0; dir < 8; dir += 2) {
 			FindItemInArea(&beside, x + DirDeltaX[dir], y + DirDeltaY[dir],
-				x + DirDeltaX[dir], y + DirDeltaY[dir], 4, -1, 0xff, 0xff);
+				x + DirDeltaX[dir], y + DirDeltaY[dir], FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			if (npc->off == beside.current.off)
 				FindItem(&beside);
 			if (beside.found())
@@ -351,11 +352,11 @@ void RemoveItemAhead(objref *npc, TypeFrame &wanted)
 	if (wanted.flipped())
 		frame = wanted.frame();
 	else
-		frame = 0xff;
+		frame = FIND_ANY_FRAME;
 	FindItemInArea(&ahead, Coord(Item_getX(*npc) + DirDeltaX[GetFacing(npc)]),
 		Coord(Item_getY(*npc) + DirDeltaY[GetFacing(npc)]),
 		Coord(Item_getX(*npc) + DirDeltaX[GetFacing(npc)]),
-		Coord(Item_getY(*npc) + DirDeltaY[GetFacing(npc)]), 0, wanted.type(), 0xff, frame);
+		Coord(Item_getY(*npc) + DirDeltaY[GetFacing(npc)]), 0, wanted.type(), FIND_ANY_QUALITY, frame);
 	if (ahead.found())
 		Item_delete(&objref(ahead.current.off));
 }

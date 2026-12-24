@@ -90,12 +90,12 @@ int far FindWeaponAmmo(objref npc, int weaponNumber, objref far &ammo)
 	 * otherwise an ammunition type, found in the ammo slot */
 	unsigned type = weapon->ammo;
 	if (type == -1) {
-		if (!Find(&items, npc, 1, weapon->type, 0xff, 0xff))
-			Find(&items, npc, 0, weapon->type, 0xff, 0xff);
+		if (!Find(&items, npc, FIND_EQUIPPED, weapon->type, FIND_ANY_QUALITY, FIND_ANY_FRAME))
+			Find(&items, npc, 0, weapon->type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		ammo = items.current;
 		return 99;
 	} else if (type == -2) {
-		Find(&items, npc, 1, weapon->type, 0xff, 0xff);
+		Find(&items, npc, FIND_EQUIPPED, weapon->type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		while (items.found() && Item_getCharges(&items.current) == 0)
 			FindItem(&items);
 		if (items.found()) {
@@ -105,13 +105,13 @@ int far FindWeaponAmmo(objref npc, int weaponNumber, objref far &ammo)
 		return 0;
 	} else if (type == -3) {
 		ammo = 0;
-		if (Find(&items, npc, 2, weapon->type, 0xff, 0xff)) {
+		if (Find(&items, npc, FIND_UNEQUIPPED, weapon->type, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 			ammo = items.current;
 			count += Item_getQuantity(&items.current);
 			while (FindItem(&items))
 				count++;
 		}
-		if (Find(&items, npc, 1, weapon->type, 0xff, 0xff)) {
+		if (Find(&items, npc, FIND_EQUIPPED, weapon->type, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 			if (!ammo.valid())
 				ammo = items.current;
 			count += Item_getQuantity(&items.current);
@@ -181,7 +181,7 @@ int far DealDamage(unsigned char strength, int damage, int type, objref target, 
 	if (damage == 127) {           /* always lethal, no rolls */
 		total = 127;
 	} else {
-		if (kind != 3 && strength > 0)
+		if (kind != DAMAGE_DIRECT && strength > 0)
 			total += RandomBetween(1, strength / 3);
 		total += RandomBetween(1, damage);
 	}
@@ -193,7 +193,7 @@ int far DealDamage(unsigned char strength, int damage, int type, objref target, 
 		protection = (unsigned char)monster->armor;
 		AreaSearch items;
 
-		if (Find(&items, target, 1, -1, 0xff, 0xff)) {
+		if (Find(&items, target, FIND_EQUIPPED, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 			ArmorRef armor;
 
 			do {
@@ -208,7 +208,8 @@ int far DealDamage(unsigned char strength, int damage, int type, objref target, 
 				}
 			} while (FindItem(&items));
 		}
-		if (damage != 127 && protection > 0 && kind != 3 && kind != 4 && kind != 5)
+		if (damage != 127 && protection > 0 && kind != DAMAGE_DIRECT && kind != DAMAGE_ETHEREAL &&
+			kind != DAMAGE_SONIC)
 			total -= RandomBetween(1, protection);
 	}
 	if (total <= 0 && target.isNpc() && NPCRef(target).unconscious())
@@ -228,7 +229,7 @@ void far ShowHarmlessHit(objref target)
 
 	if (target.isNpc()) {
 		NPCRef npc = target;
-		npc.buffer()->typeFlags = npc.buffer()->typeFlags | 8;
+		npc.buffer()->typeFlags = npc.buffer()->typeFlags | NPC_HIT_FLASH;
 	}
 	PlaySoundAtItem(61, target);
 }
@@ -247,9 +248,9 @@ int far ReduceHealth(objref target, int damage, int type, objref attacker)
 	AreaSearch items;
 
 	if (!target.isNpc()) {
-		if (kind == 1 && target.type() == TYPE_POWDER_KEG && hp != 0) {
+		if (kind == DAMAGE_FIRE && target.type() == TYPE_POWDER_KEG && hp != 0) {
 			BreakHitItem(target);
-		} else if (remaining != 0 && kind != 3 && kind != 4) {
+		} else if (remaining != 0 && kind != DAMAGE_DIRECT && kind != DAMAGE_ETHEREAL) {
 			if (remaining <= damage)
 				BreakHitItem(target);
 			else
@@ -282,14 +283,14 @@ int far ReduceHealth(objref target, int damage, int type, objref attacker)
 		}
 		if (damage < 127 && (details.vulnerable >> kind) & 1)
 			damage <<= 1;
-		if (target == AvatarRef && (kind == 3 ||
+		if (target == AvatarRef && (kind == DAMAGE_DIRECT ||
 				(unsigned char)(NPCRef(target).buffer()->strength & 0x1f) / 3 < damage ||
 				((unsigned char)(NPCRef(target).buffer()->strength & 0x1f) >> 2) > remaining))
 			FlashDamagePalette();
-		npc.buffer()->typeFlags = npc.buffer()->typeFlags | 8;
+		npc.buffer()->typeFlags = npc.buffer()->typeFlags | NPC_HIT_FLASH;
 		/* plain wounds may bleed, unless the monster has no blood */
-		if (kind == 0 && !(details.extraFlags & 0x40) && GenerateRandomIntegerInRange(10) < damage) {
-			npc.buffer()->typeFlagsHigh = npc.buffer()->typeFlagsHigh | 4;
+		if (kind == DAMAGE_NORMAL && !(details.extraFlags & 0x40) && GenerateRandomIntegerInRange(10) < damage) {
+			npc.buffer()->typeFlagsHigh = npc.buffer()->typeFlagsHigh | NPC_BLEEDING;
 			int width = GetFootprintX(target.ptr()->getTypeFrame());
 			int depth = GetFootprintY(target.ptr()->getTypeFrame());
 			int size = gItemTypeInfo[target.type()].height;
@@ -297,7 +298,7 @@ int far ReduceHealth(objref target, int damage, int type, objref attacker)
 			x = Item_getX(target) - width - size + 2 + GenerateRandomIntegerInRange(size * 2 + width - 2);
 			y = Item_getY(target) - depth - size + 2 + GenerateRandomIntegerInRange(size * 2 + depth - 2);
 			if (!Item_getZ(&target)) {
-				if (!Find(&items, x, y, 0, TYPE_BLOOD_TRAILS, 0xff, 0xff)) {
+				if (!Find(&items, x, y, 0, TYPE_BLOOD_TRAILS, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 					if (CreateItem(&blood,
 						TypeFrame(TYPE_BLOOD_TRAILS | GenerateRandomIntegerInRange(4) << 10 & 0x7c00 | /* Borland: left operand first, random(4) frame then random(2) flip */
 														((char)GenerateRandomIntegerInRange(2) ? 0x8000 : 0)), x, y, 0))
@@ -310,7 +311,7 @@ int far ReduceHealth(objref target, int damage, int type, objref attacker)
 		}
 		remaining -= damage;
 		if (remaining <= 0 && hp > 0 && Npc_hasTournamentFlag(&npc)) {
-			npc.buffer()->typeFlags = npc.buffer()->typeFlags & ~8;
+			npc.buffer()->typeFlags = npc.buffer()->typeFlags & ~NPC_HIT_FLASH;
 			SetNpcOppressor(attacker, &target);
 			unsigned char script[128];
 			script[0] = 1;

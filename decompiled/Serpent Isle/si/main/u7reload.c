@@ -21,7 +21,7 @@ void ReloadRegionTerrain(void)
 
 	RegionsChanged = 1;
 	for (i = 0; i < 4; i++) {
-		if (LoadedRegions[i] != 255) {
+		if (LoadedRegions[i] != NO_REGION) {
 			ReloadingTerrain = 1;
 			region[0] = LoadedRegions[i];
 			LoadRegionMap(region, MainWorldView.terrain + i);

@@ -127,7 +127,7 @@ void UC_CreateCreature(Value *args, Value *ret)
 
 	if (created) {
 		RandomizeCreature(r, TypeFrame(r.ptr()->typeFrame));
-		Npc_setSchedule(&r, 12);
+		Npc_setSchedule(&r, WORK_WANDER);
 		NPC(&r)->schedules[NPC(&r)->currentSchedule].state = 1;
 		created = r.off;
 	}
@@ -155,7 +155,7 @@ void UC_SetTarget(Value *args, Value *ret)
 	objref o = GetItemRef(GetListNode(args - 2, 1));
 
 	if (r.valid()) {
-		NPC(&r)->typeFlagsHigh = NPC(&r)->typeFlagsHigh | 1;
+		NPC(&r)->typeFlagsHigh = NPC(&r)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 		Npc_setTarget(&r, Item_getNpcNumber(&o), 1);
 	}
 }

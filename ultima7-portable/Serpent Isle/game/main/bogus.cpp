@@ -151,7 +151,7 @@ void MarkItemOkayToTake(objref item)
 			TheftReported = 1;
 		}
 		Item_setOkayToTake(&item);
-		if (FindItemInContainer(&found, item, 0, -1, 255, 255)) {
+		if (FindItemInContainer(&found, item, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 			do {
 				Item_setOkayToTake(&found.current);
 			} while (FindItem(&found));
@@ -163,7 +163,7 @@ uint8_t AddKeyToKeyring(NPCRef owner, objref key)
 {
 	AreaSearch found;
 	uint8_t script[128];
-	if (FindItemInContainer(&found, owner, 0, TYPE_KEY_RING, 255, 255)) {
+	if (FindItemInContainer(&found, owner, 0, TYPE_KEY_RING, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 		if (KeyRing.acceptsKey(key.frame(), Item_getQuality(&key))) {
 			script[0] = 1;
 			AppendScriptByte(script, SCRIPT_NO_HALT);
@@ -512,7 +512,7 @@ uint8_t CanHoldBulk(objref container, objref item)
 void WearOffInvisibility(objref item)
 {
 	AreaSearch found;
-	FindItemInContainer(&found, item, 1, TYPE_MAGIC_RINGS, 255, 0);
+	FindItemInContainer(&found, item, FIND_EQUIPPED, TYPE_MAGIC_RINGS, FIND_ANY_QUALITY, 0);
 	if (found.current.valid()) {
 		if (GenerateRandomIntegerInRange(10000) >= 5)
 			return;
@@ -520,7 +520,7 @@ void WearOffInvisibility(objref item)
 	} else if (GenerateRandomIntegerInRange(1000) >= 5) {
 		return;
 	}
-	Item_setQualityFlags(&item, Item_getQualityFlags(&item) & 0xfe);
+	Item_setQualityFlags(&item, Item_getQualityFlags(&item) & (0xff & ~QUALITY_INVISIBLE));
 }
 
 extern "C" void ResetBogusGlobals(void)

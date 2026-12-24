@@ -57,7 +57,7 @@
 uint8_t PartyMissileFlags[9];
 #define NPCNUM(p) (uint16_t)Item_getNpcNumber(p)
 #define IN_PARTY(n) ((uint8_t) (((n)->status & NPC_IN_PARTY) != 0))
-#define ALIGNMENT(n) ((uint8_t) (((n)->status & 0x18) >> 3))
+#define ALIGNMENT(n) ((uint8_t) (((n)->status & NPC_ALIGNMENT_MASK) >> 3))
 
 const int8_t TRUE = 1;
 const int8_t FALSE = 0;
@@ -271,7 +271,7 @@ int16_t GetCombatTarget(objref *npc)
 {
 	if (IsFleeing(npc))
 		return NPC(npc)->oppressor;
-	if ((uint8_t) (NPC(npc)->typeFlagsHigh & 1))
+	if ((uint8_t) (NPC(npc)->typeFlagsHigh & NPC_WANTS_PRIMARY))
 		return NPC(npc)->primaryTarget;
 	return NPC(npc)->secondaryTarget;
 }
@@ -295,7 +295,7 @@ void CallForHelp(NPCRef &self)
 			&& (HasLineOfFire(self, other) || Item_greatestDeltaToItem(self, other) <= 25)
 			&& (!IsInMode(&other, ATTACK_FLANK) || !HasSpot(&other))) {
 			if (!HasTarget(&other))
-				NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh & ~1;
+				NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 			Npc_setTarget(&other, NPC(&self)->oppressor, 0);
 			count++;
 		}
@@ -353,12 +353,12 @@ void RemoveFromCombat(NPCRef &self)
 					if (Item_isAvatar(&other))
 						KillNpcMode = 0;
 					if (!IsInMode(&other, ATTACK_FLEE) && !IsInMode(&other, ATTACK_PROTECT) && !DEAD(&other)
-						&& (uint8_t) (NPC(&other)->typeFlagsHigh & 1) && !Item_isAvatar(&other)
+						&& (uint8_t) (NPC(&other)->typeFlagsHigh & NPC_WANTS_PRIMARY) && !Item_isAvatar(&other)
 						&& !ChooseTarget(other, 100) && HasSecondary(&other))
-						NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh & ~1;
+						NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 				} else if (NPC(&other)->secondaryTarget == npc) {
 					Npc_setTarget(&other, -1, 0);
-					NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh | 1;
+					NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 				}
 			}
 			if (NPC(&other)->oppressor == npc && (!active || dead || avatar && unconscious)) {
@@ -373,7 +373,7 @@ void RemoveFromCombat(NPCRef &self)
 	}
 	NPC(&self)->primaryTarget = -1;
 	NPC(&self)->secondaryTarget = -1;
-	NPC(&self)->typeFlagsHigh = NPC(&self)->typeFlagsHigh | 1;
+	NPC(&self)->typeFlagsHigh = NPC(&self)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 	if (dead || DEAD(&self) || !active)
 		NPC(&self)->oppressor = -1;
 	StopPaths(self);
@@ -399,7 +399,7 @@ void Npc_setTarget(NPCRef *npc, int16_t target, int8_t primary)
 	if (victim.valid() && (uint8_t) (Item_getQualityFlags(&victim) & QUALITY_INVISIBLE)) {
 		monster = MonsterLookup.get(GetItemType(*npc));
 		if (!(uint8_t) MonsterRecords.get(monster)->seeInvisible) {
-			NPC(npc)->typeFlagsHigh = NPC(npc)->typeFlagsHigh | 1;
+			NPC(npc)->typeFlagsHigh = NPC(npc)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 			return;
 		}
 	}
@@ -412,7 +412,7 @@ void Npc_setTarget(NPCRef *npc, int16_t target, int8_t primary)
 			ALIGNMENT(NPC(&victim)), ATTACK_PROTECT, 0));
 		if (attacker.valid() && NPC(&attacker)->workType == WORK_COMBAT) {
 			Npc_setTarget(&attacker, NPCNUM(npc), 1);
-			NPC(&attacker)->typeFlagsHigh = NPC(&attacker)->typeFlagsHigh | 1;
+			NPC(&attacker)->typeFlagsHigh = NPC(&attacker)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 		}
 	}
 }
@@ -594,7 +594,7 @@ uint8_t StepToward(objref *npc, Coord targetX, Coord targetY, int16_t targetZ, i
 				}
 			}
 	}
-	if ((uint8_t) (NPC(npc)->typeFlags & 0x10) && (int8_t) collision == 0) {
+	if ((uint8_t) (NPC(npc)->typeFlags & NPC_FLY) && (int8_t) collision == 0) {
 		if (!moved) {
 			if (CanFlyAt(x, y, z + 1, typeFrame) && z + HEIGHT(typeFrame) < 15)
 				state = 9;
@@ -616,14 +616,14 @@ uint8_t StepToward(objref *npc, Coord targetX, Coord targetY, int16_t targetZ, i
 			dz = -1;
 	}
 	PlaceItem(npc, x, y, z);
-	if (!moved && (!(uint8_t) (NPC(npc)->typeFlags & 0x10) || state == 8))
+	if (!moved && (!(uint8_t) (NPC(npc)->typeFlags & NPC_FLY) || state == 8))
 		return 0;
-	if ((uint8_t) (NPC(npc)->typeFlags & 0x10)) {
+	if ((uint8_t) (NPC(npc)->typeFlags & NPC_FLY)) {
 		if (moved)
 			StepItem(*npc, dir, (int8_t) collision ? (int8_t) collision : dz, 1);
 		else
 			StepItem(*npc, 8, dz, 1);
-	} else if (!(uint8_t) (NPC(npc)->typeFlags & 0x10))
+	} else if (!(uint8_t) (NPC(npc)->typeFlags & NPC_FLY))
 		StepItem(*npc, dir, (int8_t) collision, stride);
 	return 1;
 }
@@ -660,7 +660,7 @@ uint8_t ApproachTarget(NPCRef *npc)
 			if (!moved)
 				moved = StepToward(npc, x, y, z, stride);
 			if (!moved || GetDistance(Item_getX(*npc), Item_getY(*npc), Coord(NPC(npc)->iVr[0]),
-				Coord(NPC(npc)->iVr[1])) <= (uint8_t) (NPC(npc)->typeFlags & 7)) {
+				Coord(NPC(npc)->iVr[1])) <= (uint8_t) (NPC(npc)->typeFlags & NPC_ARRIVAL_RADIUS_MASK)) {
 				if (HasSecondSpot(npc))
 					UseSecondSpot(npc);
 				else {
@@ -681,14 +681,14 @@ uint8_t ApproachTarget(NPCRef *npc)
 			x = Item_getX(target);
 			y = Item_getY(target);
 			z = Item_getZ(&target);
-			if (!(uint8_t) (NPC(npc)->typeFlags & 0x10) && (int8_t) (Npc_getIntelligence(npc) >= 15)) {
+			if (!(uint8_t) (NPC(npc)->typeFlags & NPC_FLY) && (int8_t) (Npc_getIntelligence(npc) >= 15)) {
 				if (!PathNextToItem(npc, target, 60)) {
 					if (!StepToward(npc, x, y, z, stride))
 						return 0;
 				}
 			} else {
 				pathed = 0;
-				if (!(uint8_t) (NPC(npc)->typeFlags & 0x10) && stride == 1)
+				if (!(uint8_t) (NPC(npc)->typeFlags & NPC_FLY) && stride == 1)
 					pathed = PathNextToItem(npc, target, 25);
 				if (!pathed) {
 					if (!StepToward(npc, x, y, z, stride))
@@ -830,7 +830,7 @@ void TakeCombatTurn(NPCRef *npc)
 		CombatGroups.someoneActed = 1;
 		return;
 	}
-	if ((uint8_t) (NPC(npc)->typeFlags & 0x10) && RollChance(4)) {
+	if ((uint8_t) (NPC(npc)->typeFlags & NPC_FLY) && RollChance(4)) {
 		z = Item_getZ(npc);
 		if (RollChance(3))
 			dz = RollChance(2) ? 1 : -1;
@@ -865,9 +865,9 @@ void TakeCombatTurn(NPCRef *npc)
 		if ((NPC(&target)->workType == WORK_COMBAT || !IN_PARTY(NPC(&target)))
 			&& (NPCNUM(&target) != 150 || NPC(&target)->workType != WORK_SLEEP)) {
 			if ((uint16_t)NPC(&target)->primaryTarget == NPCNUM(npc))
-				NPC(&target)->typeFlagsHigh = NPC(&target)->typeFlagsHigh | 1;
+				NPC(&target)->typeFlagsHigh = NPC(&target)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 			else if ((uint16_t)NPC(&target)->secondaryTarget == NPCNUM(npc))
-				NPC(&target)->typeFlagsHigh = NPC(&target)->typeFlagsHigh & ~1;
+				NPC(&target)->typeFlagsHigh = NPC(&target)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 			else {
 				if (NPC(&target)->workType == WORK_SLEEP)
 					WakeUpNpc(&target);
@@ -875,9 +875,9 @@ void TakeCombatTurn(NPCRef *npc)
 				firstAlign = ALIGNMENT(NPC(&target));
 				if (firstAlign != ALIGNMENT(NPC(npc))) {
 					if (NPC(&target)->workType != WORK_COMBAT && ALIGNMENT(NPC(&target)) == ALIGNMENT_NEUTRAL
-						&& NPCNUM(&target) < 256 && IN_PARTY(NPC(npc)))
+						&& NPCNUM(&target) < FIRST_MONSTER_NUMBER && IN_PARTY(NPC(npc)))
 						RunUsable(1, *npc, 0x63a);
-					NPC(&target)->typeFlagsHigh = NPC(&target)->typeFlagsHigh & ~1;
+					NPC(&target)->typeFlagsHigh = NPC(&target)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 					Npc_setTarget(&target, NPCNUM(npc), 0);
 				}
 			}
@@ -941,7 +941,7 @@ uint8_t RespondToAttack(NPCRef &self, int16_t attacker, int8_t hp)
 				SetAttackMode(self, ATTACK_NEAREST);
 				result = 1;
 			}
-			if (align == ALIGNMENT_NEUTRAL && NPCNUM(&self) < 256 && IN_PARTY(NPC(&target)))
+			if (align == ALIGNMENT_NEUTRAL && NPCNUM(&self) < FIRST_MONSTER_NUMBER && IN_PARTY(NPC(&target)))
 				RunUsable(1, self, 0x63a);
 		} else if (IsInMode(&self, ATTACK_FLANK)
 			&& (!IsAssigned(NPC(&self)->iVr[0]) || GenerateRandomIntegerInRange(100) < 50)) {
@@ -984,7 +984,7 @@ uint8_t RespondToAttack(NPCRef &self, int16_t attacker, int8_t hp)
 		return result;
 	if (!IN_PARTY(NPC(&self)) && !InDungeon && type != TYPE_LICHE && type != TYPE_M_GHOST
 		&& type != TYPE_F_GHOST && RollChance(3)) {
-		if (NPCNUM(&self) < 256) {
+		if (NPCNUM(&self) < FIRST_MONSTER_NUMBER) {
 			if (ALIGNMENT(NPC(&self)) == ALIGNMENT_NEUTRAL) {
 				BarkLine(&self, GenerateRandomIntegerInRange(5) + 105, 3);
 				ally = 0;
@@ -995,7 +995,7 @@ uint8_t RespondToAttack(NPCRef &self, int16_t attacker, int8_t hp)
 						if (other.type() == TYPE_GUARD_RED_NEUTRAL && NPC(&other)->workType == WORK_COMBAT
 							&& CUR_SCHED(&other).kind == '0')
 							calm = 0;
-						if (i < 256 && ALIGNMENT(NPC(&other)) == ALIGNMENT_NEUTRAL && other != self) {
+						if (i < FIRST_MONSTER_NUMBER && ALIGNMENT(NPC(&other)) == ALIGNMENT_NEUTRAL && other != self) {
 							ally = 1;
 							/* one townsperson is enough; only guards matter now */
 							if (i < 255)
@@ -1019,14 +1019,15 @@ uint8_t RespondToAttack(NPCRef &self, int16_t attacker, int8_t hp)
 		secondary = target;
 	}
 	GetNpcIbo(&primary, NPC(&self)->primaryTarget);
-	if (IsSame(NPC(&self)->oppressor, NPC(&self)->primaryTarget) && !(uint8_t) (NPC(&self)->typeFlagsHigh & 1)
+	if (IsSame(NPC(&self)->oppressor, NPC(&self)->primaryTarget) &&
+		!(uint8_t) (NPC(&self)->typeFlagsHigh & NPC_WANTS_PRIMARY)
 		&& (!PrepareAttack(&self) || HasFallen(&secondary) || IsInMode(&secondary, ATTACK_FLEE)))
-		NPC(&self)->typeFlagsHigh = NPC(&self)->typeFlagsHigh | 1;
+		NPC(&self)->typeFlagsHigh = NPC(&self)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 	else if (IsSame(NPC(&self)->oppressor, NPC(&self)->secondaryTarget) &&
-		(uint8_t) (NPC(&self)->typeFlagsHigh & 1) && !IsInMode(&self, ATTACK_PROTECT)
+		(uint8_t) (NPC(&self)->typeFlagsHigh & NPC_WANTS_PRIMARY) && !IsInMode(&self, ATTACK_PROTECT)
 		&& (!IsAssigned(NPC(&self)->primaryTarget) || !PrepareAttack(&self) || HasFallen(&primary)
 			|| IsInMode(&primary, ATTACK_FLEE)))
-		NPC(&self)->typeFlagsHigh = NPC(&self)->typeFlagsHigh & ~1;
+		NPC(&self)->typeFlagsHigh = NPC(&self)->typeFlagsHigh & ~NPC_WANTS_PRIMARY;
 	return result;
 }
 
@@ -1082,7 +1083,7 @@ uint8_t FleeStep(objref *npc, int8_t panic, int8_t spend, int8_t mayTeleport)
 				CombatGroups.movePoints[NPCNUM(npc)] -= panic == 1 ? 12 : 16;
 				StepItem(*npc, step, (int8_t) collision, stride);
 				/* a bleeding NPC in a panic leaves blood and drops things */
-				if (panic && (uint8_t) (NPC(npc)->typeFlagsHigh & 4)) {
+				if (panic && (uint8_t) (NPC(npc)->typeFlagsHigh & NPC_BLEEDING)) {
 					if (RollChance(20)) {
 						MakeItemRef(&blood, TYPE_BLOOD_TRAILS, Item_getX(*npc), Item_getY(*npc),
 							Item_getZ(npc));
@@ -1106,7 +1107,7 @@ uint8_t FleeStep(objref *npc, int8_t panic, int8_t spend, int8_t mayTeleport)
 									item = GetItemInSlot(*npc, 9);
 							}
 						} else {
-							FindItemInContainer(&inventory, *npc, 0, -1, 0xff, 0xff);
+							FindItemInContainer(&inventory, *npc, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 							while (inventory.current.valid()
 								&& inventory.current.type() == TYPE_FOOD)
 								FindItem(&inventory);
@@ -1123,7 +1124,8 @@ uint8_t FleeStep(objref *npc, int8_t panic, int8_t spend, int8_t mayTeleport)
 								Item_move(&item, Coord(Item_getX(*npc) + DirDeltaX[dir]),
 									Coord(Item_getY(*npc) + DirDeltaY[dir]), Item_getZ(npc));
 								Item_setOkayToTake(&item);
-								FindItemInContainer(&contents, item, 0, -1, 0xff, 0xff);
+								FindItemInContainer(&contents, item, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+									FIND_ANY_FRAME);
 								while (contents.current.valid()) {
 									Item_setOkayToTake(&contents.current);
 									if ((uint8_t) ReadyRecords.get(
@@ -1150,7 +1152,7 @@ uint8_t CanMove(objref *p)
 {
 	int16_t flags = NPC(p)->typeFlags;
 
-	if (flags & 0x20 || flags & 0x10 || flags & 0x40 || flags & 0x80)
+	if (flags & NPC_WALK || flags & NPC_FLY || flags & NPC_SWIM || flags & NPC_ETHEREAL)
 		return 1;
 	return 0;
 }

@@ -23,6 +23,7 @@
 #include "u7sound.h"
 #include "legalmov.h"
 #include "typelist.h"
+#include "damage.h"
 
 struct Coord {
 	int v;
@@ -49,10 +50,9 @@ int SummonTypes[8] = {TYPE_SKELETON, TYPE_HEADLESS, TYPE_HARPIE, TYPE_GHOST, TYP
 	TYPE_INSECTS, TYPE_MONGBAT};
 unsigned char SummonCounts[8] = {4, 4, 2, 1, 1, 4, 8, 3};
 unsigned char SummonOdds[8] = {50, 65, 69, 73, 77, 89, 95, 100};
-/* damage type 1 is fire */
 inline unsigned char IsImmuneToFire(int type)
 {
-	return (MonsterRecords.get(type)->immune >> 1) & 1;
+	return (MonsterRecords.get(type)->immune >> DAMAGE_FIRE) & 1;
 }
 
 unsigned char far IsTargeting(objref *actor, objref other)
@@ -179,7 +179,7 @@ void far SetAttackMode(NPCRef &actor, char mode)
 		ReassignProtector(&actor);
 	monster.index = GetMonsterNumber(actor);
 	if (mode == ATTACK_PROTECT) {
-		NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+		NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 		if (RollChance(3)) {
 			switch (actor.type()) {
 			case TYPE_GOBLIN_KING: case TYPE_IL_GOBLIN: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:

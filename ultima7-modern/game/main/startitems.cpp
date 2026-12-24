@@ -92,7 +92,8 @@ void PlaceStartItems(void)
 		if (!container.valid())
 			continue;
 		/* a save that already has one there keeps just that */
-		if (!FindItemInContainer(&search, entry.place == START_IN_PACK ? AvatarRef : container, 0, shape, -1,
+		if (!FindItemInContainer(&search, entry.place == START_IN_PACK ? AvatarRef : container, 0, shape,
+			FIND_ANY_QUALITY,
 			entry.frame)) {
 			if (!CreateItemInContainer(&item, TypeFrame(shape, entry.frame), container))
 				continue;

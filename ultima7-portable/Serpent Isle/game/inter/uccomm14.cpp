@@ -68,7 +68,7 @@ void UC_PopToMap(Value *args, Value *ret)
 		AreaSearch s;
 
 		FindItemInArea(&s, CellWindowX, CellWindowY, Coord(CellWindowX + (CELL_WINDOW - 1)),
-			Coord(CellWindowY + (CELL_WINDOW - 1)), 0, -1, 255, 255);
+			Coord(CellWindowY + (CELL_WINDOW - 1)), 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		while (s.found() && !IsTemporary(&s.current))
 			FindItem(&s);
 		if (!s.found() || !(uint8_t)Item_delete(&s.current) || !PlaceItem(&r, x, y, z)) {
@@ -132,11 +132,11 @@ void UC_GetContItems(Value *args, Value *ret)
 	}
 	AreaSearch s;
 	if (type == UC_ALL)
-		type = -1;
+		type = FIND_ANY_TYPE;
 	if (qual == UC_ALL)
-		qual = 255;
+		qual = FIND_ANY_QUALITY;
 	if (frame == UC_ALL)
-		frame = 255;
+		frame = FIND_ANY_FRAME;
 	if (FindItemInContainer(&s, cont, 0, type, qual, frame)) {
 		do
 			ret->appendInt(s.current.off);
@@ -153,7 +153,7 @@ void UC_FindNearbyAvatar(Value *args, Value *ret)
 	Coord y = Item_getY(AvatarRef);
 
 	FindItemInArea(&s, Coord(x - 255), Coord(y - 255), Coord(x + 255), Coord(y + 255),
-		0, type, 255, 255);
+		0, type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (s.found()) {
 		ret->appendInt(s.current.off);
 		FindItem(&s);

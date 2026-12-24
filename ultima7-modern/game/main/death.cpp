@@ -122,7 +122,7 @@ int16_t GetCombatStrength(NPCRef who, int16_t type)
 	for (bits = m.vulnerable; bits != 0; bits >>= 1)
 		if (bits & 1)
 			score--;
-	FindItemInContainer(&found, who, 1, -1, 255, 255);
+	FindItemInContainer(&found, who, FIND_EQUIPPED, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (found.found()) {
 		wtype = WeaponLookup.get(found.current.type());
 		if (!IsNone(wtype)) {
@@ -174,7 +174,7 @@ int16_t KnockOut(NPCRef who, int8_t hp)
 	NPC(&who)->changeFlags(0, NPC_ASLEEP);
 	if ((uint8_t) (NPC(&who)->typeFlags & NPC_FLY)) {
 		if (FallToGround(who))
-			ReduceHealth(who, GenerateRandomIntegerInRange(5) + 1, 0, 0);
+			ReduceHealth(who, GenerateRandomIntegerInRange(5) + 1, DAMAGE_NORMAL, 0);
 	}
 	return GetCombatStrength(who, 0);
 }
@@ -224,7 +224,7 @@ int16_t KillNpc(objref target, int16_t attacker, int16_t healthBefore)
 		lying = IsInSleepFrame(who);
 	else
 		lying = who.frame() == 13 || who.frame() == 29;
-	if (FindItemInContainer(&spellSearch, who, 0, -1, 255, 255)) {
+	if (FindItemInContainer(&spellSearch, who, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME)) {
 		while (spellSearch.found()) {
 			objref spell;
 
@@ -278,7 +278,7 @@ int16_t KillNpc(objref target, int16_t attacker, int16_t healthBefore)
 		quality = (npcnum & 0x180) >> 7;
 		ItemInfo info;
 		info = GetItemZAndStuff(&who);
-		if ((uint8_t) (info.flags & 8)) {
+		if ((uint8_t) (info.flags & ITEM_TEMPORARY)) {
 			quality += 4;
 			Item_setTemporary(&body);
 		}
@@ -288,14 +288,14 @@ int16_t KillNpc(objref target, int16_t attacker, int16_t healthBefore)
 	}
 	if (!Item_isAvatar(&who)) {
 		if (body.valid() && (int8_t) (CLASS_FLAGS(body) & CLASS_CONTENTS)) {
-			FindItemInContainer(&contentsSearch, who, 0, -1, 255, 255);
+			FindItemInContainer(&contentsSearch, who, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			while (contentsSearch.found()) {
 				Item_setOkayToTake(&contentsSearch.current);
 				FindItem(&contentsSearch);
 			}
 			MoveContents(&who, &objref(body.off));
 		} else {
-			FindItemInContainer(&contentsSearch, who, 0, -1, 255, 255);
+			FindItemInContainer(&contentsSearch, who, 0, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 			while (contentsSearch.found()) {
 				Item_setOkayToTake(&contentsSearch.current);
 				FindItem(&contentsSearch);
@@ -334,7 +334,8 @@ void RefitInventory(objref item)
 {
 	AreaSearch found;
 
-	while (FindItemInContainer(&found, item, 0x102, -1, 255, 255)) {
+	while (FindItemInContainer(&found, item, FIND_UNEQUIPPED | FIND_TOP_LEVEL_ONLY, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+		FIND_ANY_FRAME)) {
 		Item_detach(&found.current);
 		if (TryToPlaceItem(item, 0, 1)) {
 			GetItemBeingDragged(&found.current);
@@ -385,7 +386,7 @@ int8_t ResurrectBody(objref body, Coord x, Coord y, int16_t z)
 	NPC(&who)->changeFlags(NPC_PARALYZED, 0);
 	NPC(&who)->changeFlags(NPC_POISONED, 0);
 	NPC(&who)->changeFlags(NPC_PROTECTED, 0);
-	Item_setQualityFlags(&who, Item_getQualityFlags(&who) & 0xfe);
+	Item_setQualityFlags(&who, Item_getQualityFlags(&who) & (0xff & ~QUALITY_INVISIBLE));
 	Item_setHitPoints(&who, NPC(&who)->strength);
 	Item_move(&who, x, y, z);
 	Item_delete(&body);

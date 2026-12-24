@@ -35,7 +35,6 @@
 #define TYPE_CLASS(ref) (gItemTypeInfo[(ref).type()].typeClass)
 
 /* an NPC's alignment, in status bits 3 and 4 */
-#define NPC_ALIGNMENT   0x18
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -51,7 +50,7 @@ void UC_SetLight(Value *args)
 
 	owner = objref(Item_getContainer(&ref).off);
 	if (owner.valid())
-		FindItemInContainer(&items, owner, 0x100, -1, 255, 255);
+		FindItemInContainer(&items, owner, FIND_TOP_LEVEL_ONLY, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	if ((uint8_t)(TYPE_CLASS(owner) == TYPE_CLASS_HUMAN) && owner.valid()) {
 		while (items.current.valid()) {
 			if ((uint8_t)gItemTypeInfo[items.current.objref::type()].light)
@@ -113,7 +112,8 @@ void UC_SetOrrery(Value *args)
 	Coord nearX = ARG(args - 1, 1);
 	Coord nearY = ARG(args - 1, 2);
 
-	if (!FindNearestItem(&items, nearX, nearY, 25, 0x10, TYPE_ORRERY_PLANET_BRITANNIA, 255, 255))
+	if (!FindNearestItem(&items, nearX, nearY, 25, FIND_INCLUDE_HIDDEN, TYPE_ORRERY_PLANET_BRITANNIA,
+		FIND_ANY_QUALITY, FIND_ANY_FRAME))
 		CheatPrintfWait("Called orrery code but there's no britannia near.");
 	int16_t phase = ARG(args - 2, 1);
 	Coord x = Item_getX(items.current);
@@ -121,11 +121,12 @@ void UC_SetOrrery(Value *args)
 	objref planets[8];
 	TypeFrame appearance;
 	appearance.setType(TYPE_ORRERY_PLANET);
-	FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, 255, 255);
+	FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 	while (items.current.valid()) {
 		if (items.current.frame() != 8) {
 			Item_delete(&items.current);
-			FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, 255, 255);
+			FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, FIND_ANY_QUALITY,
+				FIND_ANY_FRAME);
 		} else {
 			FindItem(&items);
 		}
@@ -249,7 +250,7 @@ void UC_GetAlignment(Value *args, Value *ret)
 	int16_t object = ITEM_ARG(args - 1);
 	objref ref = object;
 
-	ret->appendInt((uint8_t)((GetNpcBufferForIbo(&ref)->status & NPC_ALIGNMENT) >> 3));
+	ret->appendInt((uint8_t)((GetNpcBufferForIbo(&ref)->status & NPC_ALIGNMENT_MASK) >> 3));
 }
 
 /* 0x3d */
@@ -259,8 +260,8 @@ void UC_SetAlignment(Value *args)
 	objref ref = object;
 	NpcBuffer *actor = GetNpcBufferForIbo(&ref);
 
-	actor->status &= ~NPC_ALIGNMENT;
-	actor->status |= ((uint8_t)ARG(args - 2, 1) << 3) & NPC_ALIGNMENT;
+	actor->status &= ~NPC_ALIGNMENT_MASK;
+	actor->status |= ((uint8_t)ARG(args - 2, 1) << 3) & NPC_ALIGNMENT_MASK;
 }
 
 /* 0x3e: move an item, or the whole party for UC_PARTY */

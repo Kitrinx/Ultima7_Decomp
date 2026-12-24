@@ -73,7 +73,8 @@ void DoWorkArchery(objref *npc)
 			CUR_SCHED(npc).state++;
 		break;
 	case 3:
-		FindNearestItem(&target, Item_getX(*npc), Item_getY(*npc), 4, 0, TYPE_ARCHERY_TARGET, 0xff, 0xff);
+		FindNearestItem(&target, Item_getX(*npc), Item_getY(*npc), 4, 0, TYPE_ARCHERY_TARGET, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 		if (target.found() && target.current.frame() != 0) {
 			if (target.current.frame() % 3 == 1)
 				NPC(npc)->scheduleToggle = 1;
@@ -85,7 +86,8 @@ void DoWorkArchery(objref *npc)
 			CUR_SCHED(npc).state = 5;
 		break;
 	case 4:
-		FindNearestItem(&target, Item_getX(*npc), Item_getY(*npc), 4, 0, TYPE_ARCHERY_TARGET, 0xff, 0xff);
+		FindNearestItem(&target, Item_getX(*npc), Item_getY(*npc), 4, 0, TYPE_ARCHERY_TARGET, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 		Item_setFrame(&target.current, NPC(npc)->scheduleToggle ? 0 : target.current.frame() - 1);
 		if (target.current.frame() == 0)
 			CUR_SCHED(npc).state++;
@@ -137,9 +139,9 @@ void DoWorkArchery(objref *npc)
 				Npc_popSchedule(npc, -1);
 			else {
 				FindItemInArea(&target,
-					Coord(Item_getX(*npc) + DirDeltaX[(uint8_t) (NPC(npc)->status & 7)]),
-					Coord(Item_getY(*npc) + DirDeltaY[(uint8_t) (NPC(npc)->status & 7)]),
-					4, -1, 0xff, 0xff);
+					Coord(Item_getX(*npc) + DirDeltaX[(uint8_t) (NPC(npc)->status & NPC_FACING_MASK)]),
+					Coord(Item_getY(*npc) + DirDeltaY[(uint8_t) (NPC(npc)->status & NPC_FACING_MASK)]),
+					FIND_NPC, FIND_ANY_TYPE, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 				if (target.found()) {
 					/* "Step aside so that I can practice!", "Thou art in my way!" or "Kindly step aside!" */
 					SpriteManager_barkOnItem(&gSpriteManager, *npc,
@@ -157,7 +159,7 @@ void DoWorkArchery(objref *npc)
 		break;
 	case 10:
 		FindItemInArea(&target, Coord(Item_getX(*npc) - 17), Coord(Item_getY(*npc) + 1),
-			Item_getX(*npc), Coord(Item_getY(*npc) + 1), 0, TYPE_ARCHERY_TARGET, 0xff, 0xff);
+			Item_getX(*npc), Coord(Item_getY(*npc) + 1), 0, TYPE_ARCHERY_TARGET, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (target.found()) {
 			if (NPC(npc)->scheduleToggle) {
 				NPC(npc)->scheduleToggle = 0;

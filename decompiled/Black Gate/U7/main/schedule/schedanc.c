@@ -17,8 +17,8 @@
 
 
 /* the NPC's facing, and that facing turned by n eighths, as SCRIPT_FACE operands */
-#define FACE_AHEAD(p) ((unsigned char) (NPC(p)->status & 7) + 48)
-#define FACE_TURNED(p, n) (((unsigned char) (NPC(p)->status & 7) + (n)) % 8 + 48)
+#define FACE_AHEAD(p) ((unsigned char) (NPC(p)->status & NPC_FACING_MASK) + 48)
+#define FACE_TURNED(p, n) (((unsigned char) (NPC(p)->status & NPC_FACING_MASK) + (n)) % 8 + 48)
 
 /* remember where the activity started */
 inline void MarkStart(objref *p)

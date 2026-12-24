@@ -27,6 +27,7 @@
 #include "legalmov.h"
 #include "rules.h"
 #include "typelist.h"
+#include "damage.h"
 
 inline uint8_t IsProtecting(objref *p) { return Item_getQuality(p) == ATTACK_PROTECT; }
 inline uint8_t IsInGroup(objref *p) { return CombatGroups.leaders[GetAlignment(p)] != -1; }
@@ -39,10 +40,9 @@ const uint8_t SummonOdds[8] = {50, 65, 69, 73, 77, 89, 95, 100};
 static const int16_t BgSummonTypes[10] = {528, 514, 532, 337, 501, 505, 504, 530, 517, 661};
 static const uint8_t BgSummonCounts[10] = {4, 4, 2, 1, 1, 1, 1, 4, 8, 3};
 static const uint8_t BgSummonOdds[10] = {50, 65, 69, 73, 77, 81, 85, 89, 95, 100};
-/* damage type 1 is fire */
 inline uint8_t IsImmuneToFire(int16_t type)
 {
-	return (MonsterRecords.get(type)->immune >> 1) & 1;
+	return (MonsterRecords.get(type)->immune >> DAMAGE_FIRE) & 1;
 }
 
 uint8_t IsTargeting(objref *actor, objref other)
@@ -174,7 +174,7 @@ void SetAttackMode(NPCRef &actor, int8_t mode)
 		ReassignProtector(&actor);
 	monster.index = GetMonsterNumber(actor);
 	if (mode == ATTACK_PROTECT) {
-		NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
+		NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | NPC_WANTS_PRIMARY;
 		if (RollChance(3)) {
 			switch (HasGoblins() ? actor.type() : 0) {
 			case TYPE_GOBLIN_KING: case TYPE_IL_GOBLIN: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:

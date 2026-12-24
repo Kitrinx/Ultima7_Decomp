@@ -62,7 +62,7 @@ void StepAvatar(int8_t direction, int16_t count)
 
 	if (Autoroute != 0)
 		StopAutoroute(2);
-	if (!(Item_getQualityFlags(&AvatarRef) & 0x20)) {
+	if (!(Item_getQualityFlags(&AvatarRef) & QUALITY_BUSY)) {
 		if (CombatGroups.battleMusic | AvatarInCombat) {
 			while ((int8_t)(CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] >= 16)) {
 				CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] -= 16;
@@ -123,7 +123,7 @@ int8_t ContinueAutoroute()
 	int8_t status = 1;      /* still under way when no move points allow a step */
 	int8_t walking = 1;
 
-	if (Autoroute == 0 || (uint8_t)(Item_getQualityFlags(&AvatarRef) & 0x20))
+	if (Autoroute == 0 || (uint8_t)(Item_getQualityFlags(&AvatarRef) & QUALITY_BUSY))
 		return 0;
 	if (CombatGroups.battleMusic | AvatarInCombat) {
 		/* the loop's final false test left 0 for the return below */
@@ -249,7 +249,7 @@ int8_t WalkNPCRoute(objref npc, int16_t steps)
 
 	for (int16_t i = 0; i < 15; ++i) {
 		if (RouteOwners[i] == objref(npc.off) && RouteOwners[i].valid()) {
-			if ((uint8_t)(Item_getQualityFlags(&npc) & 0x20))
+			if ((uint8_t)(Item_getQualityFlags(&npc) & QUALITY_BUSY))
 				return 1;
 			status = NPCRoutes[i]->walk(steps);
 			if (status == 0 || status == 2)
@@ -377,7 +377,7 @@ void Route::toggleDoor()
 	}
 	if (paired) {
 		AreaSearch other;
-		FindNearestItemInZRange(&other, Loc(x), Loc(y), 1, 0, type, 255, frame + 16, z + 1, z + 5);
+		FindNearestItemInZRange(&other, Loc(x), Loc(y), 1, 0, type, FIND_ANY_QUALITY, frame + 16, z + 1, z + 5);
 		if (other.found()) {
 			int8_t otherZ = Item_getZ(&other.current);
 			Item_detach(&other.current);
@@ -446,7 +446,8 @@ objref Route::findDoor(Coord x, Coord y, int8_t z, int8_t direction)
 	bottom = y;
 	objref result(0);
 	AreaSearch items;
-	FindItemInArea(&items, left, top, Coord(left + 7), Coord(top + 7), 0, -1, 255, 255);
+	FindItemInArea(&items, left, top, Coord(left + 7), Coord(top + 7), 0, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+		FIND_ANY_FRAME);
 	while (items.current.valid()) {
 		if ((uint8_t)ShapeInfo(Item_shape(items.current))->door) {
 			for (Coord cx = left; cx <= right; ++cx) {
@@ -570,7 +571,7 @@ int8_t Route::walk(int16_t steps)
 				moved = 0;
 			else
 				moved = 1;
-			if (!(Item_getQualityFlags(&actor) & 0x20)) {
+			if (!(Item_getQualityFlags(&actor) & QUALITY_BUSY)) {
 				uint8_t script[4];
 				script[2] = moved;
 				script[3] = direction;
@@ -590,7 +591,7 @@ int8_t Route::walk(int16_t steps)
 			moved = 0;
 		else
 			moved = 1;
-		if (!(Item_getQualityFlags(&actor) & 0x20)) {
+		if (!(Item_getQualityFlags(&actor) & QUALITY_BUSY)) {
 			uint8_t script[4];
 			script[2] = moved;
 			script[3] = direction;

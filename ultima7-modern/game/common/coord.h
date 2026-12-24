@@ -4,6 +4,9 @@
 /* The world is 3072 cells square and wraps at its edges. */
 #define WORLD_SIZE  3072
 
+/* A region number or region slot that stands for none. */
+#define NO_REGION   255
+
 #ifdef __cplusplus
 extern "C" {
 #endif

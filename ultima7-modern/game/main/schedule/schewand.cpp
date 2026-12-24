@@ -50,7 +50,7 @@ void RunWanderSchedule(NPCRef *npc)
 		break;
 	case 4:
 		/* fliers never stop to rest */
-		if ((uint8_t) (NPC(npc)->typeFlags & 0x10))
+		if ((uint8_t) (NPC(npc)->typeFlags & NPC_FLY))
 			CUR_SCHED(npc).state = 1;
 		else
 			PostScheduleScript(npc, MakeScript(SCRIPT_WAIT, GenerateRandomIntegerInRange(21) + 20, SCRIPT_END));

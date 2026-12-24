@@ -562,7 +562,7 @@ int8_t MoveParty(int8_t direction)
 	for (int16_t k = 0; k < PartySize; k++)
 		if ((k == 0 || NPC(&PartyMembers[k])->workType == WORK_FOLLOW_AVT) &&
 			!(uint8_t) (PartyMemberFlags[k] & MEMBER_ON_PATH) &&
-			!(uint8_t) (Item_getQualityFlags(&PartyMembers[k]) & 0x20)) {
+			!(uint8_t) (Item_getQualityFlags(&PartyMembers[k]) & QUALITY_BUSY)) {
 			StepScript s(PartyMemberFlags[k] & MEMBER_STEPPED, direction);
 			who = PartyMembers[k];
 			RunItemScript((uint8_t *)&s, who);
@@ -598,7 +598,7 @@ void UpdatePartyFollow(void)
 	PartyFollowTicks++;
 	AvatarIdleSteps++;
 	if (!IsNpcUnconscious(&AvatarRef)) {
-		if (AvatarIdleSteps > 16 && !(Item_getQualityFlags(&AvatarRef) & 0x20)) {
+		if (AvatarIdleSteps > 16 && !(Item_getQualityFlags(&AvatarRef) & QUALITY_BUSY)) {
 			if (NPC(&AvatarRef)->workType == WORK_FOLLOW_AVT || IsInCombat(&NPCRef(AvatarRef))) {
 				StepScript s(0, -1);
 				RunItemScript((uint8_t *)&s, AvatarRef);
@@ -613,7 +613,7 @@ void UpdatePartyFollow(void)
 		member = PartyMembers[i];
 		if (NPC(&member)->workType != WORK_FOLLOW_AVT)
 			continue;
-		if (nudged && !(Item_getQualityFlags(&member) & 0x20)) {
+		if (nudged && !(Item_getQualityFlags(&member) & QUALITY_BUSY)) {
 			StepScript s(0, -1);
 			RunItemScript((uint8_t *)&s, member);
 		}

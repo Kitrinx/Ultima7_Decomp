@@ -136,7 +136,7 @@ uint8_t CanCastSpell(objref caster, int16_t spell, uint8_t useReagents, uint8_t 
 			for (int16_t reagent = 0; reagent < 11; reagent++) {
 				ReagentItems[reagent].off = 0;
 				if (NeedsReagent(spell, reagent)) {
-					if (FindItemInContainer(&found, caster, 0, TYPE_REAGENT, 255, reagent)) {
+					if (FindItemInContainer(&found, caster, 0, TYPE_REAGENT, FIND_ANY_QUALITY, reagent)) {
 						ReagentItems[reagent] = found.current;
 					} else {
 						return 0;

@@ -221,14 +221,14 @@ void UC_FindNearby(Value *args, Value *ret)
 	Coord x, y;
 
 	if (type == UC_ALL)
-		type = -1;
+		type = FIND_ANY_TYPE;
 	switch (count) {
 	case 1: {
 		int16_t item = ITEM_ARG(args - 1);
 		x = Item_getX(objref(item));
 		y = Item_getY(objref(item));
 		FindItemInArea(&items, x - radius, y - radius, x + radius, y + radius,
-			flags, type, 255, 255);
+			flags, type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		break;
 	}
 	case 2:
@@ -236,13 +236,13 @@ void UC_FindNearby(Value *args, Value *ret)
 		x = ARG(args - 1, 1);
 		y = ARG(args - 1, 2);
 		FindItemInArea(&items, x - radius, y - radius, x + radius, y + radius,
-			flags, type, 255, 255);
+			flags, type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		break;
 	case 4:
 		x = ARG(args - 1, 2);
 		y = ARG(args - 1, 3);
 		FindItemInArea(&items, x - radius, y - radius, x + radius, y + radius,
-			flags, type, 255, 255);
+			flags, type, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		break;
 	case 5: {
 		x = ARG(args - 1, 1);
@@ -250,9 +250,9 @@ void UC_FindNearby(Value *args, Value *ret)
 		int16_t quality = ARG(args - 1, 4);
 		int16_t frame = ARG(args - 1, 5);
 		if (quality == UC_ALL)
-			quality = 255;
+			quality = FIND_ANY_QUALITY;
 		if (frame == UC_ALL)
-			frame = 255;
+			frame = FIND_ANY_FRAME;
 		FindItemInArea(&items, x - radius, y - radius, x + radius, y + radius,
 			flags, type, quality, frame);
 		break;

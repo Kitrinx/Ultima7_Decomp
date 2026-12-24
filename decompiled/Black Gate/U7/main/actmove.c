@@ -85,7 +85,7 @@ void far ArrestAvatarSchedule(objref *ref)
 		type = objref(ref->off).type();
 		CheckMojoBounds(1024L, (long)type);
 		monsterIndex = PeekWord(MonsterLookup.addr + type * 2);
-		if ((unsigned char)(Item_getQualityFlags(&AvatarRef) & 1)
+		if ((unsigned char)(Item_getQualityFlags(&AvatarRef) & QUALITY_INVISIBLE)
 			&& !(unsigned char)MonsterRecords.get(monsterIndex)->seeInvisible
 			|| !PathNextToItem(ref, AvatarRef, 75)) {
 			CUR_SCHED(ref).state = 0;
@@ -157,7 +157,7 @@ void far BoardBargeSchedule(objref *ref)
 		y = Coord(Item_getY(leader) + DirDeltaY[(leader.frame() & 3) * 2]);
 		result = StartPath(*ref, x, y, Item_getZ(&leader), 100, DiscardedPathLength, 0);
 		if (result != 0) {
-			NPC(ref)->typeFlagsHigh = NPC(ref)->typeFlagsHigh | 8;
+			NPC(ref)->typeFlagsHigh = NPC(ref)->typeFlagsHigh | NPC_PATH_STOPPED;
 			CUR_SCHED(ref).state = 3;
 			return;
 		}
@@ -271,7 +271,8 @@ void far WalkToScheduleSchedule(objref *ref)
 						targetX, targetY, 0) <= 5)
 					Npc_popSchedule(ref, 0);
 				else {
-					FindItemInArea(&search, x, y, x, y, 32, -1, 255, 255);
+					FindItemInArea(&search, x, y, x, y, FIND_INCLUDE_INVISIBLE, FIND_ANY_TYPE, FIND_ANY_QUALITY,
+						FIND_ANY_FRAME);
 					if (search.found())
 						if (FindSpotNextToItem(ref, search.current, &x, &y, &targetZ)) {
 							result = StartPath(*ref, x, y, targetZ, 150, DiscardedPathLength, 0);
@@ -293,7 +294,7 @@ void far WalkToScheduleSchedule(objref *ref)
 
 char far IsAtScheduleLocation(objref *ref, Coord *x, Coord *y)
 {
-	if ((unsigned)Item_getNpcNumber(ref) >= 256)
+	if ((unsigned)Item_getNpcNumber(ref) >= FIRST_MONSTER_NUMBER)
 		return 1;
 	if (Schedule_getCoord(&ScheduleTable, (unsigned)Item_getNpcNumber(ref), SchedulePeriod, x, y)
 		&& Item_getX(*ref) == *x && Item_getY(*ref) == *y)

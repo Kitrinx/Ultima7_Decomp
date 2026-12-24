@@ -16,7 +16,7 @@
 #include "search.h"
 #include "script.h"
 #include "typelist.h"
-#define FACING(p) ((uint8_t) (NPC(p)->status & 7))
+#define FACING(p) ((uint8_t) (NPC(p)->status & NPC_FACING_MASK))
 
 /* Sew: spin wool into thread, weave the thread into cloth at the loom, then cut the cloth into clothes. */
 void RunSewSchedule(objref *npc)
@@ -57,7 +57,8 @@ void RunSewSchedule(objref *npc)
 		break;
 	case 5:
 		PostScheduleScript(npc, MakeScript(SCRIPT_WAIT, 40, SCRIPT_END));
-		FindNearestItem(&found, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_SPINNING_WHEEL, 0xff, 0xff);
+		FindNearestItem(&found, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_SPINNING_WHEEL, FIND_ANY_QUALITY,
+			FIND_ANY_FRAME);
 		PostScriptToItem(&found.current, MakeScript(SCRIPT_SFX, 97, SCRIPT_CONTINUE, SCRIPT_NEXT_FRAME,
 			SCRIPT_LOOP, 0, 39, SCRIPT_END));
 		break;
@@ -85,7 +86,8 @@ void RunSewSchedule(objref *npc)
 			Npc_setSchedule(npc, WORK_LOITER);
 			CUR_SCHED(npc).state = 1;
 		} else {
-			FindNearestItem(&found, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_LOOM, 0xff, 0xff);
+			FindNearestItem(&found, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_LOOM, FIND_ANY_QUALITY,
+				FIND_ANY_FRAME);
 			PostScriptToItem(&found.current, MakeScript(SCRIPT_SFX, 102, SCRIPT_CONTINUE, SCRIPT_NEXT_FRAME,
 				SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME,
 				SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME, SCRIPT_LOOP, 0, 6, SCRIPT_END));
@@ -134,7 +136,7 @@ void RunSewSchedule(objref *npc)
 			Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]),
 			Coord(Item_getX(*npc) + DirDeltaX[FACING(npc)]),
 			Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]),
-			0, TYPE_CLOTH, 0xff, 0xff);
+			0, TYPE_CLOTH, FIND_ANY_QUALITY, FIND_ANY_FRAME);
 		if (found.found()) {
 			created = CreateCarriedItem(TYPE_PANTS, *npc);
 			x = Item_getX(found.current);

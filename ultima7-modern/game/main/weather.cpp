@@ -208,7 +208,7 @@ void Weather_start(Weather *p, int16_t storm, int16_t maximum, uint8_t speed, in
 	Weather_clearParticles(p);
 	p->targetCount = 1;
 	/* Borland looked up the avatar's buffer, which can roll an eviction, before RollRandom. */
-	uint8_t facing = (uint8_t)(GetNpcBufferForIbo(&AvatarRef)->status & 7);
+	uint8_t facing = (uint8_t)(GetNpcBufferForIbo(&AvatarRef)->status & NPC_FACING_MASK);
 	p->direction = ((uint8_t)(facing + 3) + RollRandom(3)) % 8;
 	p->bursts = 0;
 	p->delay = (storm * 25) / 2;

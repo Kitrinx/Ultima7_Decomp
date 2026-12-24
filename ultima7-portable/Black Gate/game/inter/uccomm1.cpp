@@ -165,11 +165,11 @@ void UC_CountObjects(Value *args, Value *ret)
 	int16_t frame = ARG(args - 4, 1);
 
 	if (type == UC_ALL)
-		type = -1;
+		type = FIND_ANY_TYPE;
 	if (quality == UC_ALL)
-		quality = 255;
+		quality = FIND_ANY_QUALITY;
 	if (frame == UC_ALL)
-		frame = 255;
+		frame = FIND_ANY_FRAME;
 	int16_t party;
 	if (scope == UC_PARTY)
 		party = 1;
@@ -186,11 +186,11 @@ void UC_FindObject(Value *args, Value *ret)
 	AreaSearch items;
 
 	if (type == UC_ALL)
-		type = -1;
+		type = FIND_ANY_TYPE;
 	if (quality == UC_ALL)
-		quality = 255;
+		quality = FIND_ANY_QUALITY;
 	if (frame == UC_ALL)
-		frame = 255;
+		frame = FIND_ANY_FRAME;
 	int16_t count = LinkList_count(args - 1);
 	if (count == 3) {
 		Coord x = ARG(args - 1, 1);
@@ -239,7 +239,7 @@ void UC_ReduceHealthPlain(Value *args)
 	objref ref = object;
 	int8_t damage = ARG(args - 2, 1);
 
-	ReduceHealth(ref, damage, 0, objref(0));
+	ReduceHealth(ref, damage, DAMAGE_NORMAL, objref(0));
 }
 
 /* 0x71 */
