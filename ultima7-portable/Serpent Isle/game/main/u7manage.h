@@ -75,6 +75,8 @@ public:
 	int32_t frame(int16_t shape, int16_t f)
 	{
 		find(shape);
+		if (cur == 0)
+			return 0;
 		if (!IsTileShape(shape))
 			if (PeekLong(cur->address + (f + 1) * sizeof(int32_t)) == 0)
 				ShapeManager_reloadFrame(this, f);
@@ -103,14 +105,11 @@ void ClearBlockTable(int16_t *p);
 void ResetViewport(void);
 #ifdef __cplusplus
 extern "C" {
-int16_t MakeShapeFromImage(int16_t source);
-
 #endif
+int16_t MakeShapeFromImage(int16_t source);
 void SetDataDirectories(void);
 #ifdef __cplusplus
 }
-int16_t MakeShapeFromImage(int16_t source);
-
 #endif
 void OpenShapeManager(void);
 int16_t FindShapeRecord(int16_t shape);
@@ -128,7 +127,5 @@ extern char *const GumpsFileName;
 extern char *const PaperdollFileName;
 extern char *const FontsFileName;
 extern char *const SpritesFileName;
-
-int16_t MakeShapeFromImage(int16_t source);
 
 #endif

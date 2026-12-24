@@ -21,6 +21,7 @@
 #include "ready.h"
 #include "weapons.h"
 #include "monsters.h"
+#include "typelist.h"
 
 struct EquipmentEntry {
 	int16_t type;
@@ -28,20 +29,6 @@ struct EquipmentEntry {
 	uint8_t rest[2];
 };
 struct EquipmentList { EquipmentEntry entries[10]; };
-struct WeaponRef {
-	int16_t index;
-	WeaponRef() {}
-	void operator=(int16_t n) { index = n; }
-	uint8_t isNull() { return index == 0; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-};
-struct MonsterRef {
-	int16_t index;
-	MonsterRef(int16_t n) { index = n; }
-	operator int16_t() { return index; }
-};
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define NPC(ref) GetNpcBufferForIbo(ref)
 
 void RandomizeCreature(objref ref, TypeFrame &appearance)
 {
@@ -83,7 +70,7 @@ void RandomizeCreature(objref ref, TypeFrame &appearance)
 	else
 		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~0x10;
 	if (record.ethereal) {
-		if ((uint8_t)gItemTypeInfo[TYPE(ITEM(ref.off))].solid) {
+		if ((uint8_t)gItemTypeInfo[ref.type()].solid) {
 			CheatPrintfWait("\nYO! NPC %d is ethereal but solid! Fix it in the WE!\n", Item_getNpcNumber(&ref));
 			NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | 0x10;
 		} else
@@ -95,7 +82,7 @@ void RandomizeCreature(objref ref, TypeFrame &appearance)
 void EquipCreatureByType(objref *ref)
 {
 	int16_t index;
-	uint16_t type = TYPE(objref(ref->off).ptr());
+	uint16_t type = objref(ref->off).type();
 
 	CheckMojoBounds(INT32_C(1024), (int32_t)type);
 	index = PeekWord(MonsterLookup.addr + type * 2);
@@ -147,17 +134,17 @@ uint8_t EquipCreature(objref ref, int16_t monsterIndex)
 					}
 				}
 				if (!handled) {
-					if ((uint8_t)Item_hasQuantity(&item)) {
+					if (Item_hasQuantity(&item)) {
 						Item_setQuantity(item, GenerateRandomIntegerInRange(list.entries[i].count) + 1, 0);
 					} else {
-						if (list.entries[i].type == 377 /* food item */) {
+						if (list.entries[i].type == TYPE_FOOD) {
 							Item_setFrame(&item, GetMeatFrame(GetItemType(ref)));
 						}
 						for (remaining = list.entries[i].count - 1; remaining > 0; remaining--) {
 							if (CreateItemInContainer(&item, list.entries[i].type, ref)) {
 								Item_setTemporary(&item);
 								Item_setOkayToTake(&item);
-								if (list.entries[i].type == 377 /* food item */)
+								if (list.entries[i].type == TYPE_FOOD)
 									Item_setFrame(&item, GetMeatFrame(GetItemType(ref)));
 							} else {
 								break;
@@ -173,7 +160,7 @@ uint8_t EquipCreature(objref ref, int16_t monsterIndex)
 					else if (!(uint8_t)ReadyRecords.get(ReadyLookup.get(list.entries[i].type))->spell)
 						needsContainer = 1;
 				} else if (!(uint8_t)ReadyRecords.get(ReadyLookup.get(list.entries[i].type))->spell &&
-					list.entries[i].type != 377 /* food item */) {
+					list.entries[i].type != TYPE_FOOD) {
 					needsContainer = 1;
 				}
 			}
@@ -187,11 +174,11 @@ uint8_t EquipCreature(objref ref, int16_t monsterIndex)
 		int8_t quality = 0;
 		AreaSearch items;
 		switch (GenerateRandomIntegerInRange(5)) {
-		case 0: containerType = 800; break;
-		case 1: containerType = 522; quality = 0; break;
-		case 2: containerType = 522; quality = -1; break;
-		case 3: containerType = 801; break;
-		case 4: containerType = 802; break;
+		case 0: containerType = TYPE_CHEST; break;
+		case 1: containerType = TYPE_LOCKED_CHEST; quality = 0; break;
+		case 2: containerType = TYPE_LOCKED_CHEST; quality = -1; break;
+		case 3: containerType = TYPE_BACKPACK; break;
+		case 4: containerType = TYPE_BAG; break;
 		}
 		if (CreateItemInContainer(&item, containerType, ref)) {
 			Item_setQuality(&item, quality);
@@ -200,7 +187,7 @@ uint8_t EquipCreature(objref ref, int16_t monsterIndex)
 			FindItemInContainer(&items, ref, 0x102, -1, 0xff, 0xff);
 			while (items.current.valid()) {
 				if (items.current == item ||
-					(uint8_t)ReadyRecords.get(ReadyLookup.get(items.current.ptr()->typeFrame & 0x3ff))->spell)
+					(uint8_t)ReadyRecords.get(ReadyLookup.get(items.current.type()))->spell)
 					FindItem(&items);
 				else {
 					Item_moveIntoContainer(&items.current, item);

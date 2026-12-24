@@ -31,6 +31,7 @@
 #include "mapview.h"
 #include "uccomm7.h"
 #include "npcref.h"
+#include "typelist.h"
 
 /* the view is 40 by 25 cells, centred on centerX, centerY */
 #define VIEW_HALF_WIDTH  20
@@ -370,7 +371,7 @@ void WorldView::paintItem(int handle)
 			DrawHeldItem(objref(handle), DrawCellX, DrawCellY);
 	} else {
 		DrawFrameNumber = renderer.frame(DrawType, (snapshot.typeFrame & 0x7c00) >> 10);
-		if (DrawType == 695) {
+		if (DrawType == TYPE_GRANDFATHER_CLOCK_NS) {
 			PaintFrameCount = ShapeManager_getFrameCount(renderer.shapes, DrawType);
 			if ((DrawFrameNumber + 1) % 6 == 0)
 				DrawFrameNumber -= 5;

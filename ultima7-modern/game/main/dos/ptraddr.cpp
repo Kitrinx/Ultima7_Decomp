@@ -10,7 +10,7 @@ uint32_t PointerToLinear(void *p)
 
 	if (p == 0)
 		return 0;
-	if (at < base || at - base > LinearSize)
+	if (at < base || at - base >= LinearSize)
 		plat_fatal("PointerToLinear: the pointer is outside linear memory.");
 	return (uint32_t) (at - base);
 }

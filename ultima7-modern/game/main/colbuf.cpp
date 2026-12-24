@@ -21,9 +21,9 @@
 #include "oops.h"
 #include "fileutil.h"
 #include "colbuf.h"
+#include "npcref.h"
 #include "rules.h"
 
-extern objref AvatarRef;
 void Npc_setSkinColor(objref *npc, uint8_t color);
 
 char GameArgsFileName[] = "gameargs.dat";

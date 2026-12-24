@@ -26,14 +26,6 @@
 #include "gametype.h"
 #include "rules.h"
 
-struct WeaponRef {
-	int16_t index;
-	WeaponRef() {}
-	void operator=(int16_t n) { index = n; }
-	uint8_t isNull() { return index == 0; }
-	uint8_t uses() { return WeaponRecords.get(index)->uses; }
-};
-
 /* how a weapon is used: 2 and 3 throw or fire it */
 
 /* NPC statistics usecode reads and changes */
@@ -52,18 +44,6 @@ struct WeaponRef {
 
 /* the most combat or magic training can give */
 #define STAT_TRAINED_MAX    30
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
-
-#define NPC(p)  GetNpcBufferForIbo(p)
-
-#define TYPE_CLASS(ref) (ShapeInfo((ref).type())->typeClass)
-
-inline uint8_t IsContainer(objref &ref) { return ItemTypeClassFlags[TYPE_CLASS(ref)] & CLASS_CONTENTS; }
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -87,7 +67,7 @@ void UC_GetNpcProp(Value *args, Value *ret)
 			value = GetNpcBufferForIbo(&ref)->intelligence;
 			break;
 		case STAT_HIT_POINTS:
-			value = (int8_t)Item_getHitPoints(&ref);
+			value = Item_getHitPoints(&ref);
 			break;
 		case STAT_COMBAT:
 			value = GetNpcBufferForIbo(&ref)->combat;
@@ -151,7 +131,7 @@ void UC_SetNpcProp(Value *args, Value *ret)
 			Npc_setBaseIntelligence(&ref, (uint8_t)(NPC(&ref)->intelligence + delta));
 			break;
 		case STAT_HIT_POINTS:
-			Item_setHitPoints(&ref, (int8_t)Item_getHitPoints(&ref) + delta);
+			Item_setHitPoints(&ref, Item_getHitPoints(&ref) + delta);
 			break;
 		case STAT_COMBAT:
 			value = NPC(&ref)->combat + delta;
@@ -252,7 +232,7 @@ void UC_FindObject(Value *args, Value *ret)
 		} else if (object == UC_PARTY) {
 			for (int16_t i = 0; i < PartySize; i++) {
 				FindItemInContainer(&items, PartyMembers[i], 0, type, quality, frame);
-				if ((uint8_t)(items.current.off != 0)) {
+				if (items.current.valid()) {
 					ret->appendInt(items.current.off);
 					return;
 				}
@@ -262,7 +242,7 @@ void UC_FindObject(Value *args, Value *ret)
 		} else {
 			objref container = object;
 
-			if (!IsContainer(container) && !container.isNpc())
+			if (!container.isContainer() && !container.isNpc())
 				CheatPrintf("Using FindItem to look inside something that is not an npc or container.");
 			FindItemInContainer(&items, container, 0, type, quality, frame);
 			ret->appendInt(items.current.off);
@@ -296,7 +276,7 @@ void UC_IsDead(Value *args, Value *ret)
 	objref ref = object;
 
 	if (ref.valid())
-		ret->appendInt((uint8_t)((GetNpcBufferForIbo(&ref)->status & NPC_DEAD) != 0));
+		ret->appendInt(IsDead(&ref));
 	else
 		ret->appendInt(1);
 }

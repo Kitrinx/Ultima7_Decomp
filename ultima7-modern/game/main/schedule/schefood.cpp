@@ -12,9 +12,7 @@
 #include "actitem.h"
 #include "script.h"
 #include "search.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "typelist.h"
 
 /* Eat: put food on a plate, sit at it, wait a while, then eat the food ahead. */
 void RunEatSchedule(objref *npc)
@@ -28,7 +26,7 @@ void RunEatSchedule(objref *npc)
 		Npc_pushSchedule(npc, WORK_GOTO_SCH_D, -1, -1, 0);
 		break;
 	case 1:
-		Npc_pushSchedule(npc, WORK_MOVE_ITEM, 377 /* food item */, 717 /* plate */, 0);
+		Npc_pushSchedule(npc, WORK_MOVE_ITEM, TYPE_FOOD, TYPE_PLATE, 0);
 		break;
 	case 2:
 		if (IsBlocked(npc)) {
@@ -38,7 +36,7 @@ void RunEatSchedule(objref *npc)
 			CUR_SCHED(npc).state++;
 		break;
 	case 3:
-		Npc_pushSchedule(npc, WORK_SIT, 717 /* plate */, -1, 0);
+		Npc_pushSchedule(npc, WORK_SIT, TYPE_PLATE, -1, 0);
 		break;
 	case 4:
 		if (IsBlocked(npc)) {
@@ -55,7 +53,7 @@ void RunEatSchedule(objref *npc)
 		y = Item_getY(*npc);
 		dir = (uint8_t) (NPC(npc)->status & 7);
 		FindItemInArea(&food, Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
-			Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, 377 /* food item */, 0xff, 0xff);
+			Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, TYPE_FOOD, 0xff, 0xff);
 		if (food.found())
 			Item_delete(&food.current);
 		CUR_SCHED(npc).state++;

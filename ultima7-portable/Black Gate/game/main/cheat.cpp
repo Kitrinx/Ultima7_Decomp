@@ -44,37 +44,14 @@
 #include "cheat.h"
 #include "flags.h"
 #include "item.h"
+#include "crime.h"
+#include "typelist.h"
 
 inline uint8_t IsNpcType(TypeFrame typeFrame)
 {
 	return (ItemTypeClassFlags[gItemTypeInfo[typeFrame.type()].typeClass] & CLASS_NPC) != 0;
 }
 
-extern uint8_t KillNpcMode;
-extern int8_t AvatarInCombat;
-extern uint8_t Item_getQuality(objref *ref);
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_getQualityFlags(objref *);
-extern void Item_setQualityFlags(objref *, uint8_t);
-extern void Item_setInvisible(objref *);
-extern int8_t Item_getHitPoints(objref *ref);
-extern void Item_setHitPoints(objref *, uint8_t);
-extern uint8_t CreateItemInContainer(objref *ref, TypeFrame type, objref container);
-extern int8_t Item_delete(objref *ref);
-extern uint8_t CreateItem(objref *, TypeFrame);
-extern void Item_setQuality(objref *, int8_t);
-extern uint8_t ZapDetachedItem(objref *ref);
-extern uint8_t Item_move(objref *ref, Loc x, Loc y, int16_t z);
-extern uint8_t CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int16_t);
-extern void Item_setOkayToTake(objref *);
-extern void Item_setTemporary(objref *);
-extern void Item_setFrame(objref *, int16_t);
-extern uint8_t Item_hasQuantity(objref *ref);
-extern void Item_storeQuantity(objref *, uint8_t);
-extern uint8_t Item_hasQuality(objref *ref);
-
-#define NPC(ref) GetNpcBufferForIbo(ref)
 #define YN(c) ((c) ? 'Y' : 'N')
 
 int8_t CheatsEnabled;
@@ -196,6 +173,7 @@ int8_t PromptForKey(char *prompt)
 	ConsolePrintAt(1, 23, "Select->          ");
 	ConsolePrintAt(9, 23, "");
 	key = ReadKey();
+	plat_console_putch((uint8_t) key);
 	return key;
 }
 
@@ -297,7 +275,7 @@ void EditNpcAttackMode(NPCRef *npc)
 	ClearRightPanel();
 	for (i = 0; i < 9; i++)
 		PrintInLeftPanel(1, i, "[%d]  %s", i, GetGameText(5, i + 47));
-	if ((int8_t)Item_isAvatar(npc))
+	if (Item_isAvatar(npc))
 		PrintInLeftPanel(1, 9, "[9]  %s    ", GetGameText(5, 56));
 	PrintInLeftPanel(1, 10, "[X]  Abort");
 	PrintInRightPanel(1, 8, "[X]it");
@@ -528,10 +506,10 @@ void EditNpcFlags(objref *npc)
 		case 'S':
 			if (!(uint16_t)Item_getNpcNumber(npc)) {
 				if (Npc_isMale(npc)) {
-					RemapShapeRecord(721, 989); /* Avatar */
+					RemapShapeRecord(TYPE_M_AVATAR, TYPE_F_AVATAR);
 					Npc_setFemale(npc);
 				} else {
-					RemapShapeRecord(721, 721); /* Avatar */
+					RemapShapeRecord(TYPE_M_AVATAR, TYPE_M_AVATAR);
 					Npc_setMale(npc);
 				}
 			}
@@ -661,7 +639,7 @@ void ModifyNpc(NPCRef *npc)
 		case 'P':
 			item = objref(GetItemInSlot(*npc, 1));
 			if (!item.valid()) {
-				CreateItemInContainer(&item, 602, *npc);    /* two-handed sword */
+				CreateItemInContainer(&item, TYPE_SWORD_2H, *npc);
 				EquipItem(item, *npc, 20, 0);
 				ConsoleShowMessage(GetGameText(5, 13));
 			} else {
@@ -746,9 +724,9 @@ void DumpNpcActivity(objref *npc)
 	PrintInLeftPanel(1, 2, "  Busy=%c Disabled=%c", YN((uint8_t) (Item_getQualityFlags(npc) & QUALITY_BUSY)),
 		YN(IsNpcUnconscious(npc)));
 	if (HasStatus(npc, NPC_IN_PARTY))
-		PrintInLeftPanel(21, 2, "Sit Ref=%u", PartySitRefs[GetPartyIndex(*npc)]);
+		PrintInLeftPanel(21, 2, "Sit Ref=%u", (uint16_t)PartySitRefs[GetPartyIndex(*npc)]);
 	PrintInLeftPanel(1, 3, "  A=%u B=%u C=%u R=%u", GetNpcBufferForIbo(npc)->scheduleValue,
-		GetNpcBufferForIbo(npc)->scheduleToggle, GetNpcBufferForIbo(npc)->scheduleC, GetNpcBufferForIbo(npc)->result);
+		GetNpcBufferForIbo(npc)->scheduleToggle, GetNpcBufferForIbo(npc)->scheduleC, (uint16_t)GetNpcBufferForIbo(npc)->result);
 	PrintInLeftPanel(1, 4, "Dx2=%d Dy2=%d", GetNpcBufferForIbo(npc)->sVr[0], GetNpcBufferForIbo(npc)->sVr[1]);
 	for (i = 0; i <= current; i++) {
 		GetNpcBufferForIbo(npc)->currentSchedule = i;
@@ -757,9 +735,9 @@ void DumpNpcActivity(objref *npc)
 		PrintInLeftPanel(13, i + 6, "S=%u",
 			GetNpcBufferForIbo(npc)->schedules[GetNpcBufferForIbo(npc)->currentSchedule].state);
 		PrintInLeftPanel(19, i + 6, "X=%u",
-			GetNpcBufferForIbo(npc)->schedules[GetNpcBufferForIbo(npc)->currentSchedule].x);
+			(uint16_t)GetNpcBufferForIbo(npc)->schedules[GetNpcBufferForIbo(npc)->currentSchedule].x);
 		PrintInLeftPanel(27, i + 6, "Y=%u",
-			GetNpcBufferForIbo(npc)->schedules[GetNpcBufferForIbo(npc)->currentSchedule].y);
+			(uint16_t)GetNpcBufferForIbo(npc)->schedules[GetNpcBufferForIbo(npc)->currentSchedule].y);
 		PrintInLeftPanel(35, i + 6, "Z=%u",
 			GetNpcBufferForIbo(npc)->schedules[GetNpcBufferForIbo(npc)->currentSchedule].counter);
 	}
@@ -776,7 +754,7 @@ void DumpNpcActivity(objref *npc)
 void ShowDebugMenu(void)
 {
 	uint8_t workType;
-	objref item;
+	objref item = 0;
 	int16_t number;
 	int16_t i;
 	int8_t cmd;
@@ -789,6 +767,7 @@ void ShowDebugMenu(void)
 	int8_t key;
 	int16_t day;
 
+	plat_console_text_color(15);
 	HidePointer();
 	for (;;) {
 		ClearLeftPanel();
@@ -927,7 +906,7 @@ void ShowDebugMenu(void)
 					YN((uint8_t)(NPC(&who)->typeFlagsHigh & 0x40)),
 					YN((uint8_t)(NPC(&who)->typeFlagsHigh & 0x80)),
 					YN(HasPath(who)),
-					YN((uint8_t)gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].solid),
+					YN((uint8_t)gItemTypeInfo[who.type()].solid),
 					YN(CanVisit(&who)));
 				PrintInLeftPanel(1, 2, "HP=%d S=%d I=%d CS=%d D=%d MP=%d F=%d",
 					Item_getHitPoints(&who),
@@ -953,9 +932,9 @@ void ShowDebugMenu(void)
 					YN(HasStatus(&who, NPC_PARALYZED)),
 					YN(HasStatus(&who, NPC_POISONED)),
 					YN(HasStatus(&who, NPC_PROTECTED)),
-					GetFootprintX(*(TypeFrame *)&who.ptr()->typeFrame) + 1,
-					GetFootprintY(*(TypeFrame *)&who.ptr()->typeFrame) + 1,
-					gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].height);
+					GetFootprintX(who.ptr()->getTypeFrame()) + 1,
+					GetFootprintY(who.ptr()->getTypeFrame()) + 1,
+					gItemTypeInfo[who.type()].height);
 				PrintInLeftPanel(1, 7, "AM=%s DAM=%s Aln=%s",
 					NPC(&who)->workType == WORK_COMBAT ? GetGameText(5, Item_getQuality(&who) + 47) : "None     ",
 					GetGameText(5, NPC(&who)->defaultAttackMode + 47),
@@ -1079,26 +1058,26 @@ void ShowReadableTexts(void)
 {
 	int8_t key;
 	int16_t first;
-	objref thing;
+	objref thing = 0;
 	int16_t quality;
 	int16_t last;
 
 	switch (key = PromptForKey(GetGameText(5, 109))) {
 	case 't':
 	case 'T':
-		CreateItem(&thing, TypeFrame(715));    /* tombstone */
+		CreateItem(&thing, TypeFrame(TYPE_TOMBSTONE));
 		break;
 	case 'p':
 	case 'P':
-		CreateItem(&thing, TypeFrame(820));    /* plaque */
+		CreateItem(&thing, TypeFrame(TYPE_PLAQUE));
 		break;
 	case 'b':
 	case 'B':
-		CreateItem(&thing, TypeFrame(642));    /* book */
+		CreateItem(&thing, TypeFrame(TYPE_BOOK));
 		break;
 	case 'c':
 	case 'C':
-		CreateItem(&thing, TypeFrame(797));    /* scroll */
+		CreateItem(&thing, TypeFrame(TYPE_SCROLL));
 		break;
 	case 's':
 	case 'S':
@@ -1108,6 +1087,8 @@ void ShowReadableTexts(void)
 	}
 	first = PromptForIntegerWord(GetGameText(5, 110));
 	last = PromptForIntegerWord(GetGameText(5, 111));
+	if (!thing.valid())
+		return;
 	for (quality = first; quality < (int16_t)(last + 1); quality++) {
 		ConsolePrintAt(1, 1, "%s%d", GetGameText(5, 109), quality);
 		Item_setQuality(&thing, quality);

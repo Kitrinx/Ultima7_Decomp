@@ -21,8 +21,7 @@
 #include "mapview.h"
 #include "legalmov.h"
 #include "actutil.h"
-
-#define TYPE_OF(item) ((item)->typeFrame & 0x3ff)
+#include "typelist.h"
 
 const char FoodFrames[] = {0, 2, 3, 6, 9, 11, 12, 15, 16, 17, 19, 24, 25, 27, 29, 30, 31};
 const char PlateFrames[] = {4, 5};
@@ -54,21 +53,21 @@ objref CreateCarriedItem(TypeFrame &wanted, objref container)
 	int16_t frame;
 	int16_t i;
 
-	if (type == 717)    /* plate */
+	if (type == TYPE_PLATE)
 		frame = PlateFrames[GenerateRandomIntegerInRange(2)];
-	else if (type == 377)   /* food item */
+	else if (type == TYPE_FOOD)
 		frame = FoodFrames[GenerateRandomIntegerInRange(17)];
-	else if (type == 675) {     /* desk item */
-		frame = (wanted.bits & 0x7c00) >> 10;
+	else if (type == TYPE_DESK_ITEM) {
+		frame = wanted.frame();
 		for (i = 0; i < 13; i++)
 			if (DeskItemFrames[i] == frame)
 				break;
 		if (i == 13)
 			frame = DeskItemFrames[GenerateRandomIntegerInRange(13)];
-	} else if (type == 863)     /* kitchen items */
+	} else if (type == TYPE_KITCHEN_ITEM)
 		frame = KitchenItemFrames[GenerateRandomIntegerInRange(6)];
-	else if ((int8_t)((wanted.bits & 0x8000) == 0x8000))
-		frame = (wanted.bits & 0x7c00) >> 10;
+	else if (wanted.flipped())
+		frame = wanted.frame();
 	else
 		frame = 255;
 	CreateItemInContainer(&item, type, container);
@@ -77,7 +76,7 @@ objref CreateCarriedItem(TypeFrame &wanted, objref container)
 	if (frame == 255)
 		Item_setFrame(&item, GenerateRandomIntegerInRange(ShapeManager_getFrameCount(&gShapeManager, type)));
 	else
-		Item_setFrame(&item, ClampShapeFrame(TYPE_OF(ITEM(item.off)), frame));
+		Item_setFrame(&item, ClampShapeFrame(item.type(), frame));
 	return item;
 }
 
@@ -164,7 +163,7 @@ void WakeUpNpc(objref *npc)
 	AreaSearch found;
 	uint16_t collision;
 	Coord x, y;
-	if ((uint8_t)((int8_t)Item_getHitPoints(npc) <= 0))
+	if ((uint8_t)(Item_getHitPoints(npc) <= 0))
 		return;
 	SetStatusFlags(npc, NPC_ASLEEP, 0);
 	if (!CanVisit(npc))
@@ -172,33 +171,33 @@ void WakeUpNpc(objref *npc)
 	if ((uint8_t)(Item_getQualityFlags(npc) & QUALITY_BUSY))
 		ActionQueue.remove(npc->off, 1, 0);
 	FindItemInArea(&found, Item_getX(*npc), Item_getY(*npc),
-		Item_getX(*npc), Item_getY(*npc), 0, 1011, 255, 255);   /* bed */
+		Item_getX(*npc), Item_getY(*npc), 0, TYPE_BED_NS, 255, 255);
 	x = (int16_t)Item_getX(*npc) & ~15;
 	y = (int16_t)Item_getY(*npc) & ~15;
 	if (found.found()) {
 		collision = CheckMove(Item_getX(*npc), Item_getY(*npc),
-			Item_getZ(npc), TypeFrame(ITEM(npc->off)->typeFrame), 5, 1, GetNpcBufferForIbo(npc)->typeFlags);
+			Item_getZ(npc), TypeFrame(npc->ptr()->typeFrame), 5, 1, GetNpcBufferForIbo(npc)->typeFlags);
 		if ((collision & MOVE_CLEAR) && !(collision & MOVE_DOOR))
 			StepItem(*npc, 5, (int8_t)collision, 1);
 		else {
 			collision = CheckMove(Item_getX(*npc), Item_getY(*npc),
-				Item_getZ(npc), TypeFrame(ITEM(npc->off)->typeFrame), 4, 1, GetNpcBufferForIbo(npc)->typeFlags);
+				Item_getZ(npc), TypeFrame(npc->ptr()->typeFrame), 4, 1, GetNpcBufferForIbo(npc)->typeFlags);
 			if ((collision & MOVE_CLEAR) && !(collision & MOVE_DOOR))
 				StepItem(*npc, 4, (int8_t)collision, 1);
 		}
 		AddChunkToCollision(x, y);
 	} else {
 		FindItemInArea(&found, Item_getX(*npc), Item_getY(*npc),
-			Item_getX(*npc), Item_getY(*npc), 0, 696, 255, 255);    /* bed */
+			Item_getX(*npc), Item_getY(*npc), 0, TYPE_BED_EW, 255, 255);
 		if (found.found() == 0)
 			return;
 		collision = CheckMove(Item_getX(*npc), Item_getY(*npc),
-			Item_getZ(npc), TypeFrame(ITEM(npc->off)->typeFrame), 1, 1, GetNpcBufferForIbo(npc)->typeFlags);
+			Item_getZ(npc), TypeFrame(npc->ptr()->typeFrame), 1, 1, GetNpcBufferForIbo(npc)->typeFlags);
 		if ((collision & MOVE_CLEAR) && !(collision & MOVE_DOOR))
 			StepItem(*npc, 1, (int8_t)collision, 1);
 		else {
 			collision = CheckMove(Item_getX(*npc), Item_getY(*npc),
-				Item_getZ(npc), TypeFrame(ITEM(npc->off)->typeFrame), 2, 1, GetNpcBufferForIbo(npc)->typeFlags);
+				Item_getZ(npc), TypeFrame(npc->ptr()->typeFrame), 2, 1, GetNpcBufferForIbo(npc)->typeFlags);
 			if ((collision & MOVE_CLEAR) && !(collision & MOVE_DOOR))
 				StepItem(*npc, 2, (int8_t)collision, 1);
 		}

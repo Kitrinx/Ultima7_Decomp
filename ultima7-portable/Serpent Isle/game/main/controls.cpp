@@ -16,31 +16,13 @@
 #include "mouse.h"
 #include "camera.h"
 #include "systimer.h"
+#include "gumpmgr.h"
 
 void *operator new(size_t);
 void operator delete(void *);
 
 struct View;
 struct Control;
-
-struct String {
-	char *str;
-	int16_t len;
-	String() { str = 0; len = 0; }
-	~String();
-	String &operator=(char *);
-};
-
-struct Caption : Control {
-	int16_t x, y;
-	String message;
-	Timer delay;
-	Caption();
-	Caption(int16_t, int16_t, char *);
-	void draw(View *);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-};
 
 struct Rect : Point {
 	int16_t x1, y1;

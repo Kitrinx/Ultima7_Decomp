@@ -26,6 +26,7 @@
 #include "script.h"
 #include "actqueue.h"
 #include "init.h"
+#include "item.h"
 #include "rules.h"
 
 #define NUM_EQUIP_SLOTS 18
@@ -33,25 +34,11 @@
 /* the address of an NPC's equipment slot in the equipment list */
 #define EQUIP_SLOT(npc, slot) (EquipList + (npc) * (NUM_EQUIP_SLOTS * 2) + (slot) * 2)
 
-#define ITEM(off) ((struct ItemRecord *)ItemAt((off)))
-
 MemoryAddress EquipList;
 
-extern uint8_t Item_getQuantity(objref *ref);
-extern int8_t Item_delete(objref *ref);
-extern objref Item_getContainer(objref *);
-extern uint8_t Item_moveIntoContainer(objref *ref, objref container);
-extern void Item_markEquipped(objref *);
-extern void Item_setWeaponReady(objref *);
-
-#define CLASS_FLAGS(p) (ItemTypeClassFlags[ShapeInfo(Item_shape(RecordItem(p)))->typeClass])
+#define CLASS_FLAGS(p) (ItemTypeClassFlags[ShapeInfo((p).type())->typeClass])
 #define IS_NPC(p) ((uint8_t)((CLASS_FLAGS(p) & CLASS_NPC) != 0))
 #define HAS_CONTENTS(p) ((uint8_t)(CLASS_FLAGS(p) & CLASS_CONTENTS))
-
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_move(objref *, Loc, Loc, int16_t);
-extern void Item_move(objref *, uint8_t, int16_t);
 
 void QueueUnequipScript(ItemId item)
 {
@@ -198,8 +185,8 @@ uint8_t CanEquipInSlot(objref item, ItemId wearer, uint8_t slot, uint8_t combine
 			if (slot == 1 || slot == 0) return objref(GetItemInSlot(wearer, slot)).valid() ? 0 : 1;
 			return 0;
 		case 20:
-			if (objref(GetItemInSlot(wearer, 1)).valid() != 0 ||
-				objref(GetItemInSlot(wearer, 0)).valid() != 0) return 0;
+			if (objref(GetItemInSlot(wearer, 1)).valid() ||
+				objref(GetItemInSlot(wearer, 0)).valid()) return 0;
 			if (slot == 1 || slot == 0 || slot == 20) return 1;
 			return 0;
 		case 8:
@@ -218,7 +205,7 @@ void UnequipItem(ItemId id)
 	if (!(uint8_t)(GetItemKind(&item) >= 6)) return;
 	owner = Item_getContainer(&item);
 	Item_moveIntoContainer(&item, owner);
-	if (!IS_NPC(ITEM(owner.off))) return;
+	if (!IS_NPC(owner)) return;
 	if (!(uint8_t)((GetNpcBufferForIbo(&NPCRef(owner))->status & NPC_IN_PARTY) != 0)) return;
 	uint8_t i = 0;
 	uint8_t preferredSlots[3] = {15, 11, 17};
@@ -226,14 +213,14 @@ void UnequipItem(ItemId id)
 		switch (i) {
 		case 0:
 			container = objref(GetItemInSlot(owner, preferredSlots[i]));
-			if (container.valid() && HAS_CONTENTS(ITEM(container.off))) {
+			if (container.valid() && HAS_CONTENTS(container)) {
 				Item_moveIntoContainer(&item, container);
 				return;
 			}
 			break;
 		case 1: case 2:
 			container = objref(GetItemInSlot(owner, preferredSlots[i]));
-			if (container.valid() && HAS_CONTENTS(ITEM(container.off))) {
+			if (container.valid() && HAS_CONTENTS(container)) {
 				Item_moveIntoContainer(&item, container);
 				return;
 			}

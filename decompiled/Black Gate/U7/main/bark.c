@@ -3,7 +3,6 @@
  * Routine name from the Serpent Isle beta; filename and folder are guesses.
  */
 
-#include <dos.h>
 #include "lowlevel.h"
 #include "objref.h"
 #include "iteminfo.h"
@@ -47,10 +46,8 @@ struct Sprite {
 	void offset(int x, int y) { xOffset = x; yOffset = y; }
 };
 
-
 inline unsigned char IsCreature(objref r) {
-	return (ItemTypeClassFlags[gItemTypeInfo[((ItemRecord far *)MK_FP(ItemBufferSegment, r.off))->typeFrame & 0x3ff]
-		.typeClass] & CLASS_NPC) != 0;
+	return (ItemTypeClassFlags[gItemTypeInfo[r.type()].typeClass] & CLASS_NPC) != 0;
 }
 
 void far SpriteManager_init(SpriteManager *pool, int capacity)

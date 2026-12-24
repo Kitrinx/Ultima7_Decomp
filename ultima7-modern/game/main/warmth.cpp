@@ -7,6 +7,7 @@
 #include "itemrec.h"
 #include "wihh.h"
 #include "itable.h"
+#include "typelist.h"
 
 /* How well an NPC's clothes keep out the cold; an NPC with nothing on its body loses 75. */
 int16_t GetClothingWarmth(objref npc)
@@ -14,25 +15,25 @@ int16_t GetClothingWarmth(objref npc)
 	int16_t warmth = 0;
 
 	switch (objref(GetItemInSlot(npc, 12)).type()) {
-	case 569:
+	case TYPE_LEATHER_ARMOUR:
 		warmth += 20;
 		break;
-	case 573:
+	case TYPE_PLATE_ARMOUR:
 		warmth -= 10;
 		break;
-	case 836:
+	case TYPE_ANTIQUE_ARMOUR:
 		warmth += 5;
 		break;
-	case 419:
+	case TYPE_WHITE_BREASTPLATE:
 		warmth -= 9;
 		break;
-	case 570:
+	case TYPE_SCALE_ARMOUR:
 		warmth -= 8;
 		break;
-	case 571:
+	case TYPE_CHAIN_ARMOUR:
 		warmth -= 5;
 		break;
-	case 666:
+	case TYPE_MAGIC_ARMOR:
 		warmth += 5;
 		break;
 	}
@@ -50,18 +51,18 @@ int16_t GetClothingWarmth(objref npc)
 			break;
 		}
 	switch (objref(GetItemInSlot(npc, 5)).type()) {
-	case 579:
+	case TYPE_LEATHER_GLOVES:
 		if (objref(GetItemInSlot(npc, 5)).frame() > 0)
 			warmth += 20;
 		else
 			warmth += 7;
 		break;
-	case 580:
+	case TYPE_GAUNTLETS:
 		warmth -= 5;
 		break;
 	}
 	switch (objref(GetItemInSlot(npc, 4)).type()) {
-	case 1004:
+	case TYPE_LEATHER_HELM:
 		switch (objref(GetItemInSlot(npc, 4)).frame()) {
 		case 0:
 			warmth += 10;
@@ -80,14 +81,14 @@ int16_t GetClothingWarmth(objref npc)
 			break;
 		}
 		break;
-	case 383:
-	case 541:
+	case TYPE_MAGIC_HELM:
+	case TYPE_GREAT_HELM:
 		warmth += 5;
 		break;
-	case 1013:
+	case TYPE_HELM_OF_LIGHT:
 		warmth += 10;
 		break;
-	case 542: {
+	case TYPE_CRESTED_HELM: {
 		switch (objref(GetItemInSlot(npc, 4)).frame()) {
 		case 0:
 			warmth += 5;
@@ -106,7 +107,7 @@ int16_t GetClothingWarmth(objref npc)
 		warmth -= 75;
 	else
 		switch (objref(GetItemInSlot(npc, 13)).type()) {
-		case 587:
+		case TYPE_LEATHER_BOOTS:
 			switch (objref(GetItemInSlot(npc, 13)).frame()) {
 			case 0:
 			case 4:
@@ -130,17 +131,17 @@ int16_t GetClothingWarmth(objref npc)
 			break;
 		}
 	switch (objref(GetItemInSlot(npc, 14)).type()) {
-	case 574:
+	case TYPE_LEATHER_LEGGINGS:
 		warmth += 10;
 		break;
-	case 686:
+	case TYPE_MAGIC_LEGGINGS:
 		warmth += 5;
 		break;
-	case 677:
+	case TYPE_STOCKINGS:
 		warmth += 4;
 		break;
-	case 575:
-	case 576:
+	case TYPE_CHAIN_LEGGINGS:
+	case TYPE_PLATE_LEGGINGS:
 		warmth -= 5;
 		break;
 	}

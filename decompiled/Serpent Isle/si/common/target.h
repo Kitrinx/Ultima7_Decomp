@@ -7,7 +7,7 @@ class ShapeManager;
 struct WorldView;
 struct objref;
 
-char far FindItemAtScreenPoint(objref *hit, int x, int y, WorldView *view, ShapeManager *shapes, char opaqueOnly);
+char far FindItemAtScreenPoint(objref *hit, int x, int y, WorldView *view, ShapeManager *shapes, char skipClickThrough);
 
 extern long ShadowNpcBuffer;
 

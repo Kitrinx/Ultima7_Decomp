@@ -6,11 +6,6 @@
 #include "u7port.h"
 #include "script.h"
 
-struct ScriptBuffer {
-	uint8_t length;
-	uint8_t data[127];
-};
-
 ScriptBuffer ScriptPacket;
 
 void AppendScriptByte(uint8_t *buf, uint8_t c)

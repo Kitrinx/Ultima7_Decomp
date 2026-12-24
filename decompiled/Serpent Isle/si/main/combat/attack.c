@@ -28,13 +28,12 @@
 #include "voolook.h"
 #include "u7ibuf.h"
 #include "crime.h"
+#include "typelist.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define KIND(b) ((char) ((int) (b) & 7))
 #define IS_KIND(b, k) ((char) (KIND(b) == (k)))
 #define FLAG(v, m) ((unsigned char) ((v) & (m)))
 #define NPC_ALIGNMENT(r) ((unsigned char) ((NPC(r)->status & 0x18) >> 3))
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 
 unsigned char SchedulePeriod;
 unsigned char AvatarStepRequested, AutorouteActive;
@@ -97,7 +96,7 @@ void far KeepNearAvatar(objref *npc)
 	if (wasReady) {
 		if (moved)
 			CombatGroups.someoneActed = 1;
-		else if (FRAME(ITEM(npc->off)) != 0 && FRAME(ITEM(npc->off)) != 16
+		else if (npc->frame() != 0 && npc->frame() != 16
 			&& !(Item_getQualityFlags(npc) & QUALITY_BUSY))
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 	}
@@ -277,18 +276,18 @@ void far UpdateCombatNPCs()
 							if (PrepareAttack(&actor)
 								&& (!(Item_getQualityFlags(&pursuer) & QUALITY_INVISIBLE) || dist <= 3))
 								TakeCombatTurn(&actor);
-							else if (FRAME(ITEM(actor.off)) != 0 && FRAME(ITEM(actor.off)) != 16
+							else if (actor.frame() != 0 && actor.frame() != 16
 								&& !(Item_getQualityFlags(&actor) & QUALITY_BUSY))
 								ActionQueue.add(actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 						}
 						if (RollChance(25) && !Npc_hasTournamentFlag(&actor)) {
 							if (GetAttackRange(&pursuer) >= dist) {
-								switch (TYPE(ITEM(actor.off))) {
-								case 354:
-								case 478:
-								case 691:
-								case 725:
-								case 744:
+								switch (actor.type()) {
+								case TYPE_GOBLIN_KING:
+								case TYPE_IL_GOBLIN:
+								case TYPE_GOBLIN:
+								case TYPE_M_GOBLIN:
+								case TYPE_F_GOBLIN:
 									SpriteManager_barkOnItem(&gSpriteManager, actor,
 										GetGameText(1, GenerateRandomIntegerInRange(3) + 213), 1, 15, 0);
 									break;
@@ -299,12 +298,12 @@ void far UpdateCombatNPCs()
 									break;
 								}
 							} else {
-								switch (TYPE(ITEM(actor.off))) {
-								case 354:
-								case 478:
-								case 691:
-								case 725:
-								case 744:
+								switch (actor.type()) {
+								case TYPE_GOBLIN_KING:
+								case TYPE_IL_GOBLIN:
+								case TYPE_GOBLIN:
+								case TYPE_M_GOBLIN:
+								case TYPE_F_GOBLIN:
 									SpriteManager_barkOnItem(&gSpriteManager, actor,
 										GetGameText(1, GenerateRandomIntegerInRange(2) + 216), 1, 15, 0);
 									break;
@@ -361,7 +360,7 @@ void far UpdateCombatNPCs()
 							farAX = lineX + k;
 							farAY = dx * farAX / dy + intercept;
 						}
-						if (CanTypeMoveTo(farAX, farAY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(farAX, farAY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					for (k = reach; k >= 1; k--) {
@@ -372,7 +371,7 @@ void far UpdateCombatNPCs()
 							farBX = lineX - k;
 							farBY = dx * farBX / dy + intercept;
 						}
-						if (CanTypeMoveTo(farBX, farBY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(farBX, farBY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					lineX = ownX;
@@ -387,7 +386,7 @@ void far UpdateCombatNPCs()
 							nearAX = lineX + k;
 							nearAY = dx * nearAX / dy + intercept;
 						}
-						if (CanTypeMoveTo(nearAX, nearAY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(nearAX, nearAY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					for (k = reach; k >= 1; k--) {
@@ -398,7 +397,7 @@ void far UpdateCombatNPCs()
 							nearBX = lineX - k;
 							nearBY = dx * nearBX / dy + intercept;
 						}
-						if (CanTypeMoveTo(nearBX, nearBY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(nearBX, nearBY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					for (n = 0; n < NPC_COUNT; n++) {
@@ -462,7 +461,7 @@ void far UpdateCombatNPCs()
 								} else if (RollChance(10))
 									SetAttackMode(actor, ATTACK_NEAREST);
 							}
-						} else if (FRAME(ITEM(actor.off)) != 0 && FRAME(ITEM(actor.off)) != 16)
+						} else if (actor.frame() != 0 && actor.frame() != 16)
 							PostScheduleScript(&actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 					} else {
 						SetAttackMode(actor, ATTACK_NEAREST);

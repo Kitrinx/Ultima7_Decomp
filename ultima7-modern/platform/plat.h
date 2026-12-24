@@ -37,8 +37,8 @@ int16_t SerpentMain(int16_t argc, char **argv);
 int16_t plat_played_game(void);
 /* Switches the played game: its folder, its saves folder and the window title. */
 void plat_set_played_game(int16_t game);
-/* The npc_pace setting: 1 when townsfolk run their routines at half speed (the default), 0 for
- * the original pace. */
+/* The npc_pace setting: 1 when townsfolk run their routines at most five times a second (the
+ * default), 0 for the original pace. */
 int16_t plat_relaxed_npc_pace(void);
 
 #define PLAT_GAME_FPS_MIN 2
@@ -50,6 +50,7 @@ int16_t plat_relaxed_npc_pace(void);
  *   aspect 0 4:3, 1 16:10, 2 16:9    npc_pace 1 relaxed, 0 original    runes 1 translated
  *   fullscreen 0    volume 10 (tenths)    sound 0 best available, 1 Adlib, 2 MT32, 3 OPL3
  *   filter 0 fill, 1 pixel-exact    cheats 0    frame_limit 2–10 FPS (default 10)
+ *   smooth_walking 1 shows every square walked (default 0)
  *   bg_usecode_patches, si_usecode_patches 1 load that game's usecode patches */
 int16_t plat_setting(const char *name);
 void plat_set_setting(const char *name, int16_t value);
@@ -202,8 +203,8 @@ int16_t plat_file_remove(const char *name);
 int16_t plat_file_rename(const char *from, const char *to);
 uint32_t plat_disk_free(void);
 
-/* Opens a file of either game's folder for reading (0 Black Gate, 1 Serpent Isle), whichever is
- * played; -1 on failure. */
+/* Opens a file of either game's folder, or the player's replacement for it, for reading
+ * (0 Black Gate, 1 Serpent Isle), whichever is played; -1 on failure. */
 int16_t plat_game_file_open(int16_t game, const char *name);
 
 /* A game's index-th usecode patch, a .ucp file in <data>/Usecode Patches/<Black Gate|Serpent Isle>, in name

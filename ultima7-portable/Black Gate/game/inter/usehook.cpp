@@ -19,9 +19,10 @@
 #include "keywords.h"
 #include "ucctrl.h"
 #include "type.h"
+#include "savegame.h"
+#include "typelist.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
 #define IS_NPC(rec) ((int8_t) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
 
@@ -30,10 +31,6 @@
 #define NPC_USABLES_END 0x500
 #define BOOK_USABLE     0x638
 #define OINK_USABLE     0x63d
-
-#define BOOK_TYPE       642
-
-extern uint8_t SaveLoadActive;
 
 int16_t TelekinesisUsable = -1;
 int8_t UsableRunning = 0;
@@ -55,28 +52,28 @@ int8_t RunUsable(uint8_t event, int16_t item, uint16_t func)
 	if (mem < 3000)
 		return 0;
 	if (func == (uint16_t)-1) {
-		if (IS_NPC(objref(item).ptr())) {
+		if (IS_NPC(objref(item))) {
 			if (event == EVENT_ACTION && IsNpcUnconscious(&objref(item))) {
 				return 0;
 			}
-			if (GameInput.isGumpMode() && !(uint8_t)Item_isAvatar(&objref(item))) {
+			if (GameInput.isGumpMode() && !Item_isAvatar(&objref(item))) {
 				return 0;
 			}
 			if (OinkMode && Item_getNpcNumber(&objref(item)) != 26)
 				func = OINK_USABLE;
 			else {
 				if ((uint16_t)Item_getNpcNumber(&objref(item)) >= 256) {
-					func = TYPE(objref(item).ptr());
+					func = objref(item).type();
 				} else {
 					func = Item_getNpcNumber(&objref(item)) + NPC_USABLES;
 				}
 			}
 		} else {
-			func = TYPE(objref(item).ptr());
+			func = objref(item).type();
 		}
 	}
 	objref obj = item;
-	if (TYPE(obj.ptr()) == BOOK_TYPE && (uint8_t)Item_getQuality(&obj) >= 100)
+	if (obj.type() == TYPE_BOOK && Item_getQuality(&obj) >= 100)
 		func = BOOK_USABLE;
 	if (func == (uint16_t)TelekinesisUsable)
 		event = EVENT_ACTION;

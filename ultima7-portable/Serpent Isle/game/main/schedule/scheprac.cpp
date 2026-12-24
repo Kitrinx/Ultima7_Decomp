@@ -9,9 +9,7 @@
 #include "u7npc.h"
 #include "random.h"
 #include "search.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "typelist.h"
 
 /* Duel: practice archery or fencing, at whichever of a target or a dummy lies within 25 cells. */
 void RunDuelSchedule(objref *npc)
@@ -27,12 +25,12 @@ void RunDuelSchedule(objref *npc)
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
 		if (RollChance(2) && FindItemInArea(&target, Coord(x - 25), Coord(y - 25), Coord(x + 25),
-			Coord(y + 25), 0, 735 /* archery target */, 0xff, 0xff)) {
+			Coord(y + 25), 0, TYPE_ARCHERY_TARGET, 0xff, 0xff)) {
 			Npc_pushSchedule(npc, WORK_ARCHERY, -1, -1, 0);
 			break;
 		}
 		if (FindItemInArea(&dummy, Coord(x - 25), Coord(y - 25), Coord(x + 25), Coord(y + 25),
-			0, 860 /* fencing dummy */, 0xff, 0xff))
+			0, TYPE_FENCING_DUMMY, 0xff, 0xff))
 			Npc_pushSchedule(npc, WORK_FENCING, -1, -1, 0);
 		break;
 	case 2:

@@ -6,7 +6,7 @@ struct objref;
 
 char far IsInSleepFrame(ItemId item);
 void far LayDown(objref npc, unsigned char dying);
-unsigned far GetStrangeMoverShape(unsigned far *typeFrame);
+unsigned far GetMultipartShape(unsigned far *typeFrame);
 char far GetEffectiveHitPoints(ItemId id);
 
 #endif

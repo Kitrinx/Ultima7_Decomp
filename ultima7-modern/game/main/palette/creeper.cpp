@@ -15,9 +15,8 @@
 #include "debug.h"
 #include "creeper.h"
 #include "memapi.h"
+#include "u7sound.h"
 #include "rules.h"
-
-extern "C" void PlaySfx(uint8_t number, uint16_t volume, int16_t pan);
 
 PaletteResource RedPalette;
 PaletteResource DarkPalette;

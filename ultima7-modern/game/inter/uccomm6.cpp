@@ -15,38 +15,23 @@
 #include "party.h"
 #include "search.h"
 #include "item.h"
-#include "itemrec.h"
 #include "coord.h"
 #include "mapview.h"
 #include "dosio.h"
 #include "typefram.h"
 #include "type.h"
 #include "u7manage.h"
+#include "npcref.h"
 #include "gametype.h"
+#include "typelist.h"
 
 uint8_t BringNpcNearAvatar(objref member, int16_t unused, int16_t limit);
 
-#define ITEM(off) ((struct ItemRecord *) ItemAt((off)))
-#define TYPE(rec) Item_shape(RecordItem(rec))
-#define IS_VALID(r) ((int8_t) ((r) != 0))
-
 /* containers whose contents the party cannot give up */
-#define LOCKED_CHEST_TYPE   522
-#define BG_SEALED_BOX_TYPE  798
-
 static uint8_t KeepsContents(int16_t type)
 {
-	return type == LOCKED_CHEST_TYPE || (PlayedGame() == GAME_BG && type == BG_SEALED_BOX_TYPE);
+	return type == TYPE_LOCKED_CHEST || (PlayedGame() == GAME_BG && type == TYPE_SEALED_BOX);
 }
-
-extern objref AvatarRef;
-
-extern objref Item_getContainer(objref *);
-extern uint8_t Item_getQuantity(objref *ref);
-extern int8_t Item_delete(objref *ref);
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -120,7 +105,7 @@ void UC_GetNPCName(Value *args, Value *ret)
 		if ((uint16_t)Item_getNpcNumber(&r) < 256)
 			ret->appendFarString(GetNpcBufferForIbo(&r)->name);
 		else {
-			sprintf(buf, "Type0x%x", TYPE(ITEM(r.off)));
+			sprintf(buf, "Type0x%x", r.type());
 			ret->appendFarString(buf);
 		}
 	}
@@ -156,9 +141,9 @@ void UC_RemovePartyItems(Value *args, Value *ret)
 		for (i = 0; i < n; i++) {
 			FindItemInContainer(&iter, PartyMembers[i], 0, type, quality, frame);
 			while (iter.found() && left) {
-				if (IS_VALID(Item_getContainer(&iter.current).off)
-					&& KeepsContents(TYPE(ITEM(Item_getContainer(&iter.current).off))))
-					iter.current.next();    /* fetched and dropped: the search does not move */
+				if (Item_getContainer(&iter.current).valid()
+					&& KeepsContents(Item_getContainer(&iter.current).type()))
+					FindItem(&iter);
 				else if (Item_getQuantity(&iter.current) <= left) {
 					left -= Item_getQuantity(&iter.current);
 					Item_delete(&iter.current);
@@ -176,7 +161,7 @@ void UC_RemovePartyItems(Value *args, Value *ret)
 }
 
 /* 0x35: give the party items; the result lists the members who took some, then in SI the count
- * left over, which is placed at the avatar's feet in stacks of 100 */
+ * left over, which is placed at the avatar's feet, stacked up to 100 where the kind stacks */
 void UC_AddPartyItems(Value *args, Value *ret)
 {
 	int16_t count = ARG(args - 1, 1);
@@ -214,9 +199,11 @@ void UC_AddPartyItems(Value *args, Value *ret)
 	TypeFrame shape = 0;
 	shape.setType(type);
 	shape.setFrame(ClampShapeFrame(type, frame));
-	for (; count > 0; count -= 100) {
+	int8_t n = 1;
+	for (; count > 0; count -= n) {
 		objref r;
-		int8_t n = count > 100 ? 100 : count;
+		if (ShapeInfo(shape.type())->typeClass == TYPE_CLASS_QUANTITY)
+			n = count > 100 ? 100 : count;
 		CreateItem(&r, shape);
 		Item_setQuality(&r, quality);
 		Item_setQuantity(r, n, 1);

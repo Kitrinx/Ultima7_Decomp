@@ -29,19 +29,13 @@
 #include "partymov.h"
 #include "mapview.h"
 #include "itable.h"
+#include "item.h"
+#include "typelist.h"
 
 typedef uint8_t boolean;
 
 /* where a type class 11 item stands, kept in its extra record */
 struct PositionRecord { uint8_t cellX, cellY, region; };
-
-extern int8_t Item_getHitPoints(objref *ref);
-extern void Item_setHitPoints(objref *, uint8_t);
-extern uint8_t Item_getQualityFlags(objref *);
-
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_move(objref *, Loc, Loc, int16_t);
 
 inline boolean HasNoHitPoints(objref *ref) { return Item_getHitPoints(ref) <= 0; }
 inline boolean IsVeryHungry(objref *ref)
@@ -53,11 +47,17 @@ inline uint8_t GetItemFlags(objref *ref, uint8_t mask)
 	return Item_getQualityFlags(ref) & mask;
 }
 
+/* Virtue stones remember where they were marked. */
+inline uint8_t KeepsPosition(objref *ref)
+{
+	return gItemTypeInfo[ref->type()].typeClass == TYPE_CLASS_VIRTUE_STONE;
+}
+
 uint8_t objref::cellX()
 {
 	uint8_t value = 0;
 
-	if ((uint8_t)(gItemTypeInfo[ptr()->typeFrame & 0x3ff].typeClass == TYPE_CLASS_VIRTUE_STONE)) {
+	if (KeepsPosition(this)) {
 		int16_t position = ptr()->data.extra;
 		value = ((PositionRecord *)ItemAt(position))->cellX;
 	}
@@ -66,7 +66,7 @@ uint8_t objref::cellX()
 
 void objref::cellX(int16_t value)
 {
-	if ((uint8_t)(gItemTypeInfo[ptr()->typeFrame & 0x3ff].typeClass == TYPE_CLASS_VIRTUE_STONE)) {
+	if (KeepsPosition(this)) {
 		int16_t position = ptr()->data.extra;
 		((PositionRecord *)ItemAt(position))->cellX = value;
 	}
@@ -76,7 +76,7 @@ uint8_t objref::cellY()
 {
 	uint8_t value = 0;
 
-	if ((uint8_t)(gItemTypeInfo[ptr()->typeFrame & 0x3ff].typeClass == TYPE_CLASS_VIRTUE_STONE)) {
+	if (KeepsPosition(this)) {
 		int16_t position = ptr()->data.extra;
 		value = ((PositionRecord *)ItemAt(position))->cellY;
 	}
@@ -85,7 +85,7 @@ uint8_t objref::cellY()
 
 void objref::cellY(int16_t value)
 {
-	if ((uint8_t)(gItemTypeInfo[ptr()->typeFrame & 0x3ff].typeClass == TYPE_CLASS_VIRTUE_STONE)) {
+	if (KeepsPosition(this)) {
 		int16_t position = ptr()->data.extra;
 		((PositionRecord *)ItemAt(position))->cellY = value;
 	}
@@ -95,7 +95,7 @@ uint8_t objref::region()
 {
 	uint8_t value = 0;
 
-	if ((uint8_t)(gItemTypeInfo[ptr()->typeFrame & 0x3ff].typeClass == TYPE_CLASS_VIRTUE_STONE)) {
+	if (KeepsPosition(this)) {
 		int16_t position = ptr()->data.extra;
 		value = ((PositionRecord *)ItemAt(position))->region;
 	}
@@ -104,7 +104,7 @@ uint8_t objref::region()
 
 void objref::region(uint8_t value)
 {
-	if ((uint8_t)(gItemTypeInfo[ptr()->typeFrame & 0x3ff].typeClass == TYPE_CLASS_VIRTUE_STONE)) {
+	if (KeepsPosition(this)) {
 		int16_t position = ptr()->data.extra;
 		((PositionRecord *)ItemAt(position))->region = value;
 	}
@@ -271,7 +271,7 @@ void UpdateNPCStatus()
 				if (GetNpcBufferForIbo(&ref)->moving(0x10) &&
 					!HasStatus(&ref, NPC_ASLEEP) && !HasStatus(&ref, NPC_PARALYZED) &&
 					!GetItemFlags(&ref, 0x20) && GetNpcBufferForIbo(&ref)->workType != WORK_STAND &&
-					!(uint8_t)HasNPCStepped(Item_getNpcNumber(&ref))) {
+					!HasNPCStepped(Item_getNpcNumber(&ref))) {
 					ActionQueue.add(ref.off, (char *)MakeScript(SCRIPT_NO_HALT, 0x57, 1, 0xff, SCRIPT_END));
 				}
 				if (Item_getHitPoints(&ref) > 0 && GenerateRandomIntegerInRange(1000) < 100) {
@@ -282,8 +282,8 @@ void UpdateNPCStatus()
 					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~0x40;
 					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~0x80;
 					type = ref.type();
-					ChangeStatus(&ref, 0x18, 0x18);   /* alignment: chaotic */
-					Npc_setSchedule(&ref, type == 354 || RollChance(4) ? 0 : 12);
+					ChangeStatus(&ref, 0x18, ALIGNMENT_CHAOTIC << 3);
+					Npc_setSchedule(&ref, type == TYPE_LICHE_KING || RollChance(4) ? 0 : 12);
 					GetNpcBufferForIbo(&ref)->schedules[GetNpcBufferForIbo(&ref)->currentSchedule].state = 1;
 				}
 				if (HasStatus(&ref, NPC_IN_PARTY)) {
@@ -344,10 +344,10 @@ uint16_t GetCursorLength()
 
 void HideMarkerShapes()
 {
-	RemapShapeRecord(275, 688);
-	RemapShapeRecord(200, 688);
-	RemapShapeRecord(961, 688);
-	RemapShapeRecord(607, 688);
+	RemapShapeRecord(TYPE_EGG, TYPE_BLANK);
+	RemapShapeRecord(TYPE_TRAP, TYPE_BLANK);
+	RemapShapeRecord(TYPE_BARGE, TYPE_BLANK);
+	RemapShapeRecord(TYPE_PATH, TYPE_BLANK);
 }
 
 uint8_t PostItemScript(uint8_t *script, objref ref)

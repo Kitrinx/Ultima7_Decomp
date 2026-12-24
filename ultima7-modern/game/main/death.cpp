@@ -36,33 +36,22 @@
 #include "ready.h"
 #include "weapons.h"
 #include "armor.h"
+#include "collide.h"
+#include "sortitem.h"
+#include "voice.h"
 #include "usehook.h"
 #include "rules.h"
-#include "sortitem.h"
+#include "typelist.h"
 
-#define TYPE(rec) Item_shape(RecordItem(rec))
-#define FRAME(rec) Item_frame(RecordItem(rec))
-#define FLIPPED(rec) ((int8_t) Item_flipped(RecordItem(rec)))
-#define TYPE_CLASS(rec) (ShapeInfo(TYPE(rec))->typeClass)
+#define TYPE_CLASS(rec) (ShapeInfo((rec).type())->typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
 #define IS_NPC(rec) ((uint8_t) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
-
-#define NPC(p) GetNpcBufferForIbo(p)
 #define NPC_FLAG(n, bit) ((uint8_t) (((n)->status & (bit)) != 0))
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /* 10-byte armour records */
-struct ArmorRecord {
-	int16_t type;
-	int8_t protection;
-	char unusedTail[7];
-};
-
 extern int16_t DeadPartyCount;
 extern "C" objref DeadPartyMembers[];
 
-extern uint8_t IsTypeBlockedAt(CellCoord x, CellCoord y, int16_t z, TypeFrame typeFrame);
-extern uint8_t IsSpeechPlaying(void);
 
 /* a record number looked up by type; zero means none */
 inline uint8_t IsNone(int16_t type)
@@ -73,7 +62,7 @@ inline uint8_t IsNone(int16_t type)
 /* type number of an item handed over by value */
 inline uint16_t GetType(objref r)
 {
-	return TYPE(ITEM(r.off));
+	return r.type();
 }
 
 /* nothing stops a body of this shape standing at (x, y, z) */
@@ -89,7 +78,7 @@ void AwardExperience(objref npc, int32_t amount)
 	int32_t level;
 	int16_t tp;
 
-	if (IS_NPC(ITEM(npc.off)) && amount > 0) {
+	if (IS_NPC(npc) && amount > 0) {
 		old = NPC(&npc)->experience;
 		now = old + (amount >> 1);
 		if (now > INT32_C(999999))
@@ -120,7 +109,7 @@ int16_t GetCombatStrength(NPCRef who, int16_t type)
 	int16_t bits;
 
 	if (IsNone(t))
-		t = MonsterLookup.get(TYPE(ITEM(who.off)));
+		t = MonsterLookup.get(who.type());
 	MonsterRecords.read(t, &m);
 	score = (uint8_t) (NPC(&who)->strength + NPC(&who)->combat) + (NPC(&who)->dexterity + 1) / 3 +
 		NPC(&who)->intelligence / 5;
@@ -135,7 +124,7 @@ int16_t GetCombatStrength(NPCRef who, int16_t type)
 			score--;
 	FindItemInContainer(&found, who, 1, -1, 255, 255);
 	while (found.found()) {
-		wtype = WeaponLookup.get(TYPE(ITEM(found.current.off)));
+		wtype = WeaponLookup.get(found.current.type());
 		if (!IsNone(wtype)) {
 			WeaponRecords.read(wtype, &wr);
 			score += wr.damage + wr.explodes + wr.passesBlockers + wr.autoHit * 10 +
@@ -156,7 +145,7 @@ int16_t GetCombatStrength(NPCRef who, int16_t type)
 				break;
 			}
 		}
-		atype = ArmorLookup.get(TYPE(ITEM(found.current.off)));
+		atype = ArmorLookup.get(found.current.type());
 		if (!IsNone(atype))
 			score += ArmorRecords.get(atype)->protection;
 		FindItem(&found);
@@ -171,12 +160,12 @@ int16_t KnockOut(NPCRef who, int8_t hp)
 {
 	int16_t type;
 
-	type = MonsterLookup.get(TYPE(ITEM(who.off)));
+	type = MonsterLookup.get(who.type());
 	if ((int8_t) MonsterRecords.get(type)->cantDie || NPC_FLAG(NPC(&who), NPC_DEAD))
 		return 0;
-	if ((uint8_t)Item_isAvatar(&who) && PowerAvatar)
+	if (Item_isAvatar(&who) && PowerAvatar)
 		return 0;
-	if (NPC_FLAG(NPC(&who), NPC_ASLEEP) && (int8_t)Item_getHitPoints(&who) <= 0) {
+	if (NPC_FLAG(NPC(&who), NPC_ASLEEP) && Item_getHitPoints(&who) <= 0) {
 		Item_setHitPoints(&who, hp);
 		return 0;
 	}
@@ -193,17 +182,17 @@ int16_t KnockOut(NPCRef who, int8_t hp)
 /* An NPC dies: a body of the matching shape takes its place nearby, its belongings go
  * into the body or to the ground, and a fallen party member joins the dead list.
  * Returns its strength. */
-int16_t KillNpc(objref target, int16_t attacker)
+int16_t KillNpc(objref target, int16_t attacker, int16_t healthBefore)
 {
 	AreaSearch contentsSearch;
 	NPCRef who = target;
 	int8_t hp;
-	uint8_t strangeMover;
+	uint8_t multipart;
 	uint8_t lying;
 	int16_t result;
 	int16_t type;
 
-	if (UsecodeHook(HOOK_HOOK_DIES) && TYPE(ITEM(who.off)) == 506) {    /* Hook */
+	if (UsecodeHook(HOOK_HOOK_DIES) && who.type() == TYPE_HOOK) {
 		uint8_t buf[128];
 
 		ActionQueue.remove(who.off, 0, 0);
@@ -215,30 +204,31 @@ int16_t KillNpc(objref target, int16_t attacker)
 		AppendScriptByte(buf, SCRIPT_FINISH);
 		ActionQueue.add(1, AvatarRef.off, (char *)buf);
 	}
-	if (!IS_NPC(ITEM(target.off))) {
+	if (!IS_NPC(target)) {
 		Item_delete(&target);
 		return 0;
 	}
 	if (NPC_FLAG(NPC(&who), NPC_DEAD))
 		return 0;
-	hp = (int8_t)Item_getHitPoints(&who);
+	hp = Item_getHitPoints(&who);
 	AreaSearch spellSearch;
 	objref body = 0;
-	strangeMover = ShapeInfo(TYPE(ITEM(who.off)))->strangeMovement;
-	type = MonsterLookup.get(TYPE(ITEM(target.off)));
-	if (NPC_FLAG(NPC(&who), NPC_ASLEEP) && (int8_t)Item_getHitPoints(&who) <= 0)
+	multipart = ShapeInfo(who.type())->multipart;
+	type = MonsterLookup.get(target.type());
+	/* already knocked out, and paid for then */
+	if (NPC_FLAG(NPC(&who), NPC_ASLEEP) && healthBefore <= 0)
 		result = 0;
 	else
 		result = GetCombatStrength(target, 0);
-	if (strangeMover)
+	if (multipart)
 		lying = IsInSleepFrame(who);
 	else
-		lying = FRAME(ITEM(who.off)) == 13 || FRAME(ITEM(who.off)) == 29;
+		lying = who.frame() == 13 || who.frame() == 29;
 	if (FindItemInContainer(&spellSearch, who, 0, -1, 255, 255)) {
 		while (spellSearch.found()) {
 			objref spell;
 
-			if ((int8_t) ReadyRecords.get(ReadyLookup.get(TYPE(ITEM(spellSearch.current.off))))->spell)
+			if ((int8_t) ReadyRecords.get(ReadyLookup.get(spellSearch.current.type()))->spell)
 				spell = spellSearch.current;
 			else
 				spell = 0;
@@ -260,7 +250,7 @@ int16_t KillNpc(objref target, int16_t attacker)
 		Coord x, y, x0, y0;
 		int16_t z;
 
-		if (FLIPPED(ITEM(who.off)))
+		if (Item_flipped(who))
 			bodyType |= 0x8000;
 		x0 = x = Item_getX(who);
 		y0 = y = Item_getY(who);
@@ -296,8 +286,8 @@ int16_t KillNpc(objref target, int16_t attacker)
 		Item_storeQuantity(&body, quantity);
 		Item_setOkayToTake(&body);
 	}
-	if (!(uint8_t)Item_isAvatar(&who)) {
-		if (body.valid() && (int8_t) (CLASS_FLAGS(ITEM(body.off)) & CLASS_CONTENTS)) {
+	if (!Item_isAvatar(&who)) {
+		if (body.valid() && (int8_t) (CLASS_FLAGS(body) & CLASS_CONTENTS)) {
 			FindItemInContainer(&contentsSearch, who, 0, -1, 255, 255);
 			while (contentsSearch.found()) {
 				Item_setOkayToTake(&contentsSearch.current);
@@ -361,11 +351,11 @@ int16_t GetBodyNpc(objref body)
 	uint8_t quantity;
 	int16_t n;
 
-	quality = (uint8_t)Item_getQuality(&body);
-	quantity = (uint8_t)Item_getQuantity(&body);
+	quality = Item_getQuality(&body);
+	quantity = Item_getQuantity(&body);
 	n = (quality & 3) * 0x80 + (quantity & 0x7f);
 	GetNpcIbo(&npc, n);
-	if (n == 1 && (TYPE(ITEM(body.off)) != 414 || FRAME(ITEM(body.off)) != Npc1BodyFrame()))
+	if (n == 1 && (body.type() != TYPE_NPC_BODY_2 || body.frame() != Npc1BodyFrame()))
 		return 0;
 	if (quality & 4 || !npc.valid() || n == 0 || FindBargeUnder(AvatarRef).valid())
 		return 0;

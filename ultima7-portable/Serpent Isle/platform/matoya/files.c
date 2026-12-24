@@ -449,6 +449,9 @@ int32_t plat_file_write(int16_t file, const void *buffer, int32_t count)
 			return -1;
 	}
 	n = fwrite(buffer, 1, (size_t) count, f);
+	/* a full disk shows only once the bytes leave the buffer */
+	if (fflush(f) != 0)
+		n = 0;
 	return n == 0 && count > 0 ? -1 : (int32_t) n;
 }
 

@@ -10,8 +10,6 @@
 #include "xmminit.h"
 #include "freexmm.h"
 
-#define XMM_ERROR(line) FatalError(__FILE__, line)
-
 /* The arena outlives the game, so there is nothing to give back. */
 void FreeXMM(void)
 {

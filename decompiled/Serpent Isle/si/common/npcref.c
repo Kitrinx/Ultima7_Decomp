@@ -321,7 +321,7 @@ int far Item_getNpcNumber(objref *ref)
 	int extra;
 
 	if (ref->isNpc()) {
-		extra = ITEM(ref->off)->data.extra;
+		extra = ref->ptr()->data.extra;
 		if (IsMonster(ref))
 			return NPC_EXTRA(extra)->npcNumber + NpcRecordCount;
 		else
@@ -335,7 +335,7 @@ void far Npc_setNumber(objref *ref, unsigned number)
 	int extra;
 
 	if (ref->isNpc() && number < NpcRecordCount + ExtraNpcRecordCount) {
-		extra = ITEM(ref->off)->data.extra;
+		extra = ref->ptr()->data.extra;
 		if (IsMonster(ref))
 			NPC_EXTRA(extra)->npcNumber = number - NpcRecordCount;
 		else

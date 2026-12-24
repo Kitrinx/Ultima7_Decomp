@@ -14,7 +14,7 @@ Node::~Node()
 /* the item a usecode number stands for: UC_AVATAR for the avatar, other negative numbers for NPCs */
 int16_t GetItemRef(Node *ref)
 {
-	int16_t npc;
+	objref npc;
 	int16_t item;
 
 	item = ref->toInt();
@@ -22,8 +22,8 @@ int16_t GetItemRef(Node *ref)
 		return AvatarRef.off;
 	if (item < 0 && item > UC_AVATAR) {
 		item = -item;
-		GetNpcIbo((objref *)&npc, item);
-		return npc;
+		GetNpcIbo(&npc, item);
+		return npc.off;
 	}
 	return item;
 }

@@ -191,7 +191,7 @@ void Camera::render()
 			y = MainWorldView.centerY + 12 - Item_getY(item);
 			screenX = x.value;
 			screenY = y.value;
-			if ((int8_t) (item.off != 0) && screenX >= 0 && screenX <= 39
+			if (item.valid() && screenX >= 0 && screenX <= 39
 				&& screenY >= 0 && screenY <= 24)
 				ConsolePrintAt(40 - screenX, 25 - screenY, "%d", Item_getNpcNumber(&item));
 		}

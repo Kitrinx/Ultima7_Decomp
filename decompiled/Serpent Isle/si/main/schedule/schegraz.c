@@ -13,6 +13,7 @@
 #include "actqueue.h"
 #include "script.h"
 #include "movepath.h"
+#include "typelist.h"
 
 /* Graze: wander within seven cells of where the activity started; fish leap now and then. */
 void far RunGrazeSchedule(objref *npc)
@@ -39,7 +40,7 @@ void far RunGrazeSchedule(objref *npc)
 			NPC(npc)->scheduleValue++;
 		break;
 	case 3:
-		if (npc->type() == 509 /* fish */) {
+		if (npc->type() == TYPE_FISH) {
 			if (RollChance(15))
 				ActionQueue.add(*npc, MakeScript(SCRIPT_UP_FRAME, SCRIPT_OUT_FRAME, SCRIPT_END));
 			else if (RollChance(3))
@@ -49,7 +50,7 @@ void far RunGrazeSchedule(objref *npc)
 		break;
 	case 4:
 		NPC(npc)->scheduleValue = 0;
-		if (npc->type() == 509 /* fish */)
+		if (npc->type() == TYPE_FISH)
 			CUR_SCHED(npc).state = 2;
 		else
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, GenerateRandomIntegerInRange(4) + 2, /* Borland: args right to left, loop count rolled first, stand wait last */

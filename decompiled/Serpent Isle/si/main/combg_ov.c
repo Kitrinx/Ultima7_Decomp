@@ -21,6 +21,8 @@
 #include "crime.h"
 #include "use.h"
 #include "item.h"
+#include "combmode.h"
+#include "typelist.h"
 
 #define PARTY_SIZE ((int)PartySize)
 
@@ -89,23 +91,23 @@ void CombatStatsGump::update()
 			}
 		} else {
 			switch (PartyMembers[i].type()) {
-			case 488:
+			case TYPE_DUPRE:
 				faces[i].setShape(1647);
 				break;
-			case 487:
+			case TYPE_SHAMINO:
 				faces[i].setShape(1649);
 				break;
-			case 465:
+			case TYPE_IOLO:
 				faces[i].setShape(1648);
 				break;
-			case 658:
+			case TYPE_F_AUTOMATON:
 				if (Npc_hasPetraFlag(&AvatarRef)) {
 					faces[i].setShape(Npc_isMale(&PartyMembers[i]) ? 1651 : 1527);
 					faces[i].setFrame(Npc_getSkinColor(&AvatarRef) * 2);
 				} else
 					faces[i].setShape(1660);
 				break;
-			case 747:
+			case TYPE_M_AUTOMATON:
 				faces[i].setShape(1668);
 				break;
 			default:
@@ -155,7 +157,7 @@ void CombatStatsGump::update()
 		protectButtons[i].show();
 		protectButtons[i].lock();
 	}
-	leader = GetGroupLeader(1);
+	leader = GetGroupLeader(ALIGNMENT_GOOD);
 	if (leader != -1) {
 		GetNpcIbo(&npc, leader);
 		int index = GetPartyIndex(npc);
@@ -204,23 +206,23 @@ unsigned char CombatStatsGump::handle(MouseState *event)
 				if (result == GUMP_HANDLED)
 					return result;
 				mode = attackModeButtons[i].getFrame();
-				if (mode == 4 && protectButtons[i].getFrame()) {
+				if (mode == ATTACK_PROTECT && protectButtons[i].getFrame()) {
 					mode++;
 					attackModeButtons[i].setFrame(mode);
 				}
 				if (i != 0) {
-					if (mode == 9)
-						attackModeButtons[i].setFrame(0);
+					if (mode == ATTACK_MANUAL)
+						attackModeButtons[i].setFrame(ATTACK_NEAREST);
 				} else {
 					switch (mode) {
-					case 3:
-					case 4:
-						attackModeButtons[i].setFrame(5);
+					case ATTACK_BERSERK:
+					case ATTACK_PROTECT:
+						attackModeButtons[i].setFrame(ATTACK_DEFEND);
 						break;
-					case 6:
-					case 7:
-					case 8:
-						attackModeButtons[i].setFrame(9);
+					case ATTACK_FLANK:
+					case ATTACK_FLEE:
+					case ATTACK_RANDOM:
+						attackModeButtons[i].setFrame(ATTACK_MANUAL);
 						break;
 					}
 				}
@@ -239,10 +241,10 @@ unsigned char CombatStatsGump::handle(MouseState *event)
 			if ((result = protectButtons[i].handle(event)) != 0) {
 				switch (result) {
 				case BUTTON_ON:
-					if (attackModeButtons[i].getFrame() != 4) {
+					if (attackModeButtons[i].getFrame() != ATTACK_PROTECT) {
 						objref member = PartyMembers[i];
 						if (PARTY_SIZE > 1) {
-							int leader = GetGroupLeader(1);
+							int leader = GetGroupLeader(ALIGNMENT_GOOD);
 							if (leader != -1) {
 								objref npc;
 								GetNpcIbo(&npc, leader);
@@ -258,8 +260,8 @@ unsigned char CombatStatsGump::handle(MouseState *event)
 					protectButtons[i].setFrame(0);
 					break;
 				case BUTTON_OFF:
-					ClearGroupLeader(1);
-					ReleaseProtectors(1, -1);
+					ClearGroupLeader(ALIGNMENT_GOOD);
+					ReleaseProtectors(ALIGNMENT_GOOD, -1);
 					break;
 				}
 			handled:

@@ -21,8 +21,7 @@
 #include "npcref.h"
 #include <new>
 
-#define ITEM_TYPE(i) ((i)->typeFrame & 0x3ff)
-#define TYPE_CLASS(i) (gItemTypeInfo[ITEM_TYPE(i)].typeClass)
+#define TYPE_CLASS(i) (gItemTypeInfo[(i).type()].typeClass)
 #define IS_NPC(i) ((uint8_t)((ItemTypeClassFlags[TYPE_CLASS(i)] & CLASS_NPC) != 0))
 #define IS_CLASS(i, n) ((uint8_t)(TYPE_CLASS(i) == (n)))
 #define NPC_FLAG(n, mask) ((uint8_t)(((n)->status & (mask)) != 0))
@@ -44,8 +43,6 @@ struct NpcExtra {
 	uint8_t npcNumber;
 };
 
-extern int16_t NpcItemRefs[];
-
 const int16_t FacingFrameOffsets[] = { 0, 48, 16, 32 };
 objref AvatarRef;
 int16_t FreeNpcNumbers = -1;
@@ -62,7 +59,7 @@ void StoreNpcViewRecord(int32_t *address, int16_t index, NpcView *record)
 
 NpcBuffer * GetNpcBufferForIbo(objref *ref)
 {
-	if (ref->valid() && IS_NPC(ITEM(ref->off)))
+	if (ref->valid() && IS_NPC(*ref))
 		return GetCachedNpcBuffer(&NpcPool, Item_getNpcNumber(ref));
 	return &NullNpcBuffer;
 }
@@ -130,7 +127,7 @@ uint8_t Npc_getDexterity(objref *ref)
 
 	value = GetNpcBufferForIbo(ref)->dexterity;
 	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_PARALYZED) || NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD)
-		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || (int8_t)Item_getHitPoints(ref) <= 0) {
+		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || Item_getHitPoints(ref) <= 0) {
 		value = 0;
 	} else {
 		if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_CURSED))
@@ -183,7 +180,7 @@ uint8_t Npc_getCombat(objref *ref)
 
 	value = GetNpcBufferForIbo(ref)->combat;
 	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_PARALYZED) || NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD)
-		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || (int8_t)Item_getHitPoints(ref) <= 0) {
+		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP) || Item_getHitPoints(ref) <= 0) {
 		value = 1;
 	} else {
 		if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_CURSED))
@@ -213,11 +210,9 @@ int16_t Npc_getLevel(objref *ref)
 	return level;
 }
 
-int16_t Item_isAvatar(objref *ref)
+uint8_t Item_isAvatar(objref *ref)
 {
-	if (ref->off == AvatarRef.off)
-		return 1;
-	return 0;
+	return ref->off == AvatarRef.off;
 }
 
 /* Creates an NPC at x, y, z: a human takes a numbered NPC slot, anything else a monster slot. Its
@@ -230,6 +225,7 @@ uint8_t CreateNpc(objref *ref, TypeFrame &shape, CellCoord x, CellCoord y, int16
 
 	for (int16_t i = 0; i < 12; i++)
 		slots[i] = 0;
+	ref->off = 0;
 	classFlags = ItemTypeClassFlags[gItemTypeInfo[shape.bits & 0x3ff].typeClass];
 	if (classFlags == HUMAN_CLASS_FLAGS) {
 		if (FreeNpcNumbers != -1) {
@@ -249,7 +245,7 @@ uint8_t CreateNpc(objref *ref, TypeFrame &shape, CellCoord x, CellCoord y, int16
 					GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_FLY;
 				}
 				if ((uint8_t)MonsterRecords.get(monsterIndex)->ethereal) {
-					if ((uint8_t)gItemTypeInfo[ITEM_TYPE(ITEM(ref->off))].solid) {
+					if ((uint8_t)gItemTypeInfo[ref->type()].solid) {
 						DebugPrintfWait("\nYO! NPC %d is ethereal but solid! Fix it in the WE!\n",
 							Item_getNpcNumber(ref));
 						GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_FLY;
@@ -315,9 +311,9 @@ int16_t Item_getNpcNumber(objref *ref)
 {
 	int16_t extra;
 
-	if (IS_NPC(ITEM(ref->off))) {
-		extra = ITEM(ref->off)->data.extra;
-		if (IS_CLASS(ITEM(ref->off), TYPE_CLASS_MONSTER))
+	if (IS_NPC(*ref)) {
+		extra = ref->ptr()->data.extra;
+		if (IS_CLASS(*ref, TYPE_CLASS_MONSTER))
 			return NPC_EXTRA(extra)->npcNumber + NpcRecordCount;
 		else
 			return NPC_EXTRA(extra)->npcNumber;
@@ -329,9 +325,9 @@ void Npc_setNumber(objref *ref, uint16_t number)
 {
 	int16_t extra;
 
-	if (IS_NPC(ITEM(ref->off)) && number < (uint16_t)(NpcRecordCount + ExtraNpcRecordCount)) {
-		extra = ITEM(ref->off)->data.extra;
-		if (IS_CLASS(ITEM(ref->off), TYPE_CLASS_MONSTER))
+	if (IS_NPC(*ref) && number < (uint16_t)(NpcRecordCount + ExtraNpcRecordCount)) {
+		extra = ref->ptr()->data.extra;
+		if (IS_CLASS(*ref, TYPE_CLASS_MONSTER))
 			NPC_EXTRA(extra)->npcNumber = number - NpcRecordCount;
 		else
 			NPC_EXTRA(extra)->npcNumber = number;
@@ -428,7 +424,7 @@ uint8_t IsNpcUnconscious(objref *ref)
 {
 	if (NPC_FLAG(GetNpcBufferForIbo(ref), NPC_PARALYZED)
 		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_ASLEEP)
-		|| (uint8_t)((int8_t)Item_getHitPoints(ref) <= 0)
+		|| (uint8_t)(Item_getHitPoints(ref) <= 0)
 		|| NPC_FLAG(GetNpcBufferForIbo(ref), NPC_DEAD))
 		return 1;
 	return 0;

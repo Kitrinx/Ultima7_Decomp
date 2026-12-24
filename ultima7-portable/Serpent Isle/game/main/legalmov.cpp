@@ -24,8 +24,7 @@
 
 #define SOLID(n) ((uint8_t)gItemTypeInfo[n].solid)
 #define WATER(n) ((uint8_t)gItemTypeInfo[n].water)
-#define HAZARD(n) ((uint8_t)gItemTypeInfo[n].field)
-#define ITEM(r) ((ItemRecord *)ItemAt((r).off))
+#define HAZARD(n) ((uint8_t)gItemTypeInfo[n].hazard)
 #define IS_NPC(type) ((uint8_t)((ItemTypeClassFlags[gItemTypeInfo[type].typeClass] & CLASS_NPC) != 0))
 
 MovementState::MovementState() : itemType(0), x(0), y(0)
@@ -38,13 +37,13 @@ MovementState::MovementState() : itemType(0), x(0), y(0)
 
 void MovementState::setItem(objref object)
 {
-	itemType = ITEM(object)->typeFrame & 0x3ff;
+	itemType = object.type();
 	oldX = x = Item_getX(object);
 	oldY = y = Item_getY(object);
 	oldZ = z = Item_getZ(&object);
 	zChange = 0;
 	state = 1;
-	if (IS_NPC(ITEM(object)->typeFrame & 0x3ff))
+	if (IS_NPC(object.type()))
 		movement = GetNpcBufferForIbo(&NPCRef(object.off))->typeFlags;
 	else
 		movement = NPC_WALK;
@@ -183,7 +182,7 @@ uint16_t CheckMove(CellCoord x, CellCoord y, int16_t z, TypeFrame &typeFrame,
 		for (row = 0; row < height; ++row) {
 			mapX = startX;
 			for (column = 0; column < width; ++column) {
-				terrain = CellBuffer[mapY][mapX] & 0x3ff;
+				terrain = CellBufferAt(mapY, mapX) & 0x3ff;
 				if (!(movement & (NPC_FLY | NPC_WALK)) && !WATER(terrain))
 					result &= ~MOVE_CLEAR;
 				if (!(movement & (NPC_FLY | NPC_SWIM)) && SOLID(terrain))
@@ -204,12 +203,12 @@ uint8_t CanItemMoveTo(CellCoord x, CellCoord y, int16_t z, ItemId item)
 {
 	uint8_t clear = 0;
 	objref object(item.off);
-	TypeFrame typeFrame(ITEM(object)->typeFrame);
+	TypeFrame typeFrame(object.ptr()->typeFrame);
 	uint8_t movement;
 	int16_t column, row, mapX, mapY, startX, startY, width, height;
 	uint16_t terrain;
 
-	if (IS_NPC(ITEM(object)->typeFrame & 0x3ff)) {
+	if (IS_NPC(object.type())) {
 		movement = GetNpcBufferForIbo(&NPCRef(item.off))->typeFlags;
 	} else
 		movement = NPC_WALK;
@@ -230,7 +229,7 @@ uint8_t CanItemMoveTo(CellCoord x, CellCoord y, int16_t z, ItemId item)
 					for (row = 0; row < height; ++row) {
 						mapX = startX;
 						for (column = 0; column < width; ++column) {
-							terrain = CellBuffer[mapY][mapX] & 0x3ff;
+							terrain = CellBufferAt(mapY, mapX) & 0x3ff;
 							if (!(movement & NPC_WALK) && !WATER(terrain))
 								clear = 0;
 							else if (!(movement & NPC_SWIM) && SOLID(terrain))
@@ -285,7 +284,7 @@ uint8_t CanTypeMoveTo(CellCoord x, CellCoord y, int16_t z, TypeFrame &typeFrame)
 					for (row = 0; row < height; ++row) {
 						mapX = startX;
 						for (column = 0; column < width; ++column) {
-							terrain = CellBuffer[mapY][mapX] & 0x3ff;
+							terrain = CellBufferAt(mapY, mapX) & 0x3ff;
 							if (!(movement & NPC_WALK) && !WATER(terrain))
 								clear = 0;
 							else if (!(movement & NPC_SWIM) && SOLID(terrain))

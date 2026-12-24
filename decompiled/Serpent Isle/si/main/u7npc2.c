@@ -34,8 +34,8 @@
 #include "voonpc.h"
 #include "actitem.h"
 #include "worldpal.h"
+#include "typelist.h"
 #define NPC_FLAG(r, mask) ((unsigned char)((NPC(r)->status & (mask)) != 0))
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define VISIBLE(r) ((char)(GetItemKind(r) == LOCATION_OFF_MAP) ? 0 : IsItemInCellWindow((r)->off))
 
 /* IsInCombat on a copy of the reference. */
@@ -61,8 +61,9 @@ void Npc_runSchedule(objref *who)
 
 	int x = Item_getX(*who);
 	int y = Item_getY(*who);
-	int type = TYPE(ITEM(who->off));
-	if ((type == 744 || type == 354 || type == 691 || type == 478 || type == 725) &&
+	int type = who->type();
+	if ((type == TYPE_F_GOBLIN || type == TYPE_GOBLIN_KING || type == TYPE_GOBLIN || type == TYPE_IL_GOBLIN
+		|| type == TYPE_M_GOBLIN) &&
 		!IsNpcUnconscious(who) && x > 576 && x < 832 && y > 1200 && y < 1536) {
 		if (!GameScreen.isDark()) {
 			if (Item_greatestDeltaToItem(*who, AvatarRef) < 20) {
@@ -128,16 +129,16 @@ void Npc_setSchedule(objref *who, char activity)
 		Item_setQuality(who, NPC(who)->defaultAttackMode);
 	} else {
 		grade = 0;
-		type = MonsterLookup.get(TYPE(ITEM(who->off)));
+		type = MonsterLookup.get(who->type());
 		for (; grade < 3; grade++) {
 			if (!GenerateRandomIntegerInRange(
-				CategoryAttackOdds[(unsigned char)(MonsterRecords.get(type)->category - 1)][grade]))
+				BehaviorAttackOdds[(unsigned char)(MonsterRecords.get(type)->behavior - 1)][grade]))
 				break;
 		}
 		Item_setQuality(who,
-			CategoryAttackModes[(unsigned char)(MonsterRecords.get(type)->category - 1)][grade]);
+			BehaviorAttackModes[(unsigned char)(MonsterRecords.get(type)->behavior - 1)][grade]);
 		NPC(who)->defaultAttackMode =
-			CategoryAttackModes[(unsigned char)(MonsterRecords.get(type)->category - 1)][grade];
+			BehaviorAttackModes[(unsigned char)(MonsterRecords.get(type)->behavior - 1)][grade];
 	}
 	Npc_clearTargets(who);
 	if (activity == WORK_COMBAT) {
@@ -160,15 +161,15 @@ void Npc_setSchedule(objref *who, char activity)
 				bark = 1;
 			int monster = MonsterLookup.get(GetItemType(*who));
 		if (bark && !(unsigned char)(MonsterRecords.get(monster)->extraFlags & 0x20)) {
-			switch (TYPE(ITEM(who->off))) {
-			case 354:
-			case 478:
-			case 691:
-			case 725:
-			case 744:
+			switch (who->type()) {
+			case TYPE_GOBLIN_KING:
+			case TYPE_IL_GOBLIN:
+			case TYPE_GOBLIN:
+			case TYPE_M_GOBLIN:
+			case TYPE_F_GOBLIN:
 				SpriteManager_barkOnItem(&gSpriteManager, who->off, GetGameText(1, 218), 3, 15, 0);
 				break;
-			case 298:
+			case TYPE_PENGUIN:
 				SpriteManager_barkOnItem(&gSpriteManager, who->off, GetGameText(1, 230), 3, 15, 0);
 				break;
 			default:
@@ -180,9 +181,9 @@ void Npc_setSchedule(objref *who, char activity)
 		}
 		ActionQueue.remove(who->off, 1, 0);
 		if (NPC(who)->workType == WORK_THIEF)
-			NPC(who)->setAlignment(2);
+			NPC(who)->setAlignment(ALIGNMENT_EVIL);
 		if (!NPC_FLAG(who, NPC_DEAD) && VISIBLE(who) &&
-			(GetAlignment(who) == 3 || GetAlignment(who) == 2)) {
+			(GetAlignment(who) == ALIGNMENT_CHAOTIC || GetAlignment(who) == ALIGNMENT_EVIL)) {
 			if (!SpecialMusicPlaying)
 				PlayMusic(1);
 			CombatGroups.battleMusic = 1;

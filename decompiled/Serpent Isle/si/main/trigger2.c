@@ -21,7 +21,7 @@
 #include "npcref.h"
 
 #define EGG(r) ((EggRecord far *)MK_FP(ItemBufferSegment, ITEM((r).off)->data.extra))
-#define TYPE_CLASS(r) (gItemTypeInfo[ITEM((r).off)->typeFrame & 0x3ff].typeClass)
+#define TYPE_CLASS(r) (gItemTypeInfo[(r).type()].typeClass)
 #define IS_EGG(r) ((unsigned char)(TYPE_CLASS(r) == TYPE_CLASS_EGG))
 #define IS_NPC(r) ((unsigned char)((ItemTypeClassFlags[TYPE_CLASS(r)] & CLASS_NPC) != 0))
 

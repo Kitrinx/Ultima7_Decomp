@@ -244,6 +244,124 @@ static void test_names(void) {
 	u7_names_release(&table);
 }
 
+static void source_compiles_to_code(const char *source, const uint8_t *code,
+		size_t code_size, const char *what) {
+	U7NameTable names = {0};
+	U7Parsed parsed;
+	bool compiled = u7_compile_source(source, strlen(source), u7_names_lookup, &names,
+			&parsed) == U7_OK && parsed.count == 1U;
+	uint8_t rebuilt[512];
+	U7LowerReport report = {0};
+	U7Function function;
+	if (compiled) {
+		U7Unit unit;
+		u7_parsed_unit(&parsed.functions[0], &unit);
+		compiled = u7_assemble_unit(&unit, rebuilt, sizeof rebuilt, &report) == U7_OK &&
+				u7_parse_function(rebuilt, report.code_size, 0U, &function) == U7_OK;
+	}
+	check(compiled && function.code_size == code_size &&
+			memcmp(function.code, code, code_size) == 0, what);
+	u7_parsed_release(&parsed);
+	u7_names_release(&names);
+}
+
+static void test_tail_break(void) {
+	static const uint8_t tail_break[] = {
+		0x1F, 1, 0, 0x12, 0, 0, 0x21, 0, 0, 0x05, 0, 0, 0x25
+	};
+	source_compiles_to_code("Routine fn_0200 #locals(1) { "
+			"loop { v0 = 1; } while v0 { break; } }", tail_break, sizeof tail_break,
+			"tail break falls into the final return");
+	static const uint8_t empty_tail[] = {0x25};
+	source_compiles_to_code("Routine fn_0200 #locals(0) { loop { break; } }",
+			empty_tail, sizeof empty_tail, "empty tail break falls into the final return");
+	static const uint8_t explicit_jump[] = {0x06, 0, 0, 0x25};
+	source_compiles_to_code("Routine fn_0200 #locals(0) { goto label_0; label_0: }",
+			explicit_jump, sizeof explicit_jump, "explicit zero jump stays");
+	source_compiles_to_code("Routine fn_0200 #linear #locals(0) { "
+			"goto label_0; label_0: return; }", explicit_jump, sizeof explicit_jump,
+			"linear zero jump stays");
+	static const uint8_t nonzero_break[] = {
+		0x21, 0, 0, 0x05, 9, 0, 0x06, 6, 0, 0x1F, 7, 0, 0x12, 0, 0, 0x25
+	};
+	source_compiles_to_code("Routine fn_0200 #locals(1) { "
+			"While v0 { break; v0 = 7; } }", nonzero_break, sizeof nonzero_break,
+			"nonzero break stays");
+	static const uint8_t followed_break[] = {
+		0x21, 0, 0, 0x05, 3, 0, 0x06, 0, 0, 0x1F, 7, 0, 0x12, 0, 0, 0x25
+	};
+	source_compiles_to_code("Routine fn_0200 #locals(1) { "
+			"While v0 { break; } v0 = 7; }", followed_break, sizeof followed_break,
+			"zero break before another statement stays");
+	static const uint8_t empty_else[] = {
+		0x21, 0, 0, 0x05, 9, 0, 0x1F, 7, 0, 0x12, 0, 0, 0x06, 0, 0, 0x25
+	};
+	source_compiles_to_code("Routine fn_0200 #locals(1) { if v0 { v0 = 7; } else {} }",
+			empty_else, sizeof empty_else, "zero jump over an empty else stays");
+}
+
+static void signature_case(const char *source, bool preserve, const char *error,
+		const char *what) {
+	U7NameTable names = {0};
+	check(u7_names_add(&names, U7_NAME_FUNCTION, "Preserved", 0x0900), "caller name");
+	check(u7_names_add(&names, U7_NAME_FUNCTION, "Strict", 0x0901), "other caller name");
+	check(u7_names_add(&names, U7_NAME_FUNCTION, "Sink", 0x0902), "routine name");
+	check(u7_names_add(&names, U7_NAME_ARGUMENTS, "Sink", 1), "routine arguments");
+	check(u7_names_add(&names, U7_NAME_RETURNS, "Sink", 0), "routine result");
+	check(u7_names_add(&names, U7_NAME_FUNCTION, "Source", 0x0903), "function name");
+	check(u7_names_add(&names, U7_NAME_ARGUMENTS, "Source", 0), "function arguments");
+	check(u7_names_add(&names, U7_NAME_RETURNS, "Source", 1), "function result");
+	check(u7_names_add(&names, U7_NAME_INTRINSIC, "EngineCall", 3), "intrinsic name");
+	if (preserve) {
+		check(u7_names_add(&names, U7_NAME_PRESERVE_CALLS, "Preserved", 1), "caller policy");
+	}
+	U7Parsed parsed;
+	U7Result result = u7_compile_source(source, strlen(source), u7_names_lookup, &names,
+			&parsed);
+	check(error == NULL ? result == U7_OK :
+			result != U7_OK && strstr(parsed.error, error) != NULL, what);
+	if (error == NULL && result == U7_OK) {
+		check(parsed.count == 1U && parsed.functions[0].function_id == 0x0900U &&
+				parsed.functions[0].link_count == 2U &&
+				parsed.functions[0].links[0] == 0x0902U &&
+				parsed.functions[0].links[1] == 0x0903U, "real named links retained");
+		static const uint8_t expected[] = {
+			0x24, 0, 0, 0x12, 0, 0,
+			0x1F, 1, 0, 0x1F, 2, 0, 0x1F, 3, 0, 0x24, 1, 0,
+			0x1F, 7, 0, 0x1F, 8, 0, 0x39, 3, 0, 2, 0x25
+		};
+		uint8_t bytes[128];
+		U7Unit unit;
+		U7LowerReport report = {0};
+		U7Function function;
+		u7_parsed_unit(&parsed.functions[0], &unit);
+		bool emitted = u7_assemble_unit(&unit, bytes, sizeof bytes, &report) == U7_OK &&
+				u7_parse_function(bytes, report.code_size, 0U, &function) == U7_OK;
+		check(emitted && function.code_size == sizeof expected &&
+				memcmp(function.code, expected, sizeof expected) == 0,
+				"written operands and intrinsic encoding retained");
+	}
+	u7_parsed_release(&parsed);
+	u7_names_release(&names);
+}
+
+static void test_preserved_call_signatures(void) {
+	const char *source = "Routine Preserved #locals(1) { "
+			"v0 = Sink(); Source(1, 2, 3); EngineCall(7, 8); }";
+	signature_case(source, true, NULL, "selected caller preserves signatures");
+	signature_case(source, false, "Sink takes 1 arguments, not 0", "default stays strict");
+	signature_case("Routine Preserved { v0 = Sink(); } Routine Strict { Sink(); }",
+			true, "Sink takes 1 arguments, not 0", "other caller retains arity checks");
+	signature_case("Routine Preserved { v0 = Sink(); } Routine Strict { v0 = Sink(1); }",
+			true, "Sink returns no value to use", "other caller retains expression checks");
+	signature_case("Routine Preserved { v0 = Sink(); } Routine Strict { Source(); }",
+			true, "goes unused", "other caller retains statement checks");
+	signature_case("Routine Preserved { Missing(); }", true, "unknown name 'Missing'",
+			"selected caller still resolves names");
+	signature_case("Routine Preserved { ~Missing(); }", true, "unknown name 'Missing'",
+			"selected caller still resolves intrinsics");
+}
+
 int main(void) {
 	test_else_after_abort();
 	test_short_circuit_and();
@@ -251,6 +369,8 @@ int main(void) {
 	test_foreach();
 	test_converse();
 	test_names();
+	test_tail_break();
+	test_preserved_call_signatures();
 	if (failures == 0) {
 		printf("PASS test_compile\n");
 	}

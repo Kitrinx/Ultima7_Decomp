@@ -14,22 +14,11 @@
 #include "npcref.h"
 #include "death.h"
 #include "u7manage.h"
+#include "look.h"
 #include "rules.h"
+#include "typelist.h"
 
-#define ITEM(off) ((struct ItemRecord *) ItemAt((off)))
-
-/* a line of text read in pieces from pos */
-struct LookScanner {
-	char text[80];
-	int16_t pos;
-	LookScanner() { text[0] = 0; pos = 0; }
-	uint8_t empty() { return strcmp(text, "") == 0; }
-	uint8_t has(int8_t c) { return strchr(text, c) != 0; }
-};
-
-#define TYPE(rec) Item_shape(RecordItem(rec))
-#define FRAME(rec) Item_frame(RecordItem(rec))
-#define TYPE_CLASS(rec) (ShapeInfo(TYPE(rec))->typeClass)
+#define TYPE_CLASS(rec) (ShapeInfo((rec).type())->typeClass)
 
 char *DescriptFileName = "DESCRIPT.FLX";
 
@@ -151,23 +140,23 @@ void FormatName(char *out, char *fmt, ...)
 static void ChooseBgName(char *name, char *result, uint16_t type, int16_t frame)
 {
 	switch (type) {
-	case 842:   /* reagent */
+	case TYPE_REAGENT:
 		AppendTextEntry(name, frame, 8, 0);
 		break;
-	case 955:   /* amulet */
+	case TYPE_AMULET:
 		AppendTextEntry(name, frame, 3, 8);
 		break;
-	case 377:   /* food item */
+	case TYPE_FOOD:
 		AppendTextEntry(name, frame, 32, 11);
 		break;
-	case 650:   /* sextant */
+	case TYPE_SEXTANT:
 		AppendTextChoice(name, frame, 1, 43, 44);
 		break;
-	case 675:   /* desk item */
+	case TYPE_DESK_ITEM:
 		AppendTextEntry(name, frame, 21, 45);
 		break;
-	case 721:   /* Avatar */
-	case 989:
+	case TYPE_M_AVATAR:
+	case TYPE_F_AVATAR:
 		strcat(result, GetGameText(2, 66));
 		break;
 	default:
@@ -180,24 +169,24 @@ static void ChooseBgName(char *name, char *result, uint16_t type, int16_t frame)
 void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 {
 	LookScanner name, base, result, article, single, plural;
-	uint16_t frame = FRAME(ITEM(item->off));
+	uint16_t frame = item->frame();
 	uint8_t quality = 0;
 	char npcName[20];
 
 	if (Item_hasQuality(item))
-		quality = (uint8_t)Item_getQuality(item);
+		quality = Item_getQuality(item);
 	/* an item is named by its own game's rules and text */
-	SetItemNameGame(ShapeGame(TYPE(ITEM(item->off))));
-	if (ShapeGame(TYPE(ITEM(item->off))) == GAME_BG)
-		ChooseBgName(name.text, result.text, TYPE(ITEM(item->off)) & 0x3ff, frame);
+	SetItemNameGame(ShapeGame(item->type()));
+	if (ShapeGame(item->type()) == GAME_BG)
+		ChooseBgName(name.text, result.text, item->type() & 0x3ff, frame);
 	else if (item->isNpc() && !NPCRef(item->off).isAvatar()) {
 		NPCRef npc(item->off);
 		if (Npc_hasPolymorphFlag(&npc)) {
-			int16_t shape = FindShapeRecord(TYPE(ITEM(item->off)));
-			if (shape == 721 || shape == 989 || shape > 1023 && shape < 1030)
+			int16_t shape = FindShapeRecord(item->type());
+			if (shape == TYPE_M_AVATAR || shape == TYPE_F_AVATAR || shape > 1023 && shape < 1030)
 				strcat(result.text, GetGameText(2, 325));
 			else if (shape > 1029) {
-				if (TYPE(ITEM(item->off)) == 721)
+				if (item->type() == TYPE_M_AVATAR)
 					strcat(result.text, GetGameText(2, 325));
 				else if (shape % 2)
 					strcat(result.text, GetGameText(2, 383));
@@ -211,13 +200,13 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 				npcName[i] = s[i];
 			FormatName(name.text, npcName);
 		} else
-			strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+			strcat(name.text, GetGameText(0, item->type()));
 	} else {
-		switch (TYPE(ITEM(item->off)) & 0x3ff) {
-		case 842:
+		switch (item->type() & 0x3ff) {
+		case TYPE_REAGENT:
 			AppendTextEntry(name.text, frame, 0x10, 0);
 			break;
-		case 467:
+		case TYPE_MAGIC_PLANTS:
 			if (frame < 2)
 				strcat(result.text, GetGameText(2, 129));
 			else if (frame < 4)
@@ -227,13 +216,13 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			else if (frame == 6)
 				strcat(result.text, GetGameText(2, 132));
 			break;
-		case 450:
+		case TYPE_MAGIC_ORBS:
 			AppendTextEntry(name.text, frame, 0xd, 0x85);
 			break;
-		case 404:
+		case TYPE_MAGE_FOOD:
 			AppendTextEntry(name.text, frame, 5, 0x140);
 			break;
-		case 300:
+		case TYPE_COOKING_UTENSILS:
 			if (frame < 2)
 				strcat(result.text, GetGameText(2, 310));
 			else if (frame < 4)
@@ -255,24 +244,24 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			else
 				strcat(result.text, GetGameText(2, 318));
 			break;
-		case 648:
+		case TYPE_SLEEPING_POWDER:
 			if (frame == 2)
 				strcat(result.text, GetGameText(2, 348));
 			else if (frame == 3)
 				strcat(result.text, GetGameText(2, 349));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 587:
+		case TYPE_LEATHER_BOOTS:
 			AppendTextEntry(name.text, frame, 7, 0x9c);
 			break;
-		case 1004:
+		case TYPE_LEATHER_HELM:
 			AppendTextEntry(name.text, frame, 5, 0xa6);
 			break;
-		case 542:
+		case TYPE_CRESTED_HELM:
 			AppendTextEntry(name.text, frame, 3, 0xa3);
 			break;
-		case 577:
+		case TYPE_GWANI_ARTIFACTS:
 			if (frame < 3)
 				strcat(result.text, GetGameText(2, 171));
 			else if (frame < 6)
@@ -280,34 +269,34 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			else if (frame == 6)
 				strcat(result.text, GetGameText(2, 173));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 955:
+		case TYPE_AMULET:
 			AppendTextEntry(name.text, frame, 0xa, 0xae);
 			break;
-		case 863:
+		case TYPE_KITCHEN_ITEM:
 			AppendTextEntry(name.text, frame, 0x13, 0x16b);
 			break;
-		case 999:
+		case TYPE_POTTED_PLANT:
 			AppendTextEntry(name.text, frame, 0xa, 0x15f);
 			break;
-		case 262:
+		case TYPE_BLACKROCK_SERPENT:
 			AppendTextEntry(name.text, frame, 4, 0x92);
 			break;
-		case 209:
+		case TYPE_SERPENT_ARTIFACT:
 			AppendTextEntry(name.text, frame, 0x18, 0xc0);
 			break;
-		case 178:
+		case TYPE_CLOTH_MAP:
 			AppendTextEntry(name.text, frame, 6, 0x96);
 			break;
-		case 244:
+		case TYPE_BEAR_SKULL:
 			if (frame < 2)
 				strcat(result.text, GetGameText(2, 216));
 			else
 				strcat(result.text, GetGameText(2, 217));
 			break;
-		case 696:
-		case 1011:
+		case TYPE_BED_EW:
+		case TYPE_BED_NS:
 			if (frame == 1)
 				strcat(result.text, GetGameText(2, 218));
 			else if (frame == 2)
@@ -317,32 +306,32 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			else if (frame == 5)
 				strcat(result.text, GetGameText(2, 221));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 912:
+		case TYPE_BLOOD_TRAILS:
 			if (frame == 24)
 				strcat(result.text, GetGameText(2, 222));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 370:
+		case TYPE_WOOD_FLOOR_1x1:
 			if (frame == 19)
 				strcat(result.text, GetGameText(2, 270));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 210:
+		case TYPE_CHICKEN_COOP:
 			if (frame == 4)
 				strcat(result.text, GetGameText(2, 384));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 400:
-		case 402:
-		case 414:
-		case 762:
-		case 778:
-		case 892:
+		case TYPE_NPC_BODY_1:
+		case TYPE_DEAD_BODIES:
+		case TYPE_NPC_BODY_2:
+		case TYPE_CREATURE_BODY_2:
+		case TYPE_LARGE_BODY:
+		case TYPE_CREATURE_BODY_1:
 				if (HasNamedNpcBody(GetBodyNpc(*item))) {
 					objref npc;
 					GetNpcIbo(&npc, GetBodyNpc(*item));
@@ -353,14 +342,14 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 						FormatName(name.text, npcName);
 						strcat(name.text, GetGameText(2, 362));
 					} else
-						strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+						strcat(name.text, GetGameText(0, item->type()));
 				} else
-					strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+					strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 799:
+		case TYPE_BODY_PARTS:
 			AppendTextEntry(name.text, frame, 0x13, 0xdf);
 			break;
-		case 616:
+		case TYPE_BOTTLE:
 			if (frame == 1)
 				strcat(result.text, GetGameText(2, 242));
 			else if (frame == 9)
@@ -374,9 +363,9 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			else if (frame == 20)
 				strcat(result.text, GetGameText(2, 247));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 727:
+		case TYPE_DREAM_CRYSTAL:
 			if (frame < 2)
 				strcat(result.text, GetGameText(2, 345));
 			else if (frame == 2)
@@ -384,245 +373,245 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			else
 				strcat(result.text, GetGameText(2, 347));
 			break;
-		case 479:
+		case TYPE_BROKEN_ITEMS:
 			if (frame < 2)
 				strcat(result.text, GetGameText(2, 248));
 			else if (frame < 4)
 				strcat(result.text, GetGameText(2, 249));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 285:
+		case TYPE_BRUSH:
 			if (frame == 6)
 				strcat(result.text, GetGameText(2, 250));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 756:
+		case TYPE_CALTROPS:
 			if (frame > 1 && frame < 4)
 				strcat(result.text, GetGameText(2, 251));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 338:
-		case 997:
-			strcat(name.text, GetGameText(2, (TYPE(ITEM(item->off)) & 0x3ff) == 338 ? 343 : 344));
+		case TYPE_LIT_LIGHTSOURCE:
+		case TYPE_SPENT_LIGHTSOURCE:
+			strcat(name.text, GetGameText(2, (item->type() & 0x3ff) == TYPE_LIT_LIGHTSOURCE ? 343 : 344));
 			/* Add the shared frame suffix. */
-		case 336:
+		case TYPE_LIGHTSOURCE:
 			AppendTextEntry(name.text, frame, 0x11, 0x146);
 			break;
-		case 292:
+		case TYPE_CHAIR_IMMOBILE:
 			if (frame > 16 && frame < 23 && frame != 20 && frame != 21)
 				strcat(result.text, GetGameText(2, 252));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 800:
+		case TYPE_CHEST:
 			if (frame > 3 && frame < 6)
 				strcat(result.text, GetGameText(2, 253));
 			else if (frame > 5 && frame < 8)
 				strcat(result.text, GetGameText(2, 254));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 227:
+		case TYPE_CLOAK:
 			AppendTextEntry(name.text, frame, 6, 0xff);
 			break;
-		case 243:
+		case TYPE_COFFIN:
 			if (frame == 7)
 				strcat(result.text, GetGameText(2, 261));
 			else if (frame == 8)
 				strcat(result.text, GetGameText(2, 262));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 330:
+		case TYPE_STONES_COLORED:
 			if (frame < 8)
 				strcat(result.text, GetGameText(2, 263));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 483:
+		case TYPE_RUG_8x8:
 			if (frame == 2)
 				strcat(result.text, GetGameText(2, 264));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 286:
+		case TYPE_DRUM:
 			if (frame == 1 || frame == 2)
 				strcat(result.text, GetGameText(2, 361));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 919:
+		case TYPE_BOOKSHELF_EW:
 			if (frame == 6)
 				strcat(result.text, GetGameText(2, 266));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 303:
-		case 876:
+		case TYPE_CLOSED_SLIDER_NS:
+		case TYPE_CLOSED_SLIDER_EW:
 			if (frame > 9 && frame < 15)
 				strcat(result.text, GetGameText(2, 267));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 935:
-		case 936:
+		case TYPE_SLIDER_EW:
+		case TYPE_SLIDER_NS:
 			if (frame == 2)
 				strcat(result.text, GetGameText(2, 267));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 282:
+		case TYPE_WALL_COVERING_EW:
 			if (frame > 5 && frame < 10)
 				strcat(result.text, GetGameText(2, 268));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 378:
+		case TYPE_SHORT_FENCE_EW:
 			if (frame == 3 || frame > 7 && frame < 12)
 				strcat(result.text, GetGameText(2, 270));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 415:
+		case TYPE_GARBAGE_1:
 			if (frame > 20 && frame < 24)
 				strcat(result.text, GetGameText(2, 271));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 869:
+		case TYPE_I_4CEL_WALL_EW:
 			if (frame == 11)
 				strcat(result.text, GetGameText(2, 272));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 544:
+		case TYPE_BROKEN_COLUMNS:
 			if (frame == 14)
 				strcat(result.text, GetGameText(2, 273));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 687:
+		case TYPE_PILLAR_2x2:
 			if (frame == 11)
 				strcat(result.text, GetGameText(2, 273));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 812:
+		case TYPE_IRON_MAIDEN:
 			if (frame == 2)
 				strcat(result.text, GetGameText(2, 274));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 787:
+		case TYPE_LEVER:
 			if (frame == 8 || frame == 9)
 				strcat(result.text, GetGameText(2, 275));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 383:
+		case TYPE_MAGIC_HELM:
 			if (frame == 1)
 				strcat(result.text, GetGameText(2, 276));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 505:
+		case TYPE_MAGIC_LENS:
 			if (frame == 2)
 				strcat(result.text, GetGameText(2, 277));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 519:
+		case TYPE_MOONS_EYE:
 			if (frame == 1)
 				strcat(result.text, GetGameText(2, 278));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 513:
+		case TYPE_SERPENT_FLOOR_1x4_NS:
 			if (frame == 5)
 				strcat(result.text, GetGameText(2, 269));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 309:
+		case TYPE_FALLEN_TREE_EW:
 			if (frame == 2)
 				strcat(result.text, GetGameText(2, 309));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 538:
-			if (frame == 3 || frame > 7 || frame < 12)
+		case TYPE_SHORT_FENCE_NS:
+			if (frame == 3 || (frame > 7 && frame < 12))
 				strcat(result.text, GetGameText(2, 270));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 693:
+		case TYPE_PANPIPES:
 			if (frame == 1)
 				strcat(result.text, GetGameText(2, 279));
 			else if (frame == 4 || frame == 5)
 				strcat(result.text, GetGameText(2, 280));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 718:
+		case TYPE_PEDESTAL:
 			if (frame == 8)
 				strcat(result.text, GetGameText(2, 281));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 717:
+		case TYPE_PLATE:
 			if (frame == 9)
 				strcat(result.text, GetGameText(2, 282));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 944:
+		case TYPE_POT:
 			if (frame == 5)
 				strcat(result.text, GetGameText(2, 283));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 321:
+		case TYPE_REEDS:
 			if (frame == 11)
 				strcat(result.text, GetGameText(2, 284));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 797:
+		case TYPE_SCROLL:
 			if (frame == 2 || frame == 3)
 				strcat(result.text, GetGameText(2, 285));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 927:
+		case TYPE_SERPENT_SLOTS:
 			if (frame > 3 && frame < 8)
 				strcat(result.text, GetGameText(2, 286));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 977:
+		case TYPE_SKIN_RUG:
 			if (frame == 0 || frame == 8)
 				strcat(result.text, GetGameText(2, 287));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 442:
+		case TYPE_SM_FIREPLACE:
 			if (frame == 2)
 				strcat(result.text, GetGameText(2, 288));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 688:
+		case TYPE_SERPENT_CARVING:
 			if (frame == 2 || frame == 3)
 				strcat(result.text, GetGameText(2, 289));
 			else if (frame == 4 || frame == 5)
 				strcat(result.text, GetGameText(2, 290));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 1016:
+		case TYPE_STONE_FLOOR_1x1:
 			if (frame == 20 || frame == 21)
 				strcat(result.text, GetGameText(2, 291));
 			else if (frame == 22)
@@ -632,50 +621,50 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			else if (frame == 18 || frame == 19)
 				strcat(result.text, GetGameText(2, 294));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 245:
+		case TYPE_BEAR_SKELETON:
 			if (frame == 2)
 				strcat(result.text, GetGameText(2, 295));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 998:
+		case TYPE_STATUES_2:
 			if (frame < 2)
 				strcat(result.text, GetGameText(2, 296));
 			else if (frame < 4)
 				strcat(result.text, GetGameText(2, 297));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 677:
+		case TYPE_STOCKINGS:
 			AppendTextEntry(name.text, frame, 2, 0x12a);
 			break;
-		case 673:
+		case TYPE_SWAMP_PLANT:
 			if (frame > 8 && frame < 19)
 				strcat(result.text, GetGameText(2, 300));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 788:
+		case TYPE_SWITCH:
 			if (frame > 5 && frame < 10)
 				strcat(result.text, GetGameText(2, 275));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 1002:
+		case TYPE_TABLE_4x6x2:
 			if (frame == 1)
 				strcat(result.text, GetGameText(2, 301));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 890:
+		case TYPE_TABLE_5x3x2:
 			if (frame == 6)
 				strcat(result.text, GetGameText(2, 302));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 641:
+		case TYPE_UNIQUE_KEY:
 			if (frame == 23)
 				strcat(result.text, GetGameText(2, 303));
 			else if (frame == 21)
@@ -683,9 +672,9 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			else if (frame == 22)
 				strcat(result.text, GetGameText(2, 305));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 914:
+		case TYPE_URN:
 			if (frame < 2) {
 				if (quality > 0 && quality < 218) {
 					objref npc;
@@ -700,39 +689,39 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			} else if (frame == 2)
 				strcat(result.text, GetGameText(2, 307));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 656:
+		case TYPE_WINE_PRESS:
 			if (frame == 1)
 				strcat(result.text, GetGameText(2, 308));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 649:
+		case TYPE_ARTIFACTS:
 			AppendTextEntry(name.text, frame, 0xe, 0x73);
 			break;
-		case 445:
+		case TYPE_SOUL_PRISM:
 			AppendTextEntry(name.text, frame, 8, 0x6b);
 			break;
-		case 296:
+		case TYPE_MAGIC_RINGS:
 			AppendTextEntry(name.text, frame, 4, 0xb8);
 			break;
-		case 887:
+		case TYPE_RING:
 			AppendTextEntry(name.text, frame, 6, 0xbc);
 			break;
-		case 692:
+		case TYPE_LUTE:
 			if (frame == 2)
 				strcat(result.text, GetGameText(2, 190));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 839:
+		case TYPE_HOURGLASS:
 			if (frame == 1)
 				strcat(result.text, GetGameText(2, 191));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 810:
+		case TYPE_BUCKET:
 			if (quality == 0)
 				AppendTextEntry(name.text, frame, 9, 91);
 			else if (frame == 1)
@@ -742,51 +731,51 @@ void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity)
 			else
 				AppendTextEntry(name.text, frame, 9, 91);
 			break;
-		case 377:
+		case TYPE_FOOD:
 			AppendTextEntry(name.text, frame, 0x20, 0x10);
 			break;
-		case 650:
+		case TYPE_SEXTANT:
 			AppendTextChoice(name.text, frame, 1, 0x30, 0x31);
 			break;
-		case 675:
+		case TYPE_DESK_ITEM:
 			AppendTextEntry(name.text, frame, 0x1c, 0x32);
 			break;
-		case 151:
+		case TYPE_ILLUSION_WALL_NS:
 			if (frame == 17)
 				strcat(result.text, GetGameText(2, 385));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 152:
+		case TYPE_ILLUSION_WALL_EW:
 			if (frame == 22)
 				strcat(result.text, GetGameText(2, 385));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 518:
+		case TYPE_GLASS_COUNTER_TOPS:
 			if (frame == 26)
 				strcat(result.text, GetGameText(2, 386));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 475:
+		case TYPE_SICKLY_WALL:
 			if (frame == 10)
 				strcat(result.text, GetGameText(2, 387));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 728:
+		case TYPE_FORCE_WALL:
 			if (frame == 4)
 				strcat(result.text, GetGameText(2, 387));
 			else
-				strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+				strcat(name.text, GetGameText(0, item->type()));
 			break;
-		case 721:
-		case 989:
+		case TYPE_M_AVATAR:
+		case TYPE_F_AVATAR:
 			strcat(result.text, GetGameText(2, 0x4e));
 			break;
 		default:
-			strcat(name.text, GetGameText(0, TYPE(ITEM(item->off))));
+			strcat(name.text, GetGameText(0, item->type()));
 			break;
 		}
 	}

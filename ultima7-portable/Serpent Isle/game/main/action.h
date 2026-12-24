@@ -50,6 +50,9 @@ struct Action {
 extern Action *ActionTable;
 extern uint8_t *const EmptyScript;
 extern int16_t ActionQueueTime;
+/* What the script queue last left on DOS's stack: the flags and place of the script it ran, or the slot it
+ * emptied or moved. A flanker beside the enemy reads it as a map spot. */
+extern int16_t StraySpotX, StraySpotY;
 char * DescribeScript(char *script);
 
 #endif

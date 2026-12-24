@@ -156,6 +156,11 @@ uint8_t *video_screen(void)
 	return (uint8_t *) last_pixels;
 }
 
+int16_t video_screen_width(void)
+{
+	return frame_width;
+}
+
 void video_refresh(bool force)
 {
 	if (last_pixels == NULL)

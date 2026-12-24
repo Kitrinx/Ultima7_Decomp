@@ -10,6 +10,7 @@
 #include "actitem.h"
 #include "search.h"
 #include "script.h"
+#include "typelist.h"
 
 /* Lab work: stir at the cauldron and now and then carry a potion to a table. */
 void far RunLabSchedule(objref *npc)
@@ -30,13 +31,13 @@ void far RunLabSchedule(objref *npc)
 			CUR_SCHED(npc).state++;
 		break;
 	case 3:
-		Npc_pushSchedule(npc, WORK_GRAB_ITEM, MakeTypeFrame(340 /* potion */, RollRandom(8)), 1, 0);
+		Npc_pushSchedule(npc, WORK_GRAB_ITEM, MakeTypeFrame(TYPE_POTION, RollRandom(8)), 1, 0);
 		break;
 	case 4:
 		if (IsBlocked(npc))
 			CUR_SCHED(npc).state = 1;
 		else
-			Npc_pushSchedule(npc, WORK_GOTO_ITEM, 995 /* cauldron */, -1, 0);
+			Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_CAULDRON, -1, 0);
 		break;
 	case 5:
 		if (IsBlocked(npc))
@@ -45,7 +46,7 @@ void far RunLabSchedule(objref *npc)
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_END));
 			if (RollChance(2)) {
-				FindNearestItem(&cauldron, Item_getX(*npc), Item_getY(*npc), 1, 0, 995 /* cauldron */, 0xff, 0xff);
+				FindNearestItem(&cauldron, Item_getX(*npc), Item_getY(*npc), 1, 0, TYPE_CAULDRON, 0xff, 0xff);
 				if (cauldron.found())
 					PostScriptToItem(&cauldron.current, MakeScript(SCRIPT_WAIT, 6, /* Borland: args right to left, random(91) wait before random(4) frame */
 						SCRIPT_FRAME, GenerateRandomIntegerInRange(4) + 1,
@@ -58,7 +59,7 @@ void far RunLabSchedule(objref *npc)
 			SCRIPT_END));
 		break;
 	case 7:
-		Npc_pushSchedule(npc, WORK_DROP_ITEM, 340 /* potion */, RollRandom(2) ? 1018 /* table */ : 1003 /* table */, 0);
+		Npc_pushSchedule(npc, WORK_DROP_ITEM, TYPE_POTION, RollRandom(2) ? TYPE_TABLE_4x2x2 : TYPE_TABLE_2x4x2, 0);
 		break;
 	case 8:
 		if (RollChance(4))

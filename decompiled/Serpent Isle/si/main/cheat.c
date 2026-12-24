@@ -48,6 +48,7 @@
 #include "item.h"
 #include "crime.h"
 #include "tools.h"
+#include "typelist.h"
 
 inline unsigned char IsNpcType(TypeFrame typeFrame)
 {
@@ -465,7 +466,7 @@ void EditNpcFlags(objref *npc)
 			PrintInRightPanel(27, 5, GetGameText(3, 106), GetGameText(5, 107), YN(Npc_hasZombieFlag(npc)));
 		else
 			PrintInRightPanel(27, 5, GetGameText(3, 106), GetGameText(5, 108), YN(Npc_hasFreezeFlag(npc)));
-		if (HasStatus(npc, NPC_IN_PARTY) && npc->type() != 747 && npc->type() != 658) {
+		if (HasStatus(npc, NPC_IN_PARTY) && npc->type() != TYPE_M_AUTOMATON && npc->type() != TYPE_F_AUTOMATON) {
 			PrintInRightPanel(27, 6, GetGameText(3, 112), GetGameText(5, 109), Npc_getTemperature(npc));
 			PrintInRightPanel(27, 7, GetGameText(3, 113), GetGameText(5, 110), GetClothingWarmth(*npc));
 		}
@@ -473,7 +474,8 @@ void EditNpcFlags(objref *npc)
 		PrintInRightPanel(14, 8, GetGameText(3, 106), GetGameText(5, 112), YN(Npc_hasTournamentFlag(npc)));
 		if (Item_isAvatar(npc)) {
 			PrintInRightPanel(27, 9, GetGameText(3, 106), GetGameText(5, 113), YN(Npc_hasPetraFlag(npc)));
-			PrintInRightPanel(14, 9, GetGameText(3, 106), GetGameText(5, 120), YN(FindShapeRecord(721) > 1029));
+			PrintInRightPanel(14, 9, GetGameText(3, 106), GetGameText(5, 120),
+				YN(FindShapeRecord(TYPE_M_AVATAR) > 1029));
 		}
 		PrintInRightPanel(1, 8, GetGameText(5, 116));
 		key = PromptForKey(GetGameText(5, 117));
@@ -630,7 +632,7 @@ void EditNpcFlags(objref *npc)
 			}
 			break;
 		case 'Y':
-			if (HasStatus(npc, NPC_IN_PARTY) && npc->type() != 658 && npc->type() != 747) {
+			if (HasStatus(npc, NPC_IN_PARTY) && npc->type() != TYPE_F_AUTOMATON && npc->type() != TYPE_M_AUTOMATON) {
 				cmd = PromptForIntegerWord(GetGameText(5, 115));
 				if (cmd >= 0 && cmd < 64)
 					Npc_setTemperature(npc, cmd);
@@ -688,14 +690,14 @@ void EditNpcFlags(objref *npc)
 			break;
 		case '7':
 			if (Item_isAvatar(npc)) {
-				if (FindShapeRecord(721) > 1029)
+				if (FindShapeRecord(TYPE_M_AVATAR) > 1029)
 					FindAvatarNpc();
 				else {
 					int shape = (2 - Npc_getSkinColor(npc)) * 2 + 1030;
 
 					if (!Npc_isMale(npc))
 						shape++;
-					RemapShapeRecord(721, shape);
+					RemapShapeRecord(TYPE_M_AVATAR, shape);
 				}
 			}
 			break;
@@ -822,7 +824,7 @@ void ModifyNpc(NPCRef *npc)
 		case 'P':
 			item = objref(GetItemInSlot(*npc, 1));
 			if (!item.valid()) {
-				CreateItemInContainer(&item, 602, *npc);    /* two-handed sword */
+				CreateItemInContainer(&item, TYPE_SWORD_2H, *npc);
 				EquipItem(item, *npc, 20, 0);
 				ConsoleShowMessage(GetGameText(5, 13));
 			} else {
@@ -1085,7 +1087,7 @@ void ShowDebugMenu(void)
 					YN((unsigned char)(NPC(&who)->typeFlagsHigh & 0x40)),
 					YN((unsigned char)(NPC(&who)->typeFlagsHigh & 0x80)),
 					YN(HasPath(who)),
-					YN((unsigned char)gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].solid),
+					YN((unsigned char)gItemTypeInfo[who.type()].solid),
 					YN(CanVisit(&who)));
 				PrintInLeftPanel(1, 2, GetGameText(3, 142),
 					Item_getHitPoints(&who),
@@ -1115,9 +1117,9 @@ void ShowDebugMenu(void)
 					YN(HasStatus(&who, NPC_PARALYZED)),
 					YN(HasStatus(&who, NPC_POISONED)),
 					YN(HasStatus(&who, NPC_PROTECTED)),
-					GetFootprintX(who.ptr()->asTypeFrame()) + 1,
-					GetFootprintY(who.ptr()->asTypeFrame()) + 1,
-					gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].height);
+					GetFootprintX(who.ptr()->getTypeFrame()) + 1,
+					GetFootprintY(who.ptr()->getTypeFrame()) + 1,
+					gItemTypeInfo[who.type()].height);
 				PrintInLeftPanel(1, 7, GetGameText(3, 146), /* Borland: args right to left, format last; 4 texts can wrap 6 buffers */
 					NPC(&who)->workType == WORK_COMBAT ? GetGameText(5, Item_getQuality(&who) + 47) : "None     ",
 					GetGameText(5, NPC(&who)->defaultAttackMode + 47),
@@ -1308,15 +1310,15 @@ void ShowReadableTexts(void)
 	switch (key = PromptForKey(GetGameText(5, 126))) {
 	case 'p':
 	case 'P':
-		CreateItem(&thing, TypeFrame(820));    /* plaque */
+		CreateItem(&thing, TypeFrame(TYPE_PLAQUE));
 		break;
 	case 'b':
 	case 'B':
-		CreateItem(&thing, TypeFrame(642));    /* book */
+		CreateItem(&thing, TypeFrame(TYPE_BOOK));
 		break;
 	case 'c':
 	case 'C':
-		CreateItem(&thing, TypeFrame(797));    /* scroll */
+		CreateItem(&thing, TypeFrame(TYPE_SCROLL));
 		break;
 	case 's':
 	case 'S':

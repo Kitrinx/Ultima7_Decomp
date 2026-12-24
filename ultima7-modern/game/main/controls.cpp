@@ -16,6 +16,7 @@
 #include "mouse.h"
 #include "camera.h"
 #include "systimer.h"
+#include "gumpmgr.h"
 #include "rules.h"
 
 void *operator new(size_t);
@@ -23,25 +24,6 @@ void operator delete(void *);
 
 struct View;
 struct Control;
-
-struct String {
-	char *str;
-	int16_t len;
-	String() { str = 0; len = 0; }
-	~String();
-	String &operator=(char *);
-};
-
-struct Caption : Control {
-	int16_t x, y;
-	String message;
-	Timer delay;
-	Caption();
-	Caption(int16_t, int16_t, char *);
-	void draw(View *);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-};
 
 struct Rect : Point {
 	int16_t x1, y1;
@@ -257,8 +239,10 @@ uint8_t ImageButton::handle(MouseState *state)
 	if (state->action == MOUSE_CLICK) {
 		while (!GameInput.isButtonReleased(1))
 			plat_yield();
+		mx = MouseState_getX(GetLastMouseState());
+		my = GetLastMouseState()->y;
 		if (!gShapeManager.isCursorInBounds(shape, frame, Point(x, y), Point(mx, my)))
-			return 0;
+			return GUMP_HANDLED;    /* let go outside */
 		PlaySoundSimple(SoundNumber(SFX_BUTTON_CLICK));
 		return BUTTON_CLICKED;
 	}

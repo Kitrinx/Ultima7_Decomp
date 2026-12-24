@@ -12,9 +12,6 @@
 
 #define CLASS_FLAGS(type) (ItemTypeClassFlags[ShapeInfo(type)->typeClass])
 
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
 inline void SetItemType(objref *r, int16_t type)
 {
 	Item_setShape(*r, type);
@@ -32,7 +29,7 @@ void UC_SetItemShape(Value *args, Value *)
 	int16_t x, y;
 	uint8_t z;
 	objref item = obj;
-	int16_t type = TypeFrame(newType).type();
+	int16_t type = ShapeArg(newType).type();
 
 	if (CLASS_FLAGS(Item_shape(item)) == CLASS_FLAGS(type)) {
 		if (!IsContained(&item)) {

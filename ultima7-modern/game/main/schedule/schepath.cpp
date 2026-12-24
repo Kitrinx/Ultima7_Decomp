@@ -16,6 +16,7 @@
 #include "combatai.h"
 #include "combmode.h"
 #include "usehook.h"
+#include "movepath.h"
 #include "rules.h"
 #include "camera.h"
 
@@ -25,10 +26,6 @@
 /* the usable's event when the walk is given up */
 #define EVENT_PATH_FAILED   14
 
-#define NPC(p)          GetNpcBufferForIbo(p)
-#define CUR_SCHED(p)    (NPC(p)->schedules[NPC(p)->currentSchedule])
-
-extern int16_t DiscardedPathLength[2];
 
 /* the NPCs walking for usecode, and how often each has tried */
 int16_t PathfindNpcs[10] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
@@ -89,61 +86,62 @@ void RunPathfindSchedule(objref *npc)
 			if (StartPath(*npc, x, y, z, 150, DiscardedPathLength, 0) == 0)
 				return;
 			/* walk toward the place in ever shorter hops */
-		next:
-			cx = Item_getX(*npc);
-			cy = Item_getY(*npc);
-			if (cx != x) {
-				if (cx < x) {
-					cx += step;
-					if (cx > x)
-						cx = x;
-				} else {
-					cx -= step;
-					if (cx < x)
-						cx = x;
-				}
-			}
-			if (cy != y) {
-				if (cy < y) {
-					cy += step;
-					if (cy > y)
-						cy = y;
-				} else {
-					cy -= step;
-					if (cy < y)
-						cy = y;
-				}
-			}
-			result = StartPath(*npc, cx, cy, z, 150, DiscardedPathLength, 0);
-			if (result != 2)
-				return;
-			if (step >= 6) {
-				step -= 4;
-				goto next;
-			}
-			{
-				/* stuck far from the avatar, where nobody sees: jump there */
-				if (!IsOutOfSight(Item_getX(AvatarRef), Item_getY(AvatarRef), Item_getZ(&AvatarRef), x, y, 0, 24) ||
-					!IsOutOfSight(Item_getX(AvatarRef), Item_getY(AvatarRef), Item_getZ(&AvatarRef), Item_getX(*npc),
-						Item_getY(*npc), Item_getZ(npc), 24))
-					goto close;
-				Item_move(npc, CellCoord(x), CellCoord(y));
-				return;
-			close:
-				if (NPC(npc)->iVr[1] & 0x100) {
-					if (GetDistance(Item_getX(*npc), Item_getY(*npc), Item_getZ(npc), x, y, 0) <= 2) {
-						END_WALK(NPC(npc)->iVr[1] & 0xff);
+			for (;;) {
+				cx = Item_getX(*npc);
+				cy = Item_getY(*npc);
+				if (cx != x) {
+					if (cx < x) {
+						cx += step;
+						if (cx > x)
+							cx = x;
 					} else {
-						FindItemInArea(&items, cx, cy, cx, cy, 0x20, -1, 255, 255);
-						if (items.found() && FindSpotNextToItem(npc, items.current, &cx, &cy, &spotZ)) {
-							result = StartPath(*npc, cx, cy, spotZ, 150, DiscardedPathLength, 0);
-							if (result == 0 || result == 1)
-								return;
+						cx -= step;
+						if (cx < x)
+							cx = x;
+					}
+				}
+				if (cy != y) {
+					if (cy < y) {
+						cy += step;
+						if (cy > y)
+							cy = y;
+					} else {
+						cy -= step;
+						if (cy < y)
+							cy = y;
+					}
+				}
+				result = StartPath(*npc, cx, cy, z, 150, DiscardedPathLength, 0);
+				if (result != 2)
+					return;
+				if (step >= 6) {
+					step -= 4;
+					continue;
+				} else {
+					/* stuck far from the avatar, where nobody sees: jump there */
+					if (!IsOutOfSight(Item_getX(AvatarRef), Item_getY(AvatarRef), Item_getZ(&AvatarRef), x, y, 0, 24) ||
+						!IsOutOfSight(Item_getX(AvatarRef), Item_getY(AvatarRef), Item_getZ(&AvatarRef), Item_getX(*npc),
+							Item_getY(*npc), Item_getZ(npc), 24))
+						goto close;
+					Item_move(npc, CellCoord(x), CellCoord(y));
+					return;
+				close:
+					if (NPC(npc)->iVr[1] & 0x100) {
+						if (GetDistance(Item_getX(*npc), Item_getY(*npc), Item_getZ(npc), x, y, 0) <= 2) {
+							END_WALK(NPC(npc)->iVr[1] & 0xff);
+						} else {
+							FindItemInArea(&items, cx, cy, cx, cy, 0x20, -1, 255, 255);
+							if (items.found() && FindSpotNextToItem(npc, items.current, &cx, &cy, &spotZ)) {
+								result = StartPath(*npc, cx, cy, spotZ, 150, DiscardedPathLength, 0);
+								if (result == 0 || result == 1)
+									return;
+							}
+							END_WALK(EVENT_PATH_FAILED);
 						}
+					} else {
 						END_WALK(EVENT_PATH_FAILED);
 					}
-				} else {
-					END_WALK(EVENT_PATH_FAILED);
+					break;
 				}
 			}
 			break;

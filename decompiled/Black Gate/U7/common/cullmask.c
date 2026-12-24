@@ -41,7 +41,7 @@ unsigned char CheatKeyWToggle = 1, CheatKeyDToggle = 0;
 
 inline unsigned char IsOccludedAt(objref *ref, int x, int y, int z, char flag)
 {
-	return IsShapeOccluded(ITEM(ref->off)->typeFrame, x, y, z, flag);
+	return IsShapeOccluded(ref->ptr()->typeFrame, x, y, z, flag);
 }
 
 WorldMask::WorldMask()
@@ -93,7 +93,7 @@ void AddOccluder(int off)
 
 	if (!OcclusionEnabled)
 		return;
-	TypeFrame shape = ITEM(ref.off)->typeFrame;
+	TypeFrame shape = ref.ptr()->typeFrame;
 	if (OcclusionTable.test(shape.bits & 0x3ff)) {
 		OccludersPresent = 1;
 		int width = (GetFootprintX(shape) + 1) * 2;

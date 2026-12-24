@@ -16,6 +16,7 @@
 #include "item.h"
 #include "mapview.h"
 #include "sprite.h"
+#include "bltshape.h"
 
 struct Point {
 	int16_t x0, y0;
@@ -27,27 +28,7 @@ struct Rect : Point {
 	Rect() : Point() { x1 = 0; y1 = 0; }
 };
 
-/* One bark, effect or projectile: drawn at a world spot, or offset from an item. */
-struct Bark {
-	int16_t shape;
-	uint8_t mode;
-	int16_t lifetime;
-	int16_t textHeight;
-	int16_t xOffset, yOffset;
-	int16_t item;
-	uint8_t frame;
-	Coord x, y;
-	int16_t dx, dy;
-	uint8_t flags;
-};
-
 struct View { int16_t id; int32_t rowTable; Rect bounds; };
-
-extern int16_t MakeShapeFromImage(int16_t);
-extern void ShapeManager_drawInViewport(ShapeManager *, int16_t, int16_t, int16_t, int16_t, int8_t, int16_t);
-extern int16_t ShapeManager_getFrameCount(ShapeManager *shapes, int16_t shape);
-
-#define IS_VALID(n) ((int8_t)((n) != 0))
 #define SIGN(v) ((v) > 0 ? 1 : (v) < 0 ? -1 : 0)
 
 int8_t DoRectsOverlap(struct Rect *a, struct Rect *b)
@@ -200,13 +181,13 @@ int16_t Sprite_initMovingEffect(Bark *s, Coord x, Coord y, int16_t dx, int16_t d
 
 void Sprite_free(Bark *s)
 {
-	if ((int8_t)(s->shape != -1)) {
+	if (s->active()) {
 		/* shapes built from text or images live in these blocks */
 		if ((s->shape >= FIRST_FILE_BLOCK && s->shape < FIRST_BLOCK) ||
 			(s->shape >= FIRST_BLOCK && s->shape < SHAPE_HANDLES)) {
 			gShapeManager.releaseBlock(s->shape);
 		}
-		if (IS_VALID(s->item)) {
+		if (s->hasItem()) {
 			ItemSpritesChanged--;
 		}
 		s->shape = -1;
@@ -216,12 +197,12 @@ void Sprite_free(Bark *s)
 int16_t Sprite_getScreenX(Bark *s)
 {
 	int16_t x;
-	if (IS_VALID(s->item))
+	if (s->hasItem())
 		x = Item_getX(objref(s->item));
 	else
 		x = s->x;
 	x = (x - (int16_t)gCamera.getCenterX()) * 8 + s->xOffset + 160;
-	if (IS_VALID(s->item))
+	if (s->hasItem())
 		x -= Item_getZ(&objref(s->item)) * 4;
 	return x;
 }
@@ -229,12 +210,12 @@ int16_t Sprite_getScreenX(Bark *s)
 int16_t Sprite_getScreenY(Bark *s)
 {
 	int16_t y;
-	if (IS_VALID(s->item))
+	if (s->hasItem())
 		y = Item_getY(objref(s->item));
 	else
 		y = s->y;
 	y = (y - (int16_t)gCamera.getCenterY()) * 8 + s->yOffset + 100;
-	if (IS_VALID(s->item))
+	if (s->hasItem())
 		y -= Item_getZ(&objref(s->item)) * 4;
 	return y;
 }
@@ -242,9 +223,9 @@ int16_t Sprite_getScreenY(Bark *s)
 void Sprite_getScreenPos(Bark *s, int16_t *x, int16_t *y)
 {
 	int16_t width, height;
-	if (IS_VALID(s->textHeight) && IS_VALID(s->item)) {
+	if (s->isText() && s->hasItem()) {
 		objref owner(s->item);
-		gShapeManager.getFrameSize(&width, &height, ITEM(owner.off)->typeFrame & 0x3ff, s->frame);
+		gShapeManager.getFrameSize(&width, &height, owner.type(), s->frame);
 		width = -width;
 		height = -(height + s->textHeight + 2);
 		if (GetMagnitude(width - s->xOffset) > 2) {

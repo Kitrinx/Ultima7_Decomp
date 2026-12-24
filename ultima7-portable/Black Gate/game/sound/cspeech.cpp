@@ -6,8 +6,7 @@
 #include "u7port.h"
 #include "cflxbuf.h"
 #include "rescache.h"
-
-extern RecordCache ShapeCache;
+#include "u7manage.h"
 
 uint8_t BorrowedSpeechCache::allocateBuffer(uint32_t size)
 {

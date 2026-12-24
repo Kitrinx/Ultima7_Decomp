@@ -19,9 +19,6 @@
 #include "gtimer.h"
 #include "sche.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /*
  * Talk: walk up to the avatar and start a conversation once close and in sight. An NPC that cannot
  * reach him goes back to what its schedule says it does at this hour, or wanders if it has none.

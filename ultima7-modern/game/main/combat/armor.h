@@ -4,7 +4,15 @@
 #include "lowlevel.h"
 #include "makemojo.h"
 
-struct ArmorRecord;
+/* One ARMOR.DAT record. */
+struct ArmorRecord {
+	int16_t type;
+	int8_t protection;
+	uint8_t unusedByte, immunities;
+	char unusedTail[5];
+	uint8_t immuneTo(uint8_t kind) { return (immunities >> kind) & 1; }
+};
+static_assert(sizeof(ArmorRecord) == 10, "ArmorRecord is read from a 10-byte file record");
 struct ShapeLookup;
 
 /* Armor records: 10-byte records in voodoo memory, the last one read kept in current. */
@@ -34,5 +42,14 @@ extern char ArmorFileName[];
 extern ArmorTable ArmorRecords;
 extern uint8_t ArmorCount;
 extern ShapeLookup ArmorLookup;
+
+/* An index into ArmorRecords; 0 is no armor. */
+struct ArmorRef {
+	int16_t index;
+	ArmorRef() {}
+	ArmorRef(int16_t n) { index = n; }
+	uint8_t isNull() { return index == 0; }
+	ArmorRecord *operator->() { return ArmorRecords.get(index); }
+};
 
 #endif

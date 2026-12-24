@@ -12,6 +12,7 @@
 #include "debug.h"
 #include "random.h"
 #include "init.h"
+#include "savegame.h"
 #include "plat.h"
 #include "gametype.h"
 #include "../blackgate/sound/bgsound.h"
@@ -95,7 +96,6 @@ int16_t SfxRelativeVolume[SFX_CHANNELS];
 uint16_t TimbreSize;
 TimbreRecord TimbreEntry;
 
-extern uint8_t SaveLoadActive;
 uint8_t IsAvatarDead();
 int16_t GetDominantHostileSide();
 
@@ -129,14 +129,15 @@ void * ReadTimbre(int16_t bank, int16_t patch)
 	int32_t count = sizeof(TimbreEntry);
 	int16_t file = DosOpen(TimbreFileName);
 
-	if (file == INT32_C(0))
+	if (file < 0)
 		AssertFail(__FILE__, 280);
 	int32_t position = 0;
 	do {
-		ReadFileBlock(file, position, count, &TimbreEntry);
-		position = position + count;
-		if (TimbreEntry.bank == -1)
+		if (ReadFileBlock(file, position, count, &TimbreEntry) != count || TimbreEntry.bank == -1) {
+			DosClose(file);
 			return 0;
+		}
+		position = position + count;
 	} while (TimbreEntry.bank != bank || TimbreEntry.patch != patch);
 	ReadFileBlock(file, TimbreEntry.offset, 2, &TimbreSize);
 	data = AllocateFarHeap(TimbreSize + 10, 0);
@@ -169,17 +170,19 @@ void LoadSequenceTimbres(HDRIVER driver, HSEQUENCE sequence, int16_t record)
 	}
 }
 
+/* An empty record leaves the song already in the buffer to play again; 0 when there is none. */
 uint8_t ReadMusicRecord(int16_t record, void *destination)
 {
+	uint8_t found;
 	Flex file;
 
 	if (file.open(BuildPath(StaticPath, MusicFileName, 0))) {
-		file.readRecord(record, destination, 0);
+		found = file.readRecord(record, destination, 0);
 		file.close();
 		if (!destination)
 			return 0;
 		else
-			return 1;
+			return found || memcmp(destination, "FORM", 4) == 0;
 	} else
 		return 0;
 }
@@ -362,8 +365,8 @@ extern "C" void PlaySfx(uint8_t number, uint16_t volume, int16_t pan)
 		return BgSound::PlaySfx(number, volume, pan, 0);
 	if (!SfxEnabled || number == SFX_NONE)
 		return;
-	if (number > SFX_LAST)
-		AssertFail(__FILE__, 877);
+	if (number >= SFX_LAST)         /* past the archive's effects */
+		return;
 	int16_t i = 0;
 	if (SpecialMusicPlaying) {
 		uint32_t remaining = Timer_getRemaining(&SfxInterval);
@@ -423,21 +426,16 @@ extern "C" void PlaySfx(uint8_t number, uint16_t volume, int16_t pan)
 			SfxNumbers[selected] = number;
 			SfxAge[selected] = SfxAgeCounter;
 			SfxAgeCounter++;
-		} else
-			goto done;
-	}
-done:
-	if (SfxAgeCounter > 65530) {
-		uint16_t minIndex = 0;
-		i = 0;
-		while (i < SFX_CHANNELS) {
-			if (SfxAge[i] < SfxAge[minIndex])
-				minIndex = i;
-			int16_t oldest = SfxAge[minIndex];
-			for (i = 0; i < SFX_CHANNELS; i++)
-				SfxAge[i] = SfxAge[i] - oldest;
-			i++;
 		}
+	}
+	if (SfxAgeCounter > 65530) {
+		uint16_t oldest = SfxAge[0];
+		for (i = 1; i < SFX_CHANNELS; i++)
+			if (SfxAge[i] < oldest)
+				oldest = SfxAge[i];
+		for (i = 0; i < SFX_CHANNELS; i++)
+			SfxAge[i] -= oldest;
+		SfxAgeCounter -= oldest;
 	}
 }
 

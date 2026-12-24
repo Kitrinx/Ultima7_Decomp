@@ -135,7 +135,7 @@ void SoundBlaster::stop()
 /* Start playing a sound from the first half of the buffer. */
 void SoundBlaster::play(SpeechCache *sound)
 {
-	if (!(uint8_t)sound->primed)
+	if (!sound->primed)
 		return;
 	setRate(sound->rate);
 	SpeechStreaming = sound->streaming;

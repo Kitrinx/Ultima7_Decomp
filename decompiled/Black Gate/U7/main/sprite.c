@@ -242,7 +242,7 @@ void far Sprite_getScreenPos(Sprite *s, int *x, int *y)
 	int width, height;
 	if (IS_VALID(s->textHeight) && IS_VALID(s->item)) {
 		objref owner(s->item);
-		gShapeManager.getFrameSize(&width, &height, ITEM(owner.off)->typeFrame & 0x3ff, s->frame);
+		gShapeManager.getFrameSize(&width, &height, owner.type(), s->frame);
 		width = -width;
 		height = -(height + s->textHeight + 2);
 		if (GetMagnitude(width - s->xOffset) > 2) {

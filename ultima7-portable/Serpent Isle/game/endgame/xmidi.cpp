@@ -34,7 +34,10 @@ void XmidiSequence::setDriver(SoundDriver *d)
 /* Registers sequence n of an XMIDI file in memory and installs the timbres it asks for. */
 void XmidiSequence::registerSequence(void *xmidi, int16_t n)
 {
-	Timbre timbre;
+	union {
+		Timbre timbre;
+		uint16_t request;
+	};
 	uint16_t size;
 
 	if (driver && handle == -1) {
@@ -47,7 +50,7 @@ void XmidiSequence::registerSequence(void *xmidi, int16_t n)
 			return;
 		}
 		for (;;) {
-			*(uint16_t *)&timbre = AIL_timbre_request(driver->getHandle(), handle);
+			request = AIL_timbre_request(driver->getHandle(), handle);
 			if (timbre.bank != -1)
 				driver->installTimbre(timbre);
 			else

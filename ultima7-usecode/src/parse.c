@@ -43,6 +43,7 @@ typedef struct Parser {
 	const void *context;
 
 	/* Per function. */
+	bool preserve_calls;      /* Its calls are compiled as written, right or wrong. */
 	uint16_t *links;
 	size_t link_count;
 	Slot *slots;              /* Data slots in first-reference order. */
@@ -60,6 +61,8 @@ typedef struct Parser {
 	long highest_local;       /* The highest slot the code uses, or -1. */
 	bool statement_start;     /* The next primary starts a statement. */
 	int top_call_returns;     /* What a statement's leading call returns: -1 unknown. */
+	U7Stmt *last_source_break;
+	U7Stmt *implicit_return;  /* The return the closing brace adds. */
 } Parser;
 
 static bool fail(Parser *parser, const char *what) {
@@ -546,18 +549,20 @@ static U7Expr *parse_named_call(Parser *parser, const char *name, size_t length,
 		expr->detail = (int32_t) expr->operand_count;
 		return expr;
 	}
-	/* A call the engine would run with the wrong stack is refused here. */
+	/* A call the engine would run with the wrong stack is refused, unless its caller
+	 * keeps a shipped mistake. */
 	int32_t expected = 0;
 	int32_t returns = -1;
 	char message[200];
-	if (resolve(parser, U7_NAME_ARGUMENTS, name, length, &expected) &&
+	if (!parser->preserve_calls &&
+			resolve(parser, U7_NAME_ARGUMENTS, name, length, &expected) &&
 			(size_t) expected != expr->operand_count) {
 		snprintf(message, sizeof message, "%.*s takes %d arguments, not %zu", (int) length,
 				name, (int) expected, expr->operand_count);
 		fail(parser, message);
 		return NULL;
 	}
-	if (!resolve(parser, U7_NAME_RETURNS, name, length, &returns)) {
+	if (parser->preserve_calls || !resolve(parser, U7_NAME_RETURNS, name, length, &returns)) {
 		returns = -1;
 	}
 	if (leading) {
@@ -1386,7 +1391,12 @@ static bool parse_readable_statement(Parser *parser, Loop *loop, bool *reachable
 		}
 		loop->broken = loop->broken || leaving;
 		*reachable = false;
-		return jump_to(parser, U7_STMT_BRANCH, 0x06U, leaving ? loop->end : loop->top) != NULL;
+		U7Stmt *statement = jump_to(parser, U7_STMT_BRANCH, 0x06U,
+				leaving ? loop->end : loop->top);
+		if (leaving) {
+			parser->last_source_break = statement;
+		}
+		return statement != NULL;
 	}
 	if (at_word(parser, "goto") || at_word(parser, "return") || at_word(parser, "terminate") ||
 			at_word(parser, "abort") || at_word(parser, "return_alt") ||
@@ -1438,6 +1448,36 @@ static bool resolve_labels(Parser *parser) {
 	return true;
 }
 
+/*
+ * A break with nothing after it but the routine's closing brace jumps nowhere, so
+ * the shipped code has none: loop { ... break; } }
+ */
+static void omit_tail_break(Parser *parser) {
+	if (parser->last_source_break == NULL || parser->implicit_return == NULL ||
+			parser->implicit_return->opcode != 0x25U || parser->block_count < 2U) {
+		return;
+	}
+	size_t end = parser->block_count - 1U;
+	Block *return_block = &parser->blocks[end];
+	Block *body = &parser->blocks[end - 1U];
+	U7Stmt *tail = parser->last_source_break;
+	if (return_block->count != 1U || return_block->first != parser->implicit_return ||
+			body->last != tail || tail->branch_target != end) {
+		return;
+	}
+	U7Stmt *previous = NULL;
+	for (U7Stmt *statement = body->first; statement != tail; statement = statement->next) {
+		previous = statement;
+	}
+	if (previous != NULL) {
+		previous->next = NULL;
+	} else {
+		body->first = NULL;
+	}
+	body->last = previous;
+	body->count -= 1U;
+}
+
 /* Keeps the function laid out so far, then clears the per-function state. */
 static bool finish_function(Parser *parser, bool ok, uint16_t id, uint16_t arguments,
 		uint16_t locals) {
@@ -1445,6 +1485,7 @@ static bool finish_function(Parser *parser, bool ok, uint16_t id, uint16_t argum
 		ok = resolve_labels(parser);
 	}
 	if (ok) {
+		omit_tail_break(parser);
 		U7ParsedFunction *grown = realloc(parser->parsed->functions,
 				(parser->parsed->count + 1U) * sizeof *grown);
 		if (grown != NULL) {
@@ -1483,6 +1524,8 @@ static bool finish_function(Parser *parser, bool ok, uint16_t id, uint16_t argum
 	parser->block_count = 0;
 	parser->open = false;
 	parser->label_count = 0;
+	parser->last_source_break = NULL;
+	parser->implicit_return = NULL;
 	return ok;
 }
 
@@ -1495,6 +1538,8 @@ static bool parse_function_name(Parser *parser, unsigned long *out_id) {
 	if (!take_name(parser, &name, &length)) {
 		return fail(parser, "expected a function name");
 	}
+	parser->preserve_calls = resolve(parser, U7_NAME_PRESERVE_CALLS, name, length, &value) &&
+			value == 1;
 	bool numbered = function_id(parser, name, length, &value);
 	if (take(parser, "#id")) {
 		return expect(parser, "(") && take_hex(parser, out_id) && expect(parser, ")");
@@ -1571,6 +1616,7 @@ static bool parse_record(Parser *parser, uint16_t id) {
 static bool parse_function(Parser *parser) {
 	unsigned long id = 0;
 	long number = 0;
+	parser->preserve_calls = false;
 
 	uint16_t arguments = 0;
 	bool closes_with_value = take_word(parser, "Function");
@@ -1657,9 +1703,12 @@ static bool parse_function(Parser *parser) {
 	parser->readable = !linear;
 	if (!linear) {
 		bool falls = true;
-		ok = parse_body(parser, NULL, &falls) &&
-				new_stmt(parser, here(parser), U7_STMT_RETURN,
-						closes_with_value ? 0x32U : 0x25U) != NULL;
+		ok = parse_body(parser, NULL, &falls);
+		if (ok) {
+			parser->implicit_return = new_stmt(parser, here(parser), U7_STMT_RETURN,
+					closes_with_value ? 0x32U : 0x25U);
+			ok = parser->implicit_return != NULL;
+		}
 	} else {
 		while (ok && !at_text(parser, "}")) {
 			if (take(parser, "label_")) {

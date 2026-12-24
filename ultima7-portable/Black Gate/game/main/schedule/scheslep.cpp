@@ -25,20 +25,12 @@
 #include "text.h"
 #include "camera.h"
 #include "type.h"
+#include "npcref.h"
+#include "movepath.h"
+#include "sche.h"
+#include "typelist.h"
 
-/* the two kinds of bed, and the gargoyle futons that stand in for them */
-#define TYPE_BED        1011
-#define TYPE_BED_2      696
-#define TYPE_FUTON      312
-#define TYPE_FUTON_2    363
-
-extern objref AvatarRef;
-extern int16_t DiscardedPathLength[2];
 /* the bed usecode sends the avatar to */
-extern int16_t NapBed;
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 /* the type of bed the sleeper has chosen */
 #define BED_TYPE(p) NPC(p)->scheduleValue
 
@@ -100,17 +92,17 @@ void RunSleepSchedule(objref *npc)
 		y = Item_getY(*npc);
 		z = GetItemZAndStuff(npc).z();
 		/* a sleeper one cell across fits a bed; a gargoyle needs a futon */
-		if (GetFootprintX(ITEM(npc->off)->asTypeFrame()) == 0 && GetFootprintY(ITEM(npc->off)->asTypeFrame()) == 0)
+		if (GetFootprintX(npc->ptr()->getTypeFrame()) == 0 && GetFootprintY(npc->ptr()->getTypeFrame()) == 0)
 			fitsBed = 1;
 		else
 			fitsBed = 0;
 		for (i = 0; i < 3; i++) {
 			if (fitsBed) {
-				FindNearestItem(&nearA, x, y, 25, 0, TYPE_BED, 0xff, i);
-				FindNearestItem(&nearB, x, y, 25, 0, TYPE_BED_2, 0xff, i);
+				FindNearestItem(&nearA, x, y, 25, 0, TYPE_BED_NS, 0xff, i);
+				FindNearestItem(&nearB, x, y, 25, 0, TYPE_BED_EW, 0xff, i);
 			} else {
-				FindNearestItem(&nearA, x, y, 25, 0, TYPE_FUTON, 0xff, i);
-				FindNearestItem(&nearB, x, y, 25, 0, TYPE_FUTON_2, 0xff, i);
+				FindNearestItem(&nearA, x, y, 25, 0, TYPE_GARGOYLE_FUTON_NS, 0xff, i);
+				FindNearestItem(&nearB, x, y, 25, 0, TYPE_GARGOYLE_FUTON_EW, 0xff, i);
 			}
 			if (!bestA.found() || GetDistance(x, y, z, Item_getX(nearA.current),
 					Item_getY(nearA.current), GetItemZAndStuff(&nearA.current).z()) <
@@ -124,20 +116,21 @@ void RunSleepSchedule(objref *npc)
 				bestB = nearB;
 		}
 		if (bestA.found() && !bestB.found())
-			BED_TYPE(npc) = fitsBed ? TYPE_BED : TYPE_FUTON;
+			BED_TYPE(npc) = fitsBed ? TYPE_BED_NS : TYPE_GARGOYLE_FUTON_NS;
 		else if (!bestA.found() && bestB.found())
-			BED_TYPE(npc) = fitsBed ? TYPE_BED_2 : TYPE_FUTON_2;
+			BED_TYPE(npc) = fitsBed ? TYPE_BED_EW : TYPE_GARGOYLE_FUTON_EW;
 		else if (!bestA.found() && !bestB.found()) {
 			CUR_SCHED(npc).state = 10;
 			break;
 		} else {
 			if (Item_greatestDeltaToItem(*npc, bestA.current) <=
 					Item_greatestDeltaToItem(*npc, bestB.current))
-				BED_TYPE(npc) = fitsBed ? TYPE_BED : TYPE_FUTON;
+				BED_TYPE(npc) = fitsBed ? TYPE_BED_NS : TYPE_GARGOYLE_FUTON_NS;
 			else
-				BED_TYPE(npc) = fitsBed ? TYPE_BED_2 : TYPE_FUTON_2;
+				BED_TYPE(npc) = fitsBed ? TYPE_BED_EW : TYPE_GARGOYLE_FUTON_EW;
 		}
-		chosen = BED_TYPE(npc) == TYPE_BED || BED_TYPE(npc) == TYPE_FUTON ? bestA.current.off : bestB.current.off;
+		chosen = BED_TYPE(npc) == TYPE_BED_NS
+			|| BED_TYPE(npc) == TYPE_GARGOYLE_FUTON_NS ? bestA.current.off : bestB.current.off;
 		if (UseSpotFinder.findUseSpot(npc, chosen, &x.value, &y.value, &z, &dir, -1)) {
 			result = StartPath(*npc, x, y, z, 100, DiscardedPathLength, 0);
 			NPC(npc)->direction = dir;
@@ -172,7 +165,7 @@ void RunSleepSchedule(objref *npc)
 		break;
 	case 6:
 		/* arrived: climb into the bed unless something lies on it */
-		if (GetFootprintX(ITEM(npc->off)->asTypeFrame()) == 0 && GetFootprintY(ITEM(npc->off)->asTypeFrame()) == 0)
+		if (GetFootprintX(npc->ptr()->getTypeFrame()) == 0 && GetFootprintY(npc->ptr()->getTypeFrame()) == 0)
 			fitsBed = 1;
 		else
 			fitsBed = 0;
@@ -198,12 +191,12 @@ void RunSleepSchedule(objref *npc)
 		}
 		if (fitsBed && bedTop.found() && bedTop.current.frame() & 1)
 			Item_setFrame(&bedTop.current, bedTop.current.frame() + 1);
-		if (bed.current.type() == TYPE_BED && bed.current.frame() == 17)
+		if (bed.current.type() == TYPE_BED_NS && bed.current.frame() == 17)
 			Item_move(npc, x + 1, y, z);
 		else
 			Item_move(npc, x, y, z);
 		/* the facing bits: lie along the bed */
-		if (BED_TYPE(npc) == TYPE_BED || BED_TYPE(npc) == TYPE_FUTON)
+		if (BED_TYPE(npc) == TYPE_BED_NS || BED_TYPE(npc) == TYPE_GARGOYLE_FUTON_NS)
 			NPC(npc)->changeFlags(7, 0);
 		else
 			NPC(npc)->changeFlags(7, 6);
@@ -218,7 +211,7 @@ void RunSleepSchedule(objref *npc)
 		} else
 			NPC(npc)->changeFlags(0, 0x80);
 		type = npc->type();
-		if (type == 317 /* ghost */ || type == 299 /* ghost */ || type == 519 /* liche */)
+		if (type == TYPE_M_GHOST || type == TYPE_F_GHOST || type == TYPE_LICHE)
 			CUR_SCHED(npc).state = 8;
 		else
 			CUR_SCHED(npc).state++;

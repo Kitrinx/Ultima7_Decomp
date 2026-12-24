@@ -77,7 +77,7 @@ inline void ClearRegionPending(unsigned char n)
 /* An item's type: the low 10 bits of its typeFrame. */
 inline unsigned ItemType(objref r)
 {
-	return ITEM(r.off)->typeFrame & 0x3ff;
+	return r.type();
 }
 
 char *ItemNodesSaver::name()

@@ -35,16 +35,16 @@ unsigned char far AreEnemies(objref *self, objref other)
 	int theirs = GetAlignment(&other);
 
 	switch (GetAlignment(self)) {
-	case 1:
-		if (theirs == 3 || theirs == 2)
+	case ALIGNMENT_GOOD:
+		if (theirs == ALIGNMENT_CHAOTIC || theirs == ALIGNMENT_EVIL)
 			return 1;
 		break;
-	case 2:
-		if (theirs == 3 || theirs == 1)
+	case ALIGNMENT_EVIL:
+		if (theirs == ALIGNMENT_CHAOTIC || theirs == ALIGNMENT_GOOD)
 			return 1;
 		break;
-	case 3:
-		if (theirs == 2 || theirs == 1)
+	case ALIGNMENT_CHAOTIC:
+		if (theirs == ALIGNMENT_EVIL || theirs == ALIGNMENT_GOOD)
 			return 1;
 		break;
 	}

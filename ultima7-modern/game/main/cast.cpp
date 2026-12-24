@@ -22,26 +22,13 @@
 #include "mapview.h"
 #include "spell.h"
 #include "cast.h"
+#include "item.h"
 #include "rules.h"
+#include "typelist.h"
 
-#define ITEM(ref) ((struct ItemRecord *)ItemAt((ref).off))
-#define TYPE(ref) Item_shape(ref)
-#define TYPE_CLASS(ref) (ShapeInfo(TYPE(ref))->typeClass)
+#define TYPE_CLASS(ref) (ShapeInfo((ref).type())->typeClass)
 #define IS_CLASS(ref, n) ((uint8_t)(TYPE_CLASS(ref) == (n)))
 
-/* A copy of a reference, made so its address can be passed on */
-struct RefCopy {
-	int16_t value;
-	RefCopy(objref item) { value = item.off; }
-};
-
-extern uint8_t IsItemDetached(objref *ref);
-extern int8_t Item_delete(objref *ref);
-extern void Item_storeQuantity(objref *, uint8_t);
-extern void Item_setFrame(objref *, int16_t);
-extern uint8_t Item_getQuantity(objref *ref);
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
 extern const uint16_t SpellReagents[];
 extern const uint16_t BgSpellReagents[];
 
@@ -70,7 +57,7 @@ uint8_t HasQuantityFrames(uint16_t type)
 
 void Item_setQuantity(objref item, int16_t quantity, uint8_t keepEmpty)
 {
-	uint16_t type = TYPE(item);
+	uint16_t type = item.type();
 	if (TYPE_CLASS(item) != TYPE_CLASS_QUANTITY) {
 		return;
 	}
@@ -105,11 +92,11 @@ uint8_t CanCastSpell(objref caster, int16_t spell, uint8_t useReagents, uint8_t 
 		if (useMana) {
 			int16_t circle = spell / 8;
 			SpellCost = HasLinearCircle() ? circle : circle + 1;
-			mana = GetMana((objref *)&RefCopy(caster));
+			mana = GetMana(&NPCRef(caster));
 			if (SpellCost > mana) {
 				return 0;
 			}
-			if (Npc_getLevel((objref *)&RefCopy(caster)) < circle) {
+			if (Npc_getLevel(&NPCRef(caster)) < circle) {
 				return 0;
 			}
 		}
@@ -117,7 +104,7 @@ uint8_t CanCastSpell(objref caster, int16_t spell, uint8_t useReagents, uint8_t 
 			for (int16_t reagent = 0; reagent < 11; reagent++) {
 				ReagentItems[reagent].off = 0;
 				if (NeedsReagent(spell, reagent)) {
-					if (FindItemInContainer(&found, caster, 0, 842, 255, reagent)) {    /* reagent */
+					if (FindItemInContainer(&found, caster, 0, TYPE_REAGENT, 255, reagent)) {
 						ReagentItems[reagent] = found.current;
 					} else {
 						return 0;
@@ -146,7 +133,7 @@ uint8_t TryToCastSpell(objref caster, int16_t spell, uint8_t useReagents, uint8_
 			}
 		}
 		if (useMana)
-			SetMana((objref *)&RefCopy(caster), GetMana((objref *)&RefCopy(caster)) - SpellCost);
+			SetMana(&NPCRef(caster), GetMana(&NPCRef(caster)) - SpellCost);
 	}
 	LeaveVehicle();
 	savedHack = HackMoverEnabled;
@@ -159,10 +146,10 @@ uint8_t TryToCastSpell(objref caster, int16_t spell, uint8_t useReagents, uint8_
 
 uint8_t HasReagentRing()
 {
-	ItemId right = GetItemInSlot(AvatarRef, 8);
-	ItemId left = GetItemInSlot(AvatarRef, 7);
-	int16_t rightType = TYPE(right);
-	int16_t leftType = TYPE(left);
+	objref right = GetItemInSlot(AvatarRef, 8);
+	objref left = GetItemInSlot(AvatarRef, 7);
+	int16_t rightType = right.type();
+	int16_t leftType = left.type();
 	int16_t rightFrame = Item_frame(right);
 	int16_t leftFrame = Item_frame(left);
 	if (IsReagentRing(rightType, rightFrame)) {
@@ -193,11 +180,11 @@ uint8_t CanAvatarReach(objref target, uint8_t ignoreRange)
 	stepZ = 1;
 	targetZ = Item_getZ(&target);
 	avatarZ = Item_getZ(&AvatarRef);
-	minZ = targetZ - ShapeInfo(TYPE(AvatarRef))->height - 1;
+	minZ = targetZ - ShapeInfo(AvatarRef.type())->height - 1;
 	if (minZ < 0) {
 		minZ = 0;
 	}
-	maxZ = targetZ + ShapeInfo(TYPE(target))->height + 1;
+	maxZ = targetZ + ShapeInfo(target.type())->height + 1;
 	if (maxZ > CeilingZ) {
 		maxZ = CeilingZ;
 	}

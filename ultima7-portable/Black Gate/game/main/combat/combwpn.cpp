@@ -27,29 +27,7 @@
 #include "item.h"
 #include "weapons.h"
 #include "ammo.h"
-
-struct WeaponRef {
-	int16_t index;
-	WeaponRef(int16_t n) { index = n; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-	uint8_t none() { return index == -1; }
-};
-struct AmmoRef {
-	int16_t index;
-	AmmoRef(int16_t n) { index = n; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-	uint8_t none() { return index == 0; }
-	uint8_t damageType() { return AmmoRecords.get(index)->damageType; }
-	uint8_t explodes() { return AmmoRecords.get(index)->explodes; }
-	uint8_t sleep() { return AmmoRecords.get(index)->sleep; }
-	uint8_t charm() { return AmmoRecords.get(index)->charm; }
-	uint8_t curse() { return AmmoRecords.get(index)->curse; }
-	uint8_t poison() { return AmmoRecords.get(index)->poison; }
-	uint8_t paralyze() { return AmmoRecords.get(index)->paralyze; }
-	uint8_t drainMana() { return AmmoRecords.get(index)->drainMana; }
-	uint8_t drainHealth() { return AmmoRecords.get(index)->drainHealth; }
-	uint8_t noDamage() { return AmmoRecords.get(index)->noDamage; }
-};
+#include "typelist.h"
 
 objref HitTargetItem;
 Coord HitX, HitY;
@@ -63,8 +41,8 @@ void ApplyMonsterHit(objref attacker, objref target, int8_t damage)
 {
 	NaturalDamage = damage;
 	HitTargetItem = target;
-	HitX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
-	HitY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
+	HitX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->getTypeFrame()) >> 1));
+	HitY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->getTypeFrame()) >> 1));
 	HitZ = Item_getZ(&target) + (gItemTypeInfo[target.type()].height >> 1);
 	HitFromExplosion = 0;
 	if (attacker.valid() && !attacker.isNpc())
@@ -93,8 +71,8 @@ void ApplyHitAtCoords(objref attacker, Coord x, Coord y, int16_t z, int16_t weap
 void ApplyWeaponHit(objref attacker, objref target, int16_t weapon, int16_t ammo, int16_t missile, uint8_t fromExplosion)
 {
 	HitTargetItem = target;
-	HitX = Coord(Item_getX(target) - (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
-	HitY = Coord(Item_getY(target) - (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
+	HitX = Coord(Item_getX(target) - (GetFootprintX(target.ptr()->getTypeFrame()) >> 1));
+	HitY = Coord(Item_getY(target) - (GetFootprintY(target.ptr()->getTypeFrame()) >> 1));
 	HitZ = Item_getZ(&target) + (gItemTypeInfo[target.type()].height >> 1);
 	HitSourceItem = missile;
 	HitFromExplosion = fromExplosion;
@@ -124,7 +102,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 		return;
 	resist = 16;
 	if (!attacker.isNpc() && !weapon.none()) {
-		if (weapon->type == 702 /* cannon */)
+		if (weapon->type == TYPE_CANNON)
 			attacker = AvatarRef;
 	}
 	if (attacker.isNpc()) {
@@ -136,7 +114,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 		(objref &)self = objref(0);
 		strength = 0;
 		intelligence = 16;
-		alignment = 3;
+		alignment = ALIGNMENT_CHAOTIC;
 	}
 	if (weapon.none()) {
 		damage = NaturalDamage;
@@ -157,7 +135,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 		drainMana = weapon->drainMana;
 		drainHealth = weapon->drainHealth;
 		effect7 = weapon->noDamage;
-		if (!ammo.none()) {
+		if (!ammo.isNull()) {
 			damage += ammo->damage;
 			if (ammo.damageType())
 				damageType = ammo.damageType();
@@ -209,7 +187,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 				result = DealDamage(strength, damage, damageType, HitTargetItem, self);
 			if (HitTargetItem.isNpc() && result != 0) {
 				if (HitTargetItem.multipart()) {
-					HitTargetItem = GetStrangeMoverTarget(HitTargetItem);
+					HitTargetItem = GetMultipartTarget(HitTargetItem);
 				}
 				NPCRef npc = HitTargetItem;
 				/* protection wards off the weapon's effects */
@@ -252,7 +230,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 void BreakHitItem(objref ref)
 {
 	int16_t type = ref.type();
-	if (type == 704 /* powder keg */)
+	if (type == TYPE_POWDER_KEG)
 		ExplodePowderKeg(ref);
 	else if (!PowderKegExploding)
 		RunUsable(4, ref, 0x626);

@@ -139,13 +139,13 @@ static void RetireScript(uint8_t *script)
 	if (ExecuteDepth > 0 && RetiredCount < RETIRED_LIMIT)
 		RetiredScripts[RetiredCount++] = script;
 	else
-		delete script;
+		delete[] script;
 }
 
 static void FreeRetiredScripts()
 {
 	while (RetiredCount > 0)
-		delete RetiredScripts[--RetiredCount];
+		delete[] RetiredScripts[--RetiredCount];
 }
 
 void Action::setScript(uint8_t *commands)
@@ -240,7 +240,7 @@ void Action::suppressBarks()
 			position += 2;
 			if (script[position] != '"')
 				script[position] = '_';
-			while (script[position++] != '"')
+			while (position < script[0] && script[position++] != '"')
 				;
 			break;
 		case 12:
@@ -362,7 +362,8 @@ void Action::executeScript(uint8_t immediate)
 					switch (command) {
 					case 5:     /* hold another action back a tick */
 						argument = script[nextPosition++];
-						ActionTable[argument].delay();
+						if (argument < ACTION_SLOTS)
+							ActionTable[argument].delay();
 						break;
 					case 10:    /* loop back to the start */
 						if (!immediate)

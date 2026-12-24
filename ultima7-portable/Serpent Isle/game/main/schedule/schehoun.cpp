@@ -19,11 +19,9 @@
 #include "combatai.h"
 #include "usehook.h"
 #include "script.h"
+#include "movepath.h"
+#include "typelist.h"
 
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FLAG(v, m) ((uint8_t) ((v) & (m)))
 
 /*
@@ -38,13 +36,13 @@ void DoWorkHound(objref *npc)
 	int16_t i;
 
 	switch (npc->type()) {
-	case 523 /* rat */:
+	case TYPE_RAT:
 		GetNpcIbo(&quarry, 27);
 		break;
-	case 537 /* wolf */:
+	case TYPE_WOLF:
 		for (i = 256; i < 356; i++) {
 			GetNpcIbo(&quarry, i);
-			if (quarry.type() == 537 && Npc_getMagic(&quarry) == 9)
+			if (quarry.type() == TYPE_WOLF && Npc_getMagic(&quarry) == 9)
 				break;
 		}
 		/* assigns rather than compares, so a wolf always gives up here */

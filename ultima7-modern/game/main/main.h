@@ -14,5 +14,6 @@ void MainGameLoop(void);
 #endif
 /* Holds world draws to the pace of the main loop's frame limiter. */
 void WaitForFrameTime(void);
+void ShowSquaresSailed(void);
 
 #endif

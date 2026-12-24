@@ -101,11 +101,9 @@ void FlexHeader::addWaste(int8_t flag, int32_t bytes)
 	waste += bytes;
 }
 
-int16_t FlexEntry::operator==(FlexEntry other)
+uint8_t FlexEntry::operator==(FlexEntry other)
 {
-	if (memcmp(this, &other, sizeof(FlexEntry)) == 0)
-		return 1;
-	return 0;
+	return memcmp(this, &other, sizeof(FlexEntry)) == 0;
 }
 
 int32_t Flex::getFileLength()

@@ -13,7 +13,7 @@ struct SoundDriver {
 	~SoundDriver();
 	uint8_t isOpen() { return handle != -1; }
 	uint8_t *loadTimbre(uint8_t bank, uint8_t patch);
-	void installTimbre(uint8_t bank, uint8_t patch);
+	uint8_t installTimbre(uint8_t bank, uint8_t patch);
 };
 
 /* An XMIDI file in memory and every sequence in it. */

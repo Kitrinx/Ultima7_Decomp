@@ -46,8 +46,6 @@ struct View : ViewId, ViewPixels {
 
 /* Slots 0-2 of the table hold views, slots 3-39 blocks; each keeps a 15-bit key and a flag
  * marking the block discardable. Key 0x7fff marks an anonymous block. */
-extern int16_t BlockSlotKeys[];
-
 inline uint16_t GetSlotKey(int16_t i) { return BlockSlotKeys[i] & 0x7fff; }
 inline uint8_t IsSlotInUse(int16_t i) { return GetSlotKey(i) != 0; }
 inline uint8_t IsAnonymousSlot(int16_t i) { return GetSlotKey(i) == 0x7fff; }
@@ -111,6 +109,9 @@ uint8_t U7ShapeManager::isFrameEmpty(int16_t shape, uint16_t f)
 	if ((uint16_t)(ShapeManager_getFrameCount(this, shape)) <= f)
 		return 1;
 	offset = PeekLong(frame(shape, f) + (f + 1) * sizeof(int32_t));
+	/* a missing shape read as all ones on DOS, so not empty */
+	if (cur == 0)
+		return 0;
 	width = PeekWord(cur->address + offset + 8);
 	return width == 0;
 }
@@ -463,7 +464,9 @@ void U7ShapeManager::getFrameSize(int16_t *w, int16_t *h, int16_t shape, int16_t
 	p->y0 = 0;
 	p->x1 = 0;
 	p->y1 = 0;
-	GetFrameBounds(&r, 0, 0, frame(shape, f), f, 1);
+	int32_t data = frame(shape, f);
+	if (data != 0)
+		GetFrameBounds(&r, 0, 0, data, f, 1);
 	*w = r.x1 - r.x0 + 1;
 	*h = r.y1 - r.y0 + 1;
 }
@@ -528,7 +531,7 @@ int16_t FindShapeRecord(int16_t shape)
 	ShapesFile.getEntry(shape, &entry);
 	for (i = 0; i < 1200; i++) {
 		ShapesFile.Flex::getEntry(i, &other);
-		if ((uint8_t)(other == entry))
+		if (other == entry)
 			return i;
 	}
 	/* no match: the original returned the last compare's 0 left in AX */

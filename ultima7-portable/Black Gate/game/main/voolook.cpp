@@ -19,8 +19,6 @@
 #include "debug.h"
 #include "voolook.h"
 
-struct ArmorRecord { uint16_t type; char unusedFields[8]; };
-
 int16_t LoadedWeaponCount;
 int16_t LoadedAmmoCount;
 int16_t LoadedArmorCount;

@@ -22,25 +22,12 @@
 #include "mapview.h"
 #include "spell.h"
 #include "cast.h"
+#include "item.h"
+#include "typelist.h"
 
-#define ITEM(ref) ((struct ItemRecord *)ItemAt((ref).off))
-#define TYPE(ref) (ITEM(ref)->typeFrame & 0x3ff)
-#define TYPE_CLASS(ref) (gItemTypeInfo[TYPE(ref)].typeClass)
+#define TYPE_CLASS(ref) (gItemTypeInfo[(ref).type()].typeClass)
 #define IS_CLASS(ref, n) ((uint8_t)(TYPE_CLASS(ref) == (n)))
 
-/* A copy of a reference, made so its address can be passed on */
-struct RefCopy {
-	int16_t value;
-	RefCopy(objref item) { value = item.off; }
-};
-
-extern uint8_t IsItemDetached(objref *ref);
-extern int8_t Item_delete(objref *ref);
-extern void Item_storeQuantity(objref *, uint8_t);
-extern void Item_setFrame(objref *, int16_t);
-extern uint8_t Item_getQuantity(objref *ref);
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
 extern const uint16_t SpellReagents[];
 
 int16_t SpellCost;
@@ -64,19 +51,19 @@ inline void SetMana(objref *npc, uint8_t mana)
 uint8_t HasQuantityFrames(uint16_t type)
 {
 	switch (type) {
-	case 417:   /* magic bolt */
-	case 554:   /* burst arrow */
-	case 556:   /* magic arrow */
-	case 558:   /* lucky arrow */
-	case 568:   /* Tseramed arrow */
-	case 591:
-	case 627:   /* lockpick */
-	case 644:   /* gold coin */
-	case 722:   /* arrow */
-	case 723:   /* bolt */
-	case 948:
-	case 951:
-	case 952:
+	case TYPE_MAGIC_BOLT:
+	case TYPE_BURST_ARROW:
+	case TYPE_MAGIC_ARROW:
+	case TYPE_LUCKY_ARROW:
+	case TYPE_TSERAMED_ARROW:
+	case TYPE_SERPENT_ARROW:
+	case TYPE_LOCKPICK:
+	case TYPE_GOLD_COINS:
+	case TYPE_ARROW:
+	case TYPE_BOLT:
+	case TYPE_FAWN_MONEY:
+	case TYPE_MONITOR_MONEY:
+	case TYPE_MOON_MONEY:
 		return 1;
 	default:
 		return 0;
@@ -85,7 +72,7 @@ uint8_t HasQuantityFrames(uint16_t type)
 
 void Item_setQuantity(objref item, int16_t quantity, uint8_t keepEmpty)
 {
-	uint16_t type = TYPE(item);
+	uint16_t type = item.type();
 	if (TYPE_CLASS(item) != TYPE_CLASS_QUANTITY) {
 		return;
 	}
@@ -98,21 +85,21 @@ void Item_setQuantity(objref item, int16_t quantity, uint8_t keepEmpty)
 	}
 	Item_storeQuantity(&item, quantity);
 	switch (type) {
-	case 417:   /* magic bolt */
-	case 554:   /* burst arrow */
-	case 556:   /* magic arrow */
-	case 558:   /* lucky arrow */
-	case 568:   /* Tseramed arrow */
-	case 591:
-	case 722:   /* arrow */
-	case 723:   /* bolt */
+	case TYPE_MAGIC_BOLT:
+	case TYPE_BURST_ARROW:
+	case TYPE_MAGIC_ARROW:
+	case TYPE_LUCKY_ARROW:
+	case TYPE_TSERAMED_ARROW:
+	case TYPE_SERPENT_ARROW:
+	case TYPE_ARROW:
+	case TYPE_BOLT:
 		frame = 24;
 		/* fall through */
-	case 948:
-	case 951:
-	case 952:
-	case 627:   /* lockpick */
-	case 644:   /* gold coin */
+	case TYPE_FAWN_MONEY:
+	case TYPE_MONITOR_MONEY:
+	case TYPE_MOON_MONEY:
+	case TYPE_LOCKPICK:
+	case TYPE_GOLD_COINS:
 		break;
 	default:
 		return;
@@ -137,11 +124,11 @@ uint8_t CanCastSpell(objref caster, int16_t spell, uint8_t useReagents, uint8_t 
 		if (useMana) {
 			int16_t circle = spell / 8;
 			SpellCost = circle + 1;
-			mana = GetMana((objref *)&RefCopy(caster));
+			mana = GetMana(&NPCRef(caster));
 			if (SpellCost > mana) {
 				return 0;
 			}
-			if (Npc_getLevel((objref *)&RefCopy(caster)) < circle) {
+			if (Npc_getLevel(&NPCRef(caster)) < circle) {
 				return 0;
 			}
 		}
@@ -149,7 +136,7 @@ uint8_t CanCastSpell(objref caster, int16_t spell, uint8_t useReagents, uint8_t 
 			for (int16_t reagent = 0; reagent < 11; reagent++) {
 				ReagentItems[reagent].off = 0;
 				if (NeedsReagent(spell, reagent)) {
-					if (FindItemInContainer(&found, caster, 0, 842, 255, reagent)) {    /* reagent */
+					if (FindItemInContainer(&found, caster, 0, TYPE_REAGENT, 255, reagent)) {
 						ReagentItems[reagent] = found.current;
 					} else {
 						return 0;
@@ -178,7 +165,7 @@ uint8_t TryToCastSpell(objref caster, int16_t spell, uint8_t useReagents, uint8_
 			}
 		}
 		if (useMana)
-			SetMana((objref *)&RefCopy(caster), GetMana((objref *)&RefCopy(caster)) - SpellCost);
+			SetMana(&NPCRef(caster), GetMana(&NPCRef(caster)) - SpellCost);
 	}
 	LeaveVehicle();
 	savedHack = HackMoverEnabled;
@@ -191,16 +178,16 @@ uint8_t TryToCastSpell(objref caster, int16_t spell, uint8_t useReagents, uint8_
 
 uint8_t HasReagentRing()
 {
-	ItemId right = GetItemInSlot(AvatarRef, 8);
-	ItemId left = GetItemInSlot(AvatarRef, 7);
-	int16_t rightType = TYPE(right);
-	int16_t leftType = TYPE(left);
-	int16_t rightFrame = (ITEM(right)->typeFrame & 0x7c00) >> 10;
-	int16_t leftFrame = (ITEM(left)->typeFrame & 0x7c00) >> 10;
-	if (rightType == 296 && rightFrame == 3) {
+	objref right = GetItemInSlot(AvatarRef, 8);
+	objref left = GetItemInSlot(AvatarRef, 7);
+	int16_t rightType = right.type();
+	int16_t leftType = left.type();
+	int16_t rightFrame = right.frame();
+	int16_t leftFrame = left.frame();
+	if (rightType == TYPE_MAGIC_RINGS && rightFrame == 3) {
 		return 1;
 	}
-	if (leftType == 296 && leftFrame == 3) {
+	if (leftType == TYPE_MAGIC_RINGS && leftFrame == 3) {
 		return 1;
 	}
 	return 0;
@@ -225,11 +212,11 @@ uint8_t CanAvatarReach(objref target, uint8_t ignoreRange)
 	stepZ = 1;
 	targetZ = Item_getZ(&target);
 	avatarZ = Item_getZ(&AvatarRef);
-	minZ = targetZ - gItemTypeInfo[TYPE(AvatarRef)].height - 1;
+	minZ = targetZ - gItemTypeInfo[AvatarRef.type()].height - 1;
 	if (minZ < 0) {
 		minZ = 0;
 	}
-	maxZ = targetZ + gItemTypeInfo[TYPE(target)].height + 1;
+	maxZ = targetZ + gItemTypeInfo[target.type()].height + 1;
 	if (maxZ > CeilingZ) {
 		maxZ = CeilingZ;
 	}
@@ -239,7 +226,7 @@ uint8_t CanAvatarReach(objref target, uint8_t ignoreRange)
 		maxZ = swap;
 		stepZ = -1;
 	}
-	minX = Item_getX(target) - GetFootprintX(ITEM(target)->asTypeFrame()) - 3;
+	minX = Item_getX(target) - GetFootprintX(target.ptr()->getTypeFrame()) - 3;
 	maxX = Item_getX(target) + 3;
 	if (Item_getX(AvatarRef) >= Item_getX(target)) {
 		int16_t swap = minX;
@@ -247,7 +234,7 @@ uint8_t CanAvatarReach(objref target, uint8_t ignoreRange)
 		maxX = swap;
 		stepX = -1;
 	}
-	minY = Item_getY(target) - GetFootprintY(ITEM(target)->asTypeFrame()) - 3;
+	minY = Item_getY(target) - GetFootprintY(target.ptr()->getTypeFrame()) - 3;
 	maxY = Item_getY(target) + 3;
 	if (Item_getY(AvatarRef) >= Item_getY(target)) {
 		int16_t swap = minY;
@@ -258,10 +245,10 @@ uint8_t CanAvatarReach(objref target, uint8_t ignoreRange)
 	for (x = minX; stepX == 1 ? x <= maxX : x >= maxX; x += stepX) {
 		for (y = minY; stepY == 1 ? y <= maxY : y >= maxY; y += stepY) {
 			for (z = minZ; stepZ == 1 ? z <= maxZ : z >= maxZ; z += stepZ) {
-				if (!IsTypeSupportedAt(x, y, z, ITEM(AvatarRef)->asTypeFrame())) {
+				if (!IsTypeSupportedAt(x, y, z, AvatarRef.ptr()->getTypeFrame())) {
 					continue;
 				}
-				if (IsTypeBlockedAt(x, y, z, ITEM(AvatarRef)->asTypeFrame())) {
+				if (IsTypeBlockedAt(x, y, z, AvatarRef.ptr()->getTypeFrame())) {
 					continue;
 				}
 				if (HasLineOfFireToCoords(target, x, y, z + 2)) {

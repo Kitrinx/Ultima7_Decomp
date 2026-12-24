@@ -45,11 +45,10 @@
 #include "script.h"
 #include "actqueue.h"
 #include "keyring.h"
+#include "u7sound.h"
 #include "usehook.h"
 #include "rules.h"
-
-extern objref Item_getContainer(objref *);
-extern objref GetContainedItem(objref *);
+#include "typelist.h"
 
 struct Rect : Point {
 	int16_t x1, y1;
@@ -58,23 +57,6 @@ struct Rect : Point {
 };
 
 inline uint8_t GetEquipmentSlot(uint16_t shape) { return ReadyRecords.get(ReadyLookup.get(shape))->slot; }
-
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_getQuantity(objref *ref);
-extern uint8_t Item_isOkayToTake(objref *);
-extern void Item_setOkayToTake(objref *);
-extern int16_t GetItemBeingDragged(objref *ref);
-extern uint8_t ZapDetachedItem(objref *ref);
-extern uint8_t CreateItem(objref *, TypeFrame);
-extern void Item_setFrame(objref *, int16_t);
-extern void Item_setQuality(objref *, int8_t);
-extern void Item_setTemporary(objref *);
-extern void Item_clearTemporary(objref *);
-extern int8_t Item_delete(objref *ref);
-extern uint8_t Item_getQualityFlags(objref *);
-extern void Item_setQualityFlags(objref *, uint8_t);
-extern "C" void PlaySfx(uint8_t number, uint16_t volume, int16_t pan);
 
 int16_t EarthquakeCount;
 uint8_t StompCounter = 0;
@@ -111,7 +93,7 @@ void PickWorldCoordsOnItem(int16_t x, int16_t y, Coord *wx, Coord *wy, int16_t *
 				x = x1;
 			if (y < y0)
 				y = y0;
-			else if (*wy > CellCoord(y1))     /* tests *wy, as shipped */
+			else if (y > y1)
 				y = y1;
 		}
 		ScreenToWorldCoords(x + rise, y + rise, &wx->value, &wy->value, flag);
@@ -139,7 +121,7 @@ int16_t CountHeldItems(int8_t allParty, objref container, int16_t type, int16_t 
 			if (FindItemInContainer(&found, PartyMembers[i], 0, type, quality, frame)) {
 				do {
 					if (!IsSealedContainer(Item_getContainer(&found.current).type())) {
-						if ((int16_t)Item_getQuantity(&found.current) == 0)
+						if (!Item_getQuantity(&found.current))
 							quantity++;
 						else
 							quantity += Item_getQuantity(&found.current);
@@ -151,7 +133,7 @@ int16_t CountHeldItems(int8_t allParty, objref container, int16_t type, int16_t 
 		if (FindItemInContainer(&found, container, 0, type, quality, frame)) {
 			do {
 				if (!IsSealedContainer(Item_getContainer(&found.current).type())) {
-					if ((int16_t)Item_getQuantity(&found.current) == 0)
+					if (!Item_getQuantity(&found.current))
 						quantity++;
 					else
 						quantity += Item_getQuantity(&found.current);
@@ -179,7 +161,7 @@ void MarkItemOkayToTake(objref item)
 	}
 }
 
-uint8_t AddKeyToKeyring(NPCRef owner, objref key)
+uint8_t AddKeyToKeyring(NPCRef owner, objref key, uint8_t mark)
 {
 	AreaSearch found;
 	uint8_t script[128];
@@ -191,6 +173,8 @@ uint8_t AddKeyToKeyring(NPCRef owner, objref key)
 			AppendScriptWord(script, GameUsecodeHook(GAME_SI, HOOK_KEY_REFUSED));
 			ActionQueue.add(found.current.off, (char *) script);
 		} else {
+			if (mark == MARK_TAKEN)
+				MarkItemOkayToTake(key);
 			KeyRing.add(Item_getQuality(&key));
 			if (!ZapDetachedItem(&key))
 				AssertFail(__FILE__, 311);
@@ -210,10 +194,10 @@ int16_t TryToPlaceItem(objref target, uint8_t combine, uint8_t mark)
 	if (target.isBody()) {
 		npc = target;
 		container = 0;
-		if ((uint8_t)((GetNpcBufferForIbo(&npc)->status & NPC_IN_PARTY) != 0) && mark)
+		if ((uint8_t)((GetNpcBufferForIbo(&npc)->status & NPC_IN_PARTY) != 0) && mark == MARK_GIVEN)
 			Item_setOkayToTake(&dragged);
 		Item_clearTemporary(&dragged);
-		if (dragged.type() == 641 && AddKeyToKeyring((NPCRef &) npc, dragged))
+		if (dragged.type() == TYPE_UNIQUE_KEY && AddKeyToKeyring((NPCRef &) npc, dragged, mark))
 			return 0;
 	} else {
 		container = target;
@@ -322,16 +306,21 @@ int16_t TryToPlaceItem(objref target, uint8_t combine, uint8_t mark)
 			}
 			if (error)
 				return error;
-			if (combine) {
-				objref child = GetContainedItem(&container);
-				while (child.valid()) {
-					if (CanStackWith(&child, dragged)) {
-						Item_setQuantity(child, Item_getQuantity(&child) + Item_getQuantity(&dragged), 0);
-						ZapDetachedItem(&dragged);
-						return 0;
-					}
-					child = objref(child.ptr()->next);
+		}
+		/* before it can join a stack and be gone */
+		if (mark == MARK_TAKEN && (inBody || Item_isOkayToTake(&outer))) {
+			MarkItemOkayToTake(dragged);
+			Item_clearTemporary(&dragged);
+		}
+		if (combine && !container.isBody()) {
+			objref child = GetContainedItem(&container);
+			while (child.valid()) {
+				if (CanStackWith(&child, dragged)) {
+					Item_setQuantity(child, Item_getQuantity(&child) + Item_getQuantity(&dragged), 0);
+					ZapDetachedItem(&dragged);
+					return 0;
 				}
+				child = objref(child.ptr()->next);
 			}
 		}
 		if (PlaceDraggedInContainer(&dragged, container)) {
@@ -516,7 +505,7 @@ uint8_t CanHoldBulk(objref container, objref item)
 void WearOffInvisibility(objref item)
 {
 	AreaSearch found;
-	FindItemInContainer(&found, item, 1, 296, 255, InvisibilityRingFrame());  /* ring of invisibility */
+	FindItemInContainer(&found, item, 1, TYPE_MAGIC_RINGS, 255, InvisibilityRingFrame());
 	if (found.current.valid()) {
 		if (GenerateRandomIntegerInRange(10000) >= 5)
 			return;

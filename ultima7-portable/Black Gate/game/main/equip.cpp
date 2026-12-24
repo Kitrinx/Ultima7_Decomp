@@ -23,45 +23,33 @@
 #include "voolook.h"
 #include "equip.h"
 #include "ready.h"
+#include "item.h"
+#include "typelist.h"
 
 #define NUM_EQUIP_SLOTS 12
 
 /* the address of an NPC's equipment slot in the equipment list */
 #define EQUIP_SLOT(npc, slot) (EquipList + (npc) * 24 + (slot) * 2)
 
-#define ITEM(off) ((struct ItemRecord *)ItemAt((off)))
-
 MemoryAddress EquipList;
 
-extern uint8_t Item_getQuantity(objref *ref);
-extern int8_t Item_delete(objref *ref);
-extern objref Item_getContainer(objref *);
-extern uint8_t Item_moveIntoContainer(objref *ref, objref container);
-extern void Item_markEquipped(objref *);
-extern void Item_setWeaponReady(objref *);
-
-#define CLASS_FLAGS(p) (ItemTypeClassFlags[gItemTypeInfo[(p)->typeFrame & 0x3ff].typeClass])
+#define CLASS_FLAGS(p) (ItemTypeClassFlags[gItemTypeInfo[(p).type()].typeClass])
 #define IS_NPC(p) ((uint8_t)((CLASS_FLAGS(p) & CLASS_NPC) != 0))
 #define HAS_CONTENTS(p) ((uint8_t)(CLASS_FLAGS(p) & CLASS_CONTENTS))
-
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_move(objref *, Loc, Loc, int16_t);
-extern void Item_move(objref *, uint8_t, int16_t);
 
 uint8_t HasEquipUsecode(objref item)
 {
 	uint16_t type;
 	if (!item.valid())
 		return 0;
-	type = ITEM(item.off)->typeFrame & 0x3ff;
+	type = item.type();
 	switch (type) {
-	case 296:   /* ring of invisibility */
-	case 298:   /* ring of regeneration */
-	case 336:   /* light source */
-	case 338:   /* lit light source */
-	case 595:   /* torch */
-	case 701:   /* lit torch */
+	case TYPE_RING_OF_INVISIBILITY:
+	case TYPE_RING_OF_REGENERATION:
+	case TYPE_LIGHTSOURCE:
+	case TYPE_LIT_LIGHTSOURCE:
+	case TYPE_TORCH:
+	case TYPE_LIT_TORCH:
 		return 1;
 	}
 	return 0;
@@ -86,7 +74,7 @@ uint8_t EquipItem(ItemId item, ItemId wearer, uint8_t slot, uint8_t combine)
 	int16_t npcNum;
 	ref.off = item.off;
 	unusedOwner.off = wearer.off;
-	npcNum = Item_getNpcNumber(&NPCRef(wearer.off));
+	npcNum = NPCRef(wearer).number();
 	if (npcNum != -1) {
 		/* slot 20 takes both hands, 21 both of slots 6 and 7 */
 		if (slot == 20)
@@ -119,7 +107,7 @@ uint8_t EquipItem(ItemId item, ItemId wearer, uint8_t slot, uint8_t combine)
 				PokeWord(EQUIP_SLOT(npcNum, slot), item.off);
 			Item_markEquipped(&ref);
 			if (slot == 1 || slot == 20) {
-				Item_setWeaponReady(&NPCRef(wearer.off));
+				Item_setWeaponReady(&NPCRef(wearer));
 			}
 			if (HasEquipUsecode(ref)) RunUsable(5, ref.off, -1);
 			return 1;
@@ -132,7 +120,7 @@ uint8_t CanEquipInSlot(objref item, ItemId wearer, uint8_t slot, uint8_t combine
 {
 	uint8_t needed;
 	uint16_t type;
-	type = ITEM(item.off)->typeFrame & 0x3ff;
+	type = item.type();
 	needed = ReadyRecords.get(ReadyLookup.get(type))->slot;
 	if (combine) {
 		objref existing;
@@ -140,8 +128,9 @@ uint8_t CanEquipInSlot(objref item, ItemId wearer, uint8_t slot, uint8_t combine
 		if (existing.valid()) return CanStackWith(&existing, item);
 	}
 	/* 551 fire sword, 553 firedoom staff */
-	if ((int8_t)gItemTypeInfo[type].light && slot != 1 && slot != 2 && type != 551 && type != 553) return 0;
-	if ((ITEM(item.off)->typeFrame & 0x3ff) == 704 && (slot == 1 || slot == 2)) return 0;   /* powder keg */
+	if ((int8_t)gItemTypeInfo[type].light && slot != 1 && slot != 2 && type != TYPE_FIRE_SWORD
+		&& type != TYPE_FIREDOOM_STAFF) return 0;
+	if (item.type() == TYPE_POWDER_KEG && (slot == 1 || slot == 2)) return 0;
 	if ((slot == 1 || slot == 2 || slot == 0) && needed != 20) needed = slot;
 	if (slot == 3) {
 		if (needed == 1 || needed == 2 || needed == 20)
@@ -181,13 +170,13 @@ void UnequipItem(ItemId id)
 	if (!(uint8_t)(GetItemKind(&item) >= 6)) return;
 	owner = Item_getContainer(&item);
 	Item_moveIntoContainer(&item, owner);
-	if (!IS_NPC(ITEM(owner.off))) return;
+	if (!IS_NPC(owner)) return;
 	if (!(uint8_t)((GetNpcBufferForIbo(&NPCRef(owner))->status & NPC_IN_PARTY) != 0)) return;
 	container = objref(GetItemInSlot(owner, 0));
-	if (!container.valid() || !HAS_CONTENTS(ITEM(container.off))) {
+	if (!container.valid() || !HAS_CONTENTS(container)) {
 		container = objref(GetItemInSlot(owner, 3));
 		if (container.valid()) {
-			if (!HAS_CONTENTS(ITEM(container.off)))
+			if (!HAS_CONTENTS(container))
 				Item_move(&item, Item_getX(owner), Item_getY(owner), Item_getZ(&owner));
 			else
 				Item_moveIntoContainer(&item, container);

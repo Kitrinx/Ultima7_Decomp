@@ -26,6 +26,7 @@
 #include "sprite.h"
 #include "voice.h"
 #include "convmgr.h"
+#include "typelist.h"
 
 extern View Viewport;
 
@@ -254,7 +255,7 @@ unsigned char OpenBook(int type)
 	int shape;
 
 	ConversationShown = 1;
-	if (type == 797) {
+	if (type == TYPE_SCROLL) {
 		type = 2;
 		shape = 55;
 	} else {

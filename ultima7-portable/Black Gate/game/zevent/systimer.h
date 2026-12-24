@@ -13,7 +13,18 @@ public:
 
 extern SysTimer SystemTimer;
 
-struct Stopwatch;
+extern uint32_t TickCount;
+
+/* A stopwatch that can be stopped and restarted. */
+struct Stopwatch {
+	int8_t running;
+	uint32_t startTime;
+	uint32_t total;
+	Stopwatch() { total = startTime = 0; }
+	void start() { total = 0; startTime = TickCount; running = 1; }
+	void begin() { startTime = TickCount; running = 1; }
+};
+
 /* A countdown in timer ticks: started at start, running for length. */
 struct Timer {
 	uint32_t start, length;
@@ -21,7 +32,6 @@ struct Timer {
 	Timer(uint32_t ticks) { start = 0; length = ticks; }
 };
 
-extern uint32_t TickCount;
 extern RedScreen RedScreenPicture;
 uint32_t Stopwatch_getElapsed(Stopwatch *w);
 void Timer_delay(Timer *t, uint32_t length);

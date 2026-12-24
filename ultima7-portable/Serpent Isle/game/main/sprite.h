@@ -1,13 +1,27 @@
 #ifndef SPRITE_H
 #define SPRITE_H
 
+#include "coord.h"
 #include "objref.h"
 #include "text.h"
 
-struct Coord;
-struct CellCoord;
 struct Rect;
-struct Bark;
+
+/* One bark, effect or projectile: drawn at a world spot, or offset from an item. */
+struct Bark {
+	int16_t shape;
+	uint8_t mode;
+	int16_t lifetime, textHeight, xOffset, yOffset, item;
+	uint8_t frame;
+	Coord x, y;
+	int16_t dx, dy;
+	uint8_t flags;
+	Bark() { shape = -1; }
+	uint8_t active() { return shape != -1; }
+	uint8_t isText() { return textHeight != 0; }
+	uint8_t hasItem() { return item != 0; }
+	void offset(int16_t x, int16_t y) { xOffset = x; yOffset = y; }
+};
 
 /* The table of on-screen sprites: barks, effects and projectiles. */
 struct SpriteManager {

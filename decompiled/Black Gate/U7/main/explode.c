@@ -3,7 +3,6 @@
  * Original folder unknown.
  */
 
-#include <dos.h>
 #include "lowlevel.h"
 #include "itemrec.h"
 #include "objref.h"
@@ -21,18 +20,18 @@
 #include "weapons.h"
 #include "ammo.h"
 #include "item.h"
+#include "typelist.h"
 
-#define ITEM(ref) ((ItemRecord far *)MK_FP(ItemBufferSegment, (ref).off))
-#define IS_NPC(ref) \
-	((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[ITEM(ref)->typeFrame & 0x3ff].typeClass] & CLASS_NPC) != 0))
+#define IS_NPC(ref) ((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[(ref).type()].typeClass] & CLASS_NPC) != 0))
 #define NPC_FLAG(ref, flag) ((unsigned char)((NPCRef(ref).buffer()->status & (flag)) != 0))
 
 /* each explosive type has an effect and a sound; each effect has a radius */
 unsigned char ExplosionRadii[] = { 3, 3, 3, 3, 7, 7, 3, 14, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 3, 3, 0, 6, 2 };
-int ExplosiveTypes[] = { 554, 769, 565, 856, 78, 621, 704, 639, 399, 702, 287, -1 };
+int ExplosiveTypes[] = { TYPE_BURST_ARROW, TYPE_SMOKEBOMB, TYPE_STARBURST, TYPE_FIRE_BOLT, TYPE_EXPLOSION,
+	TYPE_MAGIC_DELAYED_EXPLOSION, TYPE_POWDER_KEG, TYPE_MAGIC_DEATH_VORTEX, TYPE_MAGIC_ENERGY_MIST,
+	TYPE_CANNON, TYPE_MAGIC_SWORDSTRIKE, -1 };
 unsigned char ExplosionEffects[] = { 19, 6, 18, 5, 4, 4, 4, 8, 13, 4, 23, 5 };
 char ExplosionSounds[] = { 7, 36, 7, 65, 8, 9, 9, 63, 65, 9, 65, -1 };
-
 
 inline int PlaySprite(SpriteManager *manager, CellCoord x, CellCoord y, int dx, int dy, int shape, char frame,
 	int lifetime, char mode)
@@ -90,7 +89,7 @@ void Explode(objref attacker, Loc x, Loc y, int width, int weaponNum, int ammoNu
 	}
 
 	if (explosive) {
-		if (type == 639) {  /* death vortex */
+		if (type == TYPE_MAGIC_DEATH_VORTEX) {
 			if (projectile.valid()) {
 				int frame = Item_getQuality(&projectile);
 				frame = (frame + 1) & 15;

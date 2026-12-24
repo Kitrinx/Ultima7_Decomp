@@ -24,26 +24,24 @@
 #include "search.h"
 #include "movepath.h"
 #include "route.h"
+#include "combatai.h"
+#include "collide.h"
+#include "item.h"
+#include "typelist.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define ITEM(r) ((ItemRecord *)ItemAt((r).off))
-#define TYPE(r) (ITEM(r)->typeFrame & 0x3ff)
-#define FRAME(r) ((ITEM(r)->typeFrame & 0x7c00) >> 10)
-#define IS_NPC(r) ((int8_t)((ItemTypeClassFlags[gItemTypeInfo[TYPE(r)].typeClass] & CLASS_NPC) != 0))
-
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
+#define IS_NPC(r) ((int8_t)((ItemTypeClassFlags[gItemTypeInfo[(r).type()].typeClass] & CLASS_NPC) != 0))
 
 inline void SetItemTypeBits(objref *ref, int16_t type)
 {
-	uint16_t &bits = ITEM(*ref)->typeFrame;
+	uint16_t &bits = ref->ptr()->typeFrame;
 
 	bits = (type & 0x3ff) | (bits & 0xfc00);
 }
 
 inline void SetItemFrameBits(objref *ref, int16_t frame)
 {
-	uint16_t &bits = ITEM(*ref)->typeFrame;
+	uint16_t &bits = ref->ptr()->typeFrame;
 
 	bits = (bits & 0x83ff) | ((frame << 10) & 0x7c00);
 }
@@ -57,19 +55,7 @@ int16_t DiscardedPathLength[2]; /* callers pass its address as a path length */
 int16_t ArrivalUsecode, ArrivalItem, ArrivalEvent;
 int16_t FailureUsecode, FailureItem, FailureEvent;
 
-extern uint8_t Item_getQualityFlags(objref *);
 extern uint16_t GetCursorLength();
-
-extern uint8_t IsSentient(NPCRef &npc);
-inline uint8_t IsSentient(NPCRef &&npc) { return IsSentient(npc); }
-extern uint8_t Item_detach(objref *ref);
-extern uint8_t PlaceItem(objref *, Loc, Loc, int16_t);
-extern int16_t PlaceItem(objref *, Loc, Loc, int8_t);
-extern "C" int16_t Item_greatestDeltaToItem(objref &, objref);
-extern void Item_move(objref *, uint8_t, int16_t);
-
-extern uint8_t IsPointInItem(ItemId id, Coord x, Coord y, int16_t z);
-
 extern "C" void RunItemScript(uint8_t *, NPCRef);
 
 void StepAvatar(int8_t direction, int16_t count)
@@ -78,10 +64,10 @@ void StepAvatar(int8_t direction, int16_t count)
 
 	if (Autoroute != 0)
 		StopAutoroute(2);
-	if (!((uint8_t)Item_getQualityFlags(&AvatarRef) & 0x20)) {
+	if (!(Item_getQualityFlags(&AvatarRef) & 0x20)) {
 		if (CombatGroups.battleMusic | AvatarInCombat) {
-			while ((int8_t)(CombatGroups.movePoints[Item_getNpcNumber((objref *)&NPCRef(AvatarRef))] >= 16)) {
-				CombatGroups.movePoints[Item_getNpcNumber((objref *)&NPCRef(AvatarRef))] -= 16;
+			while ((int8_t)(CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] >= 16)) {
+				CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] -= 16;
 				MoveParty(direction);
 				if (GetCursorLength() == 1)
 					return;
@@ -102,7 +88,7 @@ Waypoint *PathStore::getWaypoint(int16_t index)
 uint8_t StartAutoroute(Coord x, Coord y, int8_t z, int16_t silent, int16_t callback, int16_t argument, int16_t event,
 	int8_t discard)
 {
-	int16_t length;
+	int16_t length = 0;
 
 	FailureUsecode = 0;
 	FailureItem = 0;
@@ -136,7 +122,7 @@ uint8_t StartAutoroute(Coord x, Coord y, int8_t z, int16_t silent, int16_t callb
 
 int8_t ContinueAutoroute()
 {
-	int8_t status;
+	int8_t status = 1;      /* still under way when no move points allow a step */
 	int8_t walking = 1;
 
 	if (Autoroute == 0 || (uint8_t)(Item_getQualityFlags(&AvatarRef) & 0x20))
@@ -144,9 +130,9 @@ int8_t ContinueAutoroute()
 	if (CombatGroups.battleMusic | AvatarInCombat) {
 		/* the loop's final false test left 0 for the return below */
 		walking = 0;
-		while ((int8_t)(CombatGroups.movePoints[Item_getNpcNumber((objref *)&NPCRef(AvatarRef))] >= 16)) {
+		while ((int8_t)(CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] >= 16)) {
 			status = Autoroute->walk(1);
-			CombatGroups.movePoints[Item_getNpcNumber((objref *)&NPCRef(AvatarRef))] -= 16;
+			CombatGroups.movePoints[Item_getNpcNumber(&NPCRef(AvatarRef))] -= 16;
 		}
 	} else {
 		status = Autoroute->walk(1);
@@ -293,58 +279,58 @@ void Route::toggleDoor()
 	int8_t paired = 0;
 	uint16_t type;
 
-	type = TYPE(held);
+	type = held.type();
 	x = Item_getX(held);
 	y = Item_getY(held);
 	z = Item_getZ(&held);
 	moveX = moveY = 0;
-	frame = FRAME(held);
+	frame = held.frame();
 	state = frame & 3;
 	if ((state != 1 && state != 0) || (IS_NPC(actor) && !IsSentient(actor))) {
-		if ((uint8_t)Item_isAvatar((objref *)&NPCRef(actor)))
+		if (Item_isAvatar(&NPCRef(actor)))
 			SpriteManager_barkOnItem(&gSpriteManager, actor, GetGameText(3, 212), 5, 15, 0);
 		held.off = 0;
 		return;
 	}
 	switch (type) {
-	case 376: newType = 270; break;     /* door */
-	case 270: newType = 376; break;     /* door */
-	case 433:                           /* door */
+	case TYPE_DOOR_NS: newType = TYPE_DOOR_EW; break;
+	case TYPE_DOOR_EW: newType = TYPE_DOOR_NS; break;
+	case TYPE_DDOOR_NS:
 		if (state == 1)
 			moveX = 3;
 		else
 			moveY = -3;
-		newType = 432;
+		newType = TYPE_DDOOR_EW;
 		break;
-	case 432:                           /* door */
+	case TYPE_DDOOR_EW:
 		if (state == 1)
 			moveY = 3;
 		else
 			moveX = -3;
-		newType = 433;
+		newType = TYPE_DDOOR_NS;
 		break;
-	case 246:
-		newType = 471;
+	case TYPE_SERPENT_DOOR_NS:
+		newType = TYPE_SERPENT_DOOR_EW;
 		paired = 1;
 		break;
-	case 471:
-		newType = 246;
+	case TYPE_SERPENT_DOOR_EW:
+		newType = TYPE_SERPENT_DOOR_NS;
 		paired = 1;
 		break;
-	case 516:
+	case TYPE_SERPENT_DDOOR_NS:
 		if (state == 1)
 			moveY = 3;
 		else
 			moveX = -3;
-		newType = 225;
+		newType = TYPE_SERPENT_DDOOR_EW;
 		paired = 1;
 		break;
-	case 225:
+	case TYPE_SERPENT_DDOOR_EW:
 		if (state == 1)
 			moveX = 3;
 		else
 			moveY = -3;
-		newType = 516;
+		newType = TYPE_SERPENT_DDOOR_NS;
 		paired = 1;
 		break;
 	default:
@@ -423,27 +409,26 @@ objref Route::findDoor(Coord x, Coord y, int8_t z, int8_t direction)
 {
 	Coord left, right, top, bottom;
 
-	left = Coord(x - GetFootprintX(ITEM(actor)->asTypeFrame()));
-	top = Coord(y - GetFootprintY(ITEM(actor)->asTypeFrame()));
+	left = Coord(x - GetFootprintX(actor.ptr()->getTypeFrame()));
+	top = Coord(y - GetFootprintY(actor.ptr()->getTypeFrame()));
 	right = x;
 	bottom = y;
 	objref result(0);
 	AreaSearch items;
 	FindItemInArea(&items, left, top, Coord(left + 7), Coord(top + 7), 0, -1, 255, 255);
 	while (items.current.valid()) {
-		if ((uint8_t)gItemTypeInfo[ITEM(items.current)->typeFrame & 0x3ff].door) {
+		if ((uint8_t)gItemTypeInfo[items.current.type()].door) {
 			for (Coord cx = left; cx <= right; ++cx) {
 				for (Coord cy = top; cy <= bottom; ++cy) {
 					if (IsPointInItem(items.current, cx, cy, z)) {
-						result.off = items.current.off;
-						goto found;
+						result = items.current;
+						return result;
 					}
 				}
 			}
 		}
 		FindItem(&items);
 	}
-found:
 	return result;
 }
 
@@ -456,7 +441,7 @@ int8_t Route::walk(int16_t steps)
 	int16_t length;
 	uint8_t moved;
 	int16_t maxSteps = 30;
-	uint8_t isAvatar = Item_isAvatar((objref *)&NPCRef(actor));
+	uint8_t isAvatar = Item_isAvatar(&NPCRef(actor));
 	Walker stepper(actor, destX, destY, destZ, 0);
 
 	for (int16_t i = 0; i < steps; ++i) {
@@ -566,7 +551,7 @@ int8_t Route::walk(int16_t steps)
 		checkDoorDistance();
 	}
 	if (IS_NPC(actor)) {
-		if (IsNpcUnconscious((objref *)&NPCRef(actor)))
+		if (IsNpcUnconscious(&NPCRef(actor)))
 			result = 2;
 	}
 	if (result != 2 && !isAvatar) {

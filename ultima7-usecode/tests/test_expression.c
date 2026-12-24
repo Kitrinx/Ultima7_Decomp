@@ -94,9 +94,59 @@ static void test_incoming_value_is_reported(void) {
 	u7_cfg_release(&cfg);
 }
 
+static void test_leftover_statements(bool leading) {
+	static const uint8_t before_assignment[] = {
+		0x1F, 0x07, 0x00,       /* push_word 7  */
+		0x1F, 0x0B, 0x00,       /* push_word 11 */
+		0x12, 0x00, 0x00,       /* pop_local L0 */
+		0x25
+	};
+	static const uint8_t after_assignment[] = {
+		0x1F, 0x0B, 0x00,       /* push_word 11 */
+		0x12, 0x00, 0x00,       /* pop_local L0 */
+		0x1F, 0x07, 0x00,       /* push_word 7  */
+		0x25
+	};
+	const uint8_t *code = leading ? before_assignment : after_assignment;
+	uint8_t record[128];
+	size_t size = build_record(record, "", 0U, 1U, code, sizeof before_assignment);
+	U7Function function;
+	U7Cfg cfg;
+	U7Lifted lifted;
+	check(u7_parse_function(record, size, 0, &function) == U7_OK, "leftover record parses");
+	check(u7_cfg_build(&function, &cfg) == U7_OK, "leftover graph builds");
+	check(u7_lift_function(&function, &cfg, NULL, NULL, &lifted) == U7_OK,
+			"leftover lift runs");
+	check(lifted.complete && lifted.self_contained && lifted.block_count == 1U,
+			"leftover lift needs no incoming values");
+	check(lifted.blocks[0].statement_count == 3U,
+			leading ? "leading leftover counts three statements" :
+			"trailing leftover counts three statements");
+	const U7Stmt *first = lifted.blocks[0].first;
+	const U7Stmt *second = first != NULL ? first->next : NULL;
+	const U7Stmt *third = second != NULL ? second->next : NULL;
+	const U7Stmt *discard = leading ? first : second;
+	const U7Stmt *assign = leading ? second : first;
+	check(discard != NULL && discard->kind == U7_STMT_DISCARD &&
+			discard->value != NULL && discard->value->kind == U7_EXPR_CONSTANT &&
+			discard->value->value == 7 && discard->offset == (leading ? 0U : 6U),
+			leading ? "leading discard retains its value and order" :
+			"trailing discard retains its value and order");
+	check(assign != NULL && assign->kind == U7_STMT_ASSIGN_LOCAL && assign->slot == 0 &&
+			assign->value != NULL && assign->value->kind == U7_EXPR_CONSTANT &&
+			assign->value->value == 11 && assign->offset == (leading ? 6U : 3U),
+			"assignment retains its value and order");
+	check(third != NULL && third->kind == U7_STMT_RETURN && third->offset == 9U &&
+			third->next == NULL, "return follows both values");
+	u7_lifted_release(&lifted);
+	u7_cfg_release(&cfg);
+}
+
 int main(void) {
 	test_assignment_tree();
 	test_incoming_value_is_reported();
+	test_leftover_statements(true);
+	test_leftover_statements(false);
 	if (failures == 0) {
 		printf("test_expression: all checks passed\n");
 	}

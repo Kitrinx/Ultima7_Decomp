@@ -26,12 +26,9 @@
 #include "mapview.h"
 #include "target.h"
 #include "spell.h"
+#include "typelist.h"
 
 #define USECODE_TIMER_COUNT 13
-
-/* the two body types */
-#define BODY_TYPE       400
-#define OTHER_BODY_TYPE 414
 
 extern GameTimer UsecodeTimers[USECODE_TIMER_COUNT];
 
@@ -43,7 +40,7 @@ void UC_ClearSpells(Value *args)
 	int item = ITEM_ARG(args - 1);
 	objref book = item;
 
-	ClearSpellbook((int *)&book);
+	ClearSpellbook(&book);
 }
 
 /* 0x66: add a spell to a spellbook; the result says whether it was new */
@@ -264,9 +261,9 @@ void UC_GetDeadParty(Value *args, Value *ret)
 		frame = (npc & 0x180) >> 7;
 		for (int kind = 0; kind <= 1; ++kind) {
 			if (kind == 0)
-				type = BODY_TYPE;
+				type = TYPE_NPC_BODY_1;
 			else
-				type = OTHER_BODY_TYPE;
+				type = TYPE_NPC_BODY_2;
 			FindItemInArea(&items, left, top, right, bottom, 0, type, frame, 255);
 			while (items.found()) {
 				if (Item_getQuantity(&items.current) == quality) {

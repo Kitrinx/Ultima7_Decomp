@@ -169,6 +169,7 @@ uint8_t AllocMusicBuffers(void)
 	if (MusicBuffer == 0)
 		return 0;
 	else {
+		*(uint8_t *)MusicBuffer = 0;    /* no song in it yet */
 		return 1;
 	}
 }

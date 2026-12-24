@@ -3,13 +3,16 @@
  * "STATIC\\u7ifix00." becomes <game>/static/U7IFIX00 when those are the names on disk.
  *
  * Writes go to the saves folder, <saves>/<Black Gate|Serpent Isle>, under the same relative
- * names; reads look there first, then in the game's folder, which is never written:
+ * names; reads look there first, then in the player's replacements for STATIC files, then in the
+ * game's folder, which is never written:
  *
  *   write STATIC\\ENDSTATS.DAT -> <saves>/Serpent Isle/STATIC/ENDSTATS.DAT
- *   read STATIC\\SHAPES.VGA    -> that name in <saves>, else <game>/STATIC/SHAPES.VGA
+ *   read STATIC\\SHAPES.VGA    -> that name in <saves>, else
+ *                                <data>/Replacements/Serpent Isle/SHAPES.VGA, else
+ *                                <game>/STATIC/SHAPES.VGA
  *
- * The game in progress (GAMEDAT), saved games, gameargs.dat and temporary files are read from
- * the saves folder only, so the original games' saves are not picked up.
+ * The game in progress (GAMEDAT), saved games and gameargs.dat are read from the saves folder
+ * only, so the original games' saves are not picked up. Temporary files (*.$$$) stay in memory.
  */
 #include <ctype.h>
 #include <stdio.h>
@@ -34,6 +37,7 @@
 
 #include "backend.h"
 #include "opl3score.h"
+#include "tempfiles.h"
 
 #define PATH_SIZE 1024
 #define NAME_SIZE 256
@@ -41,9 +45,12 @@
 
 enum { LAST_NONE, LAST_READ, LAST_WRITE };
 
+/* An open file: on disk (file) or a temporary one in memory (temp, at position). */
 typedef struct {
 	FILE *file;
 	int last;
+	temp_file *temp;
+	int32_t position;
 } handle;
 
 typedef struct {
@@ -252,7 +259,7 @@ static const char *last_part(const char *dos)
  * gameargs.dat and temporary files (*.$$$). These are never read from the game's folder. */
 static bool saves_only(const char *dos)
 {
-	const char *p = dos, *name = last_part(dos), *dot = strrchr(name, '.');
+	const char *p = dos, *name = last_part(dos);
 
 	if (isalpha((unsigned char) p[0]) && p[1] == ':')
 		p += 2;
@@ -260,7 +267,7 @@ static bool saves_only(const char *dos)
 		p++;
 	if (strncasecmp(p, "GAMEDAT", 7) == 0 && (p[7] == '\0' || is_separator(p[7])))
 		return true;
-	if (dot != NULL && strcmp(dot, ".$$$") == 0)
+	if (temp_is_name(name))
 		return true;
 	if (name != p)
 		return false;
@@ -268,10 +275,25 @@ static bool saves_only(const char *dos)
 		&& isdigit((unsigned char) name[4]) && isdigit((unsigned char) name[5]) && strcasecmp(name + 6, ".U7") == 0);
 }
 
-/* Where a read finds the name: the saves folder, then the game's folder. */
+/* The player's own copy of a STATIC file, from <data>/Replacements/<Black Gate|Serpent Isle>. */
+static bool resolve_replacement(int16_t game, const char *dos, char *path)
+{
+	const char *name = last_part(dos);
+	char dir[PATH_SIZE];
+
+	while (dos[0] == '.' && is_separator(dos[1]))
+		dos += 2;
+	if (strncasecmp(dos, "STATIC", 6) != 0 || !is_separator(dos[6]) || name != dos + 7)
+		return false;
+	snprintf(dir, sizeof dir, "%s/Replacements/%s", settings_data_dir(), game == 0 ? "Black Gate" : "Serpent Isle");
+	return resolve_in(dir, name, FIND, path) && is_file(path);
+}
+
+/* Where a read finds the name: the saves folder, the replacements, then the game's folder. */
 static bool resolve(const char *dos, char *path)
 {
 	return resolve_in(save_root(), dos, FIND, path)
+		|| resolve_replacement(plat_played_game(), dos, path)
 		|| (!saves_only(dos) && resolve_in(files_root(), dos, FIND, path));
 }
 
@@ -293,30 +315,86 @@ static bool resolve_write(const char *dos, char *path)
 
 /* ---- Handles ---- */
 
+/* Deletes the temporary files older versions left in the saves folder. A map region's is kept
+ * when the region has no other file. */
+static void remove_old_temp_files(void)
+{
+	static const char *const dirs[] = {"", "GAMEDAT\\"};
+
+	for (size_t i = 0; i < sizeof dirs / sizeof *dirs; i++) {
+		char name[32];
+		plat_find found;
+		int16_t more;
+
+		snprintf(name, sizeof name, "%s*.$$$", dirs[i]);
+		for (more = plat_find_first(name, &found); more; more = plat_find_next(&found)) {
+			snprintf(name, sizeof name, "%s%.*s", dirs[i], (int) strcspn(found.name, "."), found.name);
+			if (i == 1 && !plat_file_exists(name))
+				continue;
+			strcat(name, ".$$$");
+			plat_file_remove(name);
+		}
+	}
+}
+
 /* Closes whatever the last program left open. */
 void files_reset(void)
 {
 	for (int i = 1; i <= MAX_HANDLES; i++) {
 		if (handles[i].file != NULL)
 			fclose(handles[i].file);
-		handles[i].file = NULL;
-		handles[i].last = LAST_NONE;
+		handles[i] = (handle) {0};
 	}
+	temp_remove_all();
+	remove_old_temp_files();
+}
+
+/* A free handle, or -1. */
+static int16_t free_handle(void)
+{
+	for (int16_t i = 1; i <= MAX_HANDLES; i++) {
+		if (handles[i].file == NULL && handles[i].temp == NULL)
+			return i;
+	}
+	return -1;
 }
 
 static int16_t add_handle(FILE *file)
 {
+	int16_t i;
+
 	if (file == NULL)
 		return -1;
-	for (int16_t i = 1; i <= MAX_HANDLES; i++) {
-		if (handles[i].file == NULL) {
-			handles[i].file = file;
-			handles[i].last = LAST_NONE;
-			return i;
-		}
+	i = free_handle();
+	if (i < 0)
+		fclose(file);
+	else
+		handles[i] = (handle) {.file = file, .last = LAST_NONE};
+	return i;
+}
+
+static int16_t add_temp_handle(temp_file *temp)
+{
+	int16_t i = temp != NULL ? free_handle() : -1;
+
+	if (i >= 0)
+		handles[i] = (handle) {.temp = temp};
+	return i;
+}
+
+/* The handle when it is a temporary file's, else NULL. */
+static handle *temp_handle(int16_t file)
+{
+	return file >= 1 && file <= MAX_HANDLES && handles[file].temp != NULL ? &handles[file] : NULL;
+}
+
+static bool temp_is_open(const temp_file *temp)
+{
+	for (int i = 1; i <= MAX_HANDLES; i++) {
+		if (handles[i].temp == temp)
+			return true;
 	}
-	fclose(file);
-	return -1;
+	return false;
 }
 
 /* The handle's stream, ready for a read or a write. C needs a seek between the two. */
@@ -411,6 +489,8 @@ int16_t plat_file_open(const char *name, int16_t mode)
 	char path[PATH_SIZE];
 	FILE *config, *enhanced;
 
+	if (temp_is_name(name))
+		return add_temp_handle(temp_find(name));
 	if (is_sound_config(name) && (config = open_sound_config(name)) != NULL)
 		return add_handle(config);
 	/* Only the saves folder opens for writing; callers then fall back to reading. */
@@ -431,7 +511,8 @@ int16_t plat_game_file_open(int16_t game, const char *name)
 {
 	char path[PATH_SIZE];
 
-	if (!resolve_in(files_game_root(game), name, FIND, path) || !is_file(path))
+	if (!resolve_replacement(game, name, path)
+		&& (!resolve_in(files_game_root(game), name, FIND, path) || !is_file(path)))
 		return -1;
 	return add_handle(fopen(path, "rb"));
 }
@@ -509,6 +590,8 @@ int16_t plat_file_create(const char *name)
 {
 	char path[PATH_SIZE];
 
+	if (temp_is_name(name))
+		return free_handle() < 0 ? -1 : add_temp_handle(temp_create(name));
 	if (!resolve_write(name, path) || is_dir(path))
 		return -1;
 	return add_handle(fopen(path, "w+b"));
@@ -518,17 +601,23 @@ void plat_file_close(int16_t file)
 {
 	FILE *f = use_handle(file, LAST_NONE);
 
-	if (f != NULL) {
+	if (f != NULL)
 		fclose(f);
-		handles[file].file = NULL;
-	}
+	if (f != NULL || temp_handle(file) != NULL)
+		handles[file] = (handle) {0};
 }
 
 int32_t plat_file_read(int16_t file, void *buffer, int32_t count)
 {
 	FILE *f = use_handle(file, LAST_READ);
+	handle *t = temp_handle(file);
 	size_t n;
 
+	if (t != NULL && count >= 0) {
+		count = temp_read(t->temp, t->position, buffer, count);
+		t->position += count;
+		return count;
+	}
 	if (f == NULL || count < 0)
 		return -1;
 	n = fread(buffer, 1, (size_t) count, f);
@@ -538,11 +627,20 @@ int32_t plat_file_read(int16_t file, void *buffer, int32_t count)
 int32_t plat_file_write(int16_t file, const void *buffer, int32_t count)
 {
 	FILE *f = use_handle(file, LAST_WRITE);
+	handle *t = temp_handle(file);
 	size_t n;
 
+	if (t != NULL && count >= 0) {
+		count = temp_write(t->temp, t->position, buffer, count);
+		t->position += count > 0 ? count : 0;
+		return count;
+	}
 	if (f == NULL || count < 0)
 		return -1;
 	n = fwrite(buffer, 1, (size_t) count, f);
+	/* a full disk shows only once the bytes leave the buffer */
+	if (fflush(f) != 0)
+		n = 0;
 	return n == 0 && count > 0 ? -1 : (int32_t) n;
 }
 
@@ -550,7 +648,15 @@ int32_t plat_file_seek(int16_t file, int32_t offset, int16_t origin)
 {
 	FILE *f = use_handle(file, LAST_NONE);
 	int whence = origin == PLAT_SEEK_CUR ? SEEK_CUR : origin == PLAT_SEEK_END ? SEEK_END : SEEK_SET;
+	handle *t = temp_handle(file);
 
+	if (t != NULL) {
+		int64_t to = (int64_t) offset + (whence == SEEK_CUR ? t->position : whence == SEEK_END ? temp_size(t->temp) : 0);
+
+		if (to < 0 || to > INT32_MAX)
+			return -1;
+		return t->position = (int32_t) to;
+	}
 	if (f == NULL || fseek(f, offset, whence) != 0)
 		return -1;
 	return (int32_t) ftell(f);
@@ -561,6 +667,8 @@ int32_t plat_file_length(int16_t file)
 	FILE *f = use_handle(file, LAST_NONE);
 	long position, length;
 
+	if (temp_handle(file) != NULL)
+		return temp_size(handles[file].temp);
 	if (f == NULL)
 		return -1;
 	position = ftell(f);
@@ -575,6 +683,8 @@ int16_t plat_file_truncate(int16_t file)
 	FILE *f = use_handle(file, LAST_NONE);
 	long position;
 
+	if (temp_handle(file) != NULL)
+		return temp_set_size(handles[file].temp, handles[file].position);
 	if (f == NULL || fflush(f) != 0 || (position = ftell(f)) < 0)
 		return 0;
 #ifdef _WIN32
@@ -586,10 +696,36 @@ int16_t plat_file_truncate(int16_t file)
 
 /* ---- Names ---- */
 
+/* Puts the file from in place of to, if there is one. */
+static bool replace_file(const char *from, const char *to)
+{
+#ifdef _WIN32
+	return MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING);
+#else
+	return rename(from, to) == 0;
+#endif
+}
+
+/* Writes a temporary file to disk as to. An old file there stays until the new one is whole. */
+static bool save_temp(const temp_file *temp, const char *to)
+{
+	char path[PATH_SIZE];
+	int n = snprintf(path, sizeof path, "%s.NEW", to);
+
+	if (n >= (int) sizeof path || !temp_save(temp, path))
+		return false;
+	if (replace_file(path, to))
+		return true;
+	remove(path);
+	return false;
+}
+
 int16_t plat_file_exists(const char *name)
 {
 	char path[PATH_SIZE];
 
+	if (temp_is_name(name))
+		return temp_find(name) != NULL;
 	return resolve(name, path) && is_file(path);
 }
 
@@ -619,7 +755,14 @@ int16_t plat_dir_remove(const char *name)
 int16_t plat_file_remove(const char *name)
 {
 	char path[PATH_SIZE];
+	temp_file *temp = temp_is_name(name) ? temp_find(name) : NULL;
 
+	if (temp != NULL) {
+		if (temp_is_open(temp))
+			return 0;
+		temp_remove(temp);
+		return 1;
+	}
 	return resolve_in(save_root(), name, FIND, path) && is_file(path) && remove(path) == 0;
 }
 
@@ -628,6 +771,16 @@ int16_t plat_file_rename(const char *from, const char *to)
 	char from_path[PATH_SIZE];
 	char to_path[PATH_SIZE];
 
+	/* a temporary file takes the place of an existing one */
+	if (temp_is_name(from)) {
+		temp_file *temp = temp_find(from);
+
+		if (temp == NULL || temp_is_open(temp) || temp_is_name(to) || !resolve_write(to, to_path)
+			|| !save_temp(temp, to_path))
+			return 0;
+		temp_remove(temp);
+		return 1;
+	}
 	/* DOS refused to rename over an existing file. */
 	if (!resolve_in(save_root(), from, FIND, from_path) || !resolve_write(to, to_path)
 		|| stat_path(to_path, &(struct stat) {0}))

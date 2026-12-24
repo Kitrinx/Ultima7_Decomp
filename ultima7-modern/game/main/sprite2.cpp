@@ -15,28 +15,19 @@
 #include "mapview.h"
 #include "arena.h"
 #include "sprite.h"
+#include "bltshape.h"
+#include "barge.h"
 
-/* One bark, effect or projectile: drawn at a world spot, or offset from an item. */
-struct Bark {
-	int16_t shape;
-	uint8_t mode;
-	int16_t lifetime;
-	int16_t textHeight;
-	int16_t xOffset, yOffset;
-	int16_t item;
-	uint8_t frame;
-	Coord x, y;
-	int16_t dx, dy;
-	uint8_t flags;
-};
-
-extern void ShapeManager_drawInViewport(ShapeManager *, int16_t, int16_t, int16_t, int16_t, int8_t, int16_t);
-extern int16_t ShapeManager_getFrameCount(ShapeManager *shapes, int16_t shape);
+static void Sprite_draw(Bark *s, int16_t x, int16_t y)
+{
+	if (s->shape != 1026 || (InDungeon == 0 && CeilingZ >= 15))
+		ShapeManager_drawInViewport(&gShapeManager, x, y, s->shape, s->frame, s->frame >= 32, 0);
+}
 
 void Sprite_update(Bark *s, int8_t advance)
 {
 	int16_t x, y;
-	if ((int8_t)(s->shape != -1) == 0) {
+	if (s->active() == 0) {
 		return;
 	}
 	if (s->item != 0 && (int8_t)(GetItemKind(&objref(s->item)) >= LOCATION_CONTAINED)) {
@@ -47,13 +38,7 @@ void Sprite_update(Bark *s, int8_t advance)
 	if (advance == 0) {
 		return;
 	}
-	int8_t draw = 1;
-	if (s->shape == 1026 && (InDungeon != 0 || CeilingZ < 15)) {
-		draw = 0;
-	}
-	if (draw) {
-		ShapeManager_drawInViewport(&gShapeManager, x, y, s->shape, s->frame, s->frame >= 32, 0);
-	}
+	Sprite_draw(s, x, y);
 	Sprite_move(s);
 	switch (s->lifetime) {
 	case -1:    /* runs its frames once */
@@ -77,6 +62,24 @@ void Sprite_update(Bark *s, int8_t advance)
 		if (--s->lifetime <= 0) {
 			Sprite_free(s);
 		}
+	}
+}
+
+/* Draws the sprites where they are, without moving them on. */
+void DrawSpritesStill(Bark *sprites, int16_t count)
+{
+	for (; count != 0; count--, sprites++) {
+		int16_t x, y;
+
+		if (sprites->active() == 0
+			|| (sprites->item != 0 && (int8_t)(GetItemKind(&objref(sprites->item)) >= LOCATION_CONTAINED)))
+			continue;
+		Sprite_getScreenPos(sprites, &x, &y);
+		if (sprites->item != 0 && IsOnMovedBarge(sprites->item)) {
+			x -= LastBargeMove.behindX * 8;
+			y -= LastBargeMove.behindY * 8;
+		}
+		Sprite_draw(sprites, x, y);
 	}
 }
 

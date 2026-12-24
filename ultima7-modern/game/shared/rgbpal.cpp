@@ -130,8 +130,8 @@ void RgbPalette::load(char *flexName, int16_t i)
 	flex.open(flexName);
 	FlexEntry entry;
 	flex.getEntry(i, &entry);
-	if (entry.size > (int32_t) (PALETTE_COLORS * 3 * sizeof(int16_t)))
-		entry.size = PALETTE_COLORS * 3 * sizeof(int16_t);
+	if (entry.size > (int32_t) sizeof colors)
+		entry.size = sizeof colors;
 	flex.readEntry(&entry, colors, 0);
 	flex.close();
 }

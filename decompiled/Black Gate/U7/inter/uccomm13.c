@@ -14,7 +14,7 @@
 
 inline void SetItemType(objref *r, int type)
 {
-	unsigned far &f = ITEM(r->off)->typeFrame;
+	unsigned far &f = r->ptr()->typeFrame;
 	f = (type & 0x3ff) | (f & 0xfc00);
 }
 
@@ -32,7 +32,7 @@ void far UC_SetItemShape(Value *args, Value *)
 	objref item = obj;
 	int type = newType & 0x3ff;
 
-	if (CLASS_FLAGS(ITEM(item.off)->typeFrame) == CLASS_FLAGS(type)) {
+	if (CLASS_FLAGS(item.ptr()->typeFrame) == CLASS_FLAGS(type)) {
 		if (!IsContained(&item)) {
 			x = Item_getX(item);
 			y = Item_getY(item);

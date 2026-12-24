@@ -40,7 +40,7 @@ void *Answer::operator new(size_t)
 Answer::~Answer()
 {
 	if (text)
-		delete text;
+		delete[] text;
 }
 
 void AnswerList::append(char *s)

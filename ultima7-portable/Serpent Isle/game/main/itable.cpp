@@ -30,31 +30,21 @@
 #include "mapview.h"
 #include "u7ibuf.h"
 #include "itable.h"
+#include "item.h"
+#include "typelist.h"
 
 typedef uint8_t boolean;
-
-#define SHAPE_AMULET        955
-#define SHAPE_F_AUTOMATON   658
-#define SHAPE_M_AUTOMATON   747
-#define SHAPE_MANSPIDER     979
 
 /* where a type class 11 item stands, kept in its extra record */
 struct PositionRecord { uint8_t cellX, cellY, region; };
 
-extern int8_t Item_getHitPoints(objref *ref);
-extern void Item_setHitPoints(objref *, uint8_t);
-extern uint8_t Item_getQualityFlags(objref *);
-
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_move(objref *, Loc, Loc, int16_t);
 extern int16_t GetClothingWarmth(objref npc);
 
 /* Virtue stones and amulets remember where they were marked. */
 inline boolean KeepsPosition(objref *ref)
 {
-	return (uint8_t)(gItemTypeInfo[ref->ptr()->typeFrame & 0x3ff].typeClass == TYPE_CLASS_VIRTUE_STONE)
-		|| (ref->ptr()->typeFrame & 0x3ff) == SHAPE_AMULET;
+	return (uint8_t)(gItemTypeInfo[ref->type()].typeClass == TYPE_CLASS_VIRTUE_STONE)
+		|| ref->type() == TYPE_AMULET;
 }
 
 inline boolean HasNoHitPoints(objref *ref) { return Item_getHitPoints(ref) <= 0; }
@@ -237,7 +227,7 @@ void UpdateNPCStatus()
 					}
 				}
 				if (HasStatus(&ref, NPC_IN_PARTY) && GetNpcBufferForIbo(&ref)->food > 0 &&
-					ref.type() != SHAPE_F_AUTOMATON && ref.type() != SHAPE_M_AUTOMATON) {
+					ref.type() != TYPE_F_AUTOMATON && ref.type() != TYPE_M_AUTOMATON) {
 					--GetNpcBufferForIbo(&ref)->food;
 				}
 			}
@@ -250,7 +240,7 @@ void UpdateNPCStatus()
 					}
 				}
 				if (HasStatus(&ref, NPC_POISONED) && (GenerateRandomIntegerInRange(10000) < 5 ||
-					ref.type() == SHAPE_F_AUTOMATON || ref.type() == SHAPE_M_AUTOMATON)) {
+					ref.type() == TYPE_F_AUTOMATON || ref.type() == TYPE_M_AUTOMATON)) {
 					EndPoison(ref);
 				}
 				if (HasStatus(&ref, NPC_POISONED) && GenerateRandomIntegerInRange(1000) < 5 &&
@@ -285,7 +275,7 @@ void UpdateNPCStatus()
 				if (GetNpcBufferForIbo(&ref)->moving(0x10) &&
 					!HasStatus(&ref, NPC_ASLEEP) && !HasStatus(&ref, NPC_PARALYZED) &&
 					!GetItemFlags(&ref, 0x20) && GetNpcBufferForIbo(&ref)->workType != WORK_STAND &&
-					!(uint8_t)HasNPCStepped(Item_getNpcNumber(&ref))) {
+					!HasNPCStepped(Item_getNpcNumber(&ref))) {
 					ActionQueue.add(ref.off, (char *)MakeScript(SCRIPT_NO_HALT, 0x57, 1, 0xff, SCRIPT_END));
 				}
 				if (Item_getHitPoints(&ref) > 0 && GenerateRandomIntegerInRange(1000) < 100) {
@@ -296,18 +286,18 @@ void UpdateNPCStatus()
 					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~0x40;
 					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~0x80;
 					type = ref.type();
-					ChangeStatus(&ref, 0x18, 0x18);   /* alignment: chaotic */
+					ChangeStatus(&ref, 0x18, ALIGNMENT_CHAOTIC << 3);
 					if (GetNpcBufferForIbo(&ref)->workType != WORK_WAIT) {
-						Npc_setSchedule(&ref, type == SHAPE_MANSPIDER || RollChance(4) ? 0 : 12);
+						Npc_setSchedule(&ref, type == TYPE_MANSPIDER || RollChance(4) ? 0 : 12);
 						GetNpcBufferForIbo(&ref)->schedules[GetNpcBufferForIbo(&ref)->currentSchedule].state = 1;
 					}
 				}
 				if (HasStatus(&ref, NPC_IN_PARTY)) {
 					NPCRef avatar;
 					GetNpcIbo(&avatar, 0);
-					if ((ref.type() != SHAPE_F_AUTOMATON ||
-						ref.type() == SHAPE_F_AUTOMATON && Npc_hasPetraFlag(&AvatarRef)) &&
-						ref.type() != SHAPE_M_AUTOMATON &&
+					if ((ref.type() != TYPE_F_AUTOMATON ||
+						ref.type() == TYPE_F_AUTOMATON && Npc_hasPetraFlag(&AvatarRef)) &&
+						ref.type() != TYPE_M_AUTOMATON &&
 						(!ref.isAvatar() || ref.isAvatar() && !Npc_hasPetraFlag(&ref))) {
 						/* The packed mana counts how cold the NPC is; the barks are text 1/158-197. */
 						int16_t bark = -1;
@@ -375,7 +365,7 @@ void UpdateNPCStatus()
 							&& GenerateRandomIntegerInRange(1000) < 15) {
 							ReduceHealth(ref, 1, 3, 0);
 						}
-					} else if (ref.type() != SHAPE_F_AUTOMATON && ref.type() != SHAPE_M_AUTOMATON) {
+					} else if (ref.type() != TYPE_F_AUTOMATON && ref.type() != TYPE_M_AUTOMATON) {
 						if (IsHungry(&ref)) {
 							if (GenerateRandomIntegerInRange(1000) < 4) {
 								SpriteManager_barkOnItem(&gSpriteManager, ref.off,
@@ -429,10 +419,10 @@ uint16_t GetCursorLength()
 
 void HideMarkerShapes()
 {
-	RemapShapeRecord(275, 239);
-	RemapShapeRecord(200, 239);
-	RemapShapeRecord(961, 239);
-	RemapShapeRecord(607, 239);
+	RemapShapeRecord(TYPE_EGG, TYPE_BLANK);
+	RemapShapeRecord(TYPE_TRAP, TYPE_BLANK);
+	RemapShapeRecord(TYPE_BARGE, TYPE_BLANK);
+	RemapShapeRecord(TYPE_PATH, TYPE_BLANK);
 }
 
 uint8_t PostItemScript(uint8_t *script, objref ref)

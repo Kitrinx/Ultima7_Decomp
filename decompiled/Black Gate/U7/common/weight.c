@@ -8,16 +8,13 @@
 #include "memapi.h"
 #include "npcref.h"
 #include "type.h"
+#include "typelist.h"
 
-#define ITEM_TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[ITEM_TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
 #define HAS_CONTENTS(rec) ((char) (CLASS_FLAGS(rec) & CLASS_CONTENTS))
 
 #define TYPE_COUNT 1024
-
-#define GOLD_COIN 644
-#define REAGENT 842
 
 /* weight and bulk of a type */
 struct WeightVolume {
@@ -29,7 +26,7 @@ WeightVolume far *TypeWeightVolumes;
 
 inline char IsTypeClass(NPCRef r, int typeClass)
 {
-	return TYPE_CLASS(ITEM(r.off)) == typeClass;
+	return TYPE_CLASS(r) == typeClass;
 }
 
 int far GetItemTypeWeight(int type)
@@ -44,12 +41,12 @@ int far Item_getWeight(objref item)
 	char stackable;
 	int weight;
 
-	type = ITEM_TYPE(ITEM(item.off));
+	type = item.type();
 	stackable = gItemTypeInfo[type].typeClass == TYPE_CLASS_QUANTITY;
 	weight = GetItemTypeWeight(type);
 	if (stackable) {
 		weight *= Item_getQuantity(&item);
-		if (type == GOLD_COIN || type == REAGENT)
+		if (type == TYPE_GOLD_COINS || type == TYPE_REAGENT)
 			weight /= 10;
 		if (weight == 0)
 			weight = 1;
@@ -80,7 +77,7 @@ int far DetermineWeightOfContents(objref item)
 {
 	int weight = 0;
 
-	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || HAS_CONTENTS(ITEM(item.off)))) {
+	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || HAS_CONTENTS(item))) {
 		objref child = GetContainedItem(&item);
 
 		while (child.valid()) {
@@ -96,11 +93,11 @@ int far DetermineBulkOfContents(objref item)
 {
 	int bulk = 0;
 
-	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || HAS_CONTENTS(ITEM(item.off)))) {
+	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || HAS_CONTENTS(item))) {
 		objref child = GetContainedItem(&item);
 
 		while (child.valid()) {
-			bulk += GetItemTypeBulk(ITEM_TYPE(ITEM(child.off)));
+			bulk += GetItemTypeBulk(child.type());
 			child = child.next();
 		}
 	}

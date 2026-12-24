@@ -27,6 +27,7 @@ public:
 	int16_t hold;           /* steps left before the clock runs again */
 
 	uint8_t running() { return hold == 0; }
+	int8_t onTheHour() { return ticks % TICKS_PER_HOUR == 0; }
 	GameTimer();
 	GameTimer(int16_t hour, int16_t step) { init(hour, step); }
 	void init(int16_t hour, int16_t step);

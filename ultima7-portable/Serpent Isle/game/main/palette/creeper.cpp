@@ -14,9 +14,8 @@
 #include "vidmode.h"
 #include "debug.h"
 #include "creeper.h"
-#include "memapi.h"
-
-extern "C" void PlaySfx(uint8_t number, uint16_t volume, int16_t pan);
+#include "arena.h"
+#include "u7sound.h"
 
 PaletteResource RedPalette;
 PaletteResource DarkPalette;
@@ -181,16 +180,14 @@ uint8_t Creeper_stepAndShow(Creeper *creeper)
 	return 0;
 }
 
-/* The effect colors live in the creeper, outside linear memory, so they are converted
- * through a far heap buffer. */
-static void *scratch = 0;
-
+/* PaletteWordsToBytes for the effect colors, which live in the creeper, outside linear memory. */
 static void WordsToColors(RgbColor *dest, int32_t src)
 {
-	if (scratch == 0 && (scratch = AllocateFarHeap(256 * sizeof(RgbColor), 0)) == 0)
-		ReportOutOfFarMemory();
-	PaletteWordsToBytes(PointerToLinear(scratch), src);
-	memcpy(dest, scratch, 256 * sizeof(RgbColor));
+	uint8_t *bytes = (uint8_t *) dest;
+	int16_t i;
+
+	for (i = 0; i < 256 * (int16_t) sizeof(RgbColor); i++)
+		bytes[i] = (uint8_t) (LinearGet16(src + i * 2) >> 8);
 }
 
 /* play one step of an effect; continuing is 0 on its first step */
@@ -337,7 +334,6 @@ extern "C" void ResetCreeperGlobals(void)
 	memset((void *)&RedRampPalette, 0, sizeof(RedRampPalette));
 	memset((void *)&LivePalette, 0, sizeof(LivePalette));
 	EffectCountdown = 0;
-	scratch = 0;
 }
 
 extern "C" void ConstructCreeperGlobals(void)

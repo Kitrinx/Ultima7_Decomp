@@ -3,7 +3,6 @@
  * Original folder unknown.
  */
 
-#include <dos.h>
 #include "iteminfo.h"
 #include "itemrec.h"
 #include "u7npc.h"
@@ -22,17 +21,14 @@
 extern char far Item_delete(objref *ref);
 extern unsigned char far Item_move(objref *, CellCoord, CellCoord);
 
-#define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
-
-#define TYPE(off) (ITEM(off)->typeFrame & 0x3ff)
-#define TYPE_CLASS(off) (gItemTypeInfo[TYPE(off)].typeClass)
-#define IS_CLASS(off, f) ((unsigned char) (TYPE_CLASS(off) == (f)))
+#define TYPE_CLASS(r) (gItemTypeInfo[(r).type()].typeClass)
+#define IS_CLASS(r, f) ((unsigned char) (TYPE_CLASS(r) == (f)))
 
 void far DetachItem(int item)
 {
 	objref r = item;
 
-	if ((unsigned char)!IS_CLASS(r.off, TYPE_CLASS_NONE) && !IS_CLASS(r.off, TYPE_CLASS_BUILDING)) {
+	if ((unsigned char)!IS_CLASS(r, TYPE_CLASS_NONE) && !IS_CLASS(r, TYPE_CLASS_BUILDING)) {
 		ActionQueue.remove(item, 0, 1);
 		if (ItemSpritesChanged)
 			SpriteManager_stopItemSprites(&gSpriteManager, item, 0);

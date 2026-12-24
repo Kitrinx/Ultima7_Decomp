@@ -22,8 +22,6 @@
 #include "u7event.h"
 #include "savegame.h"
 
-#define FLAGS_ERROR(where, line)    FatalError("%s:%s%d", where, __FILE__, line)
-
 char *const FlagInitFileName = "FLAGINIT.";
 GameFlagSet GameFlags(FlagInitFileName);
 
@@ -68,7 +66,7 @@ void GameFlagSet::verify(char *where)
 
 	checksum();
 	if (sum != old)
-		FLAGS_ERROR(where, 103);
+		FatalError("%s:%s%d", where, __FILE__, 103);
 }
 
 void GameFlagSet::init()
@@ -116,14 +114,14 @@ char *GameFlagSet::name()
 uint8_t GameFlagSet::get(int16_t flag)
 {
 	verify(0);
-	if (count < flag)
+	if (flag < 0 || count < flag)
 		ReportError(0x6d02);
 	return (bits[flag / 8] & (0x80 >> (flag & 7))) != 0;
 }
 
 void GameFlagSet::set(int16_t flag, int8_t on)
 {
-	if (count >= flag) {
+	if (flag >= 0 && count >= flag) {
 		if (on)
 			bits[flag >> 3] |= 0x80 >> (flag & 7);
 		else

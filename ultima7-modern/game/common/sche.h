@@ -72,7 +72,7 @@ void RunSewSchedule(objref *npc);
 void RunTendShopSchedule(NPCRef *npc);
 void DoWorkCheckShutters(objref *npc);
 extern int16_t NapBed;
-extern int16_t (&PartySitRefs)[8];
+extern int16_t PartySitRefs[9];
 void RunMajorSitSchedule(objref *npc);
 void DoWorkSit(objref *npc);
 void RunSleepSchedule(objref *npc);

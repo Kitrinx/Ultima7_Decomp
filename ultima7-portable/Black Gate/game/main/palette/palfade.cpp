@@ -14,15 +14,6 @@
 #include "worldpal.h"
 #include "palfade.h"
 
-/* a stopwatch that can be stopped and restarted */
-struct Stopwatch {
-	int8_t running;
-	uint32_t start;
-	uint32_t total;
-	Stopwatch() { total = start = 0; }
-	void restart() { total = 0; start = TickCount; running = 1; }
-};
-
 uint8_t PlayerActionSuspended;
 
 Stopwatch PaletteStopwatch;
@@ -39,7 +30,7 @@ void CyclePalette(void)
 		return;
 	CycleUnusedCount++;
 	if (!CycleStarted) {
-		PaletteStopwatch.restart();
+		PaletteStopwatch.start();
 		CycleStarted = 1;
 	}
 	elapsed = Stopwatch_getElapsed(&PaletteStopwatch);
@@ -52,7 +43,7 @@ void CyclePalette(void)
 				SetPaletteRange(GameScreen.pal->colors, GameScreen.pal->order, 224, 31);
 		}
 		Stopwatch_stop(&PaletteStopwatch);
-		PaletteStopwatch.restart();
+		PaletteStopwatch.start();
 		CycleUnusedCount = 0;
 	}
 }
@@ -71,7 +62,7 @@ void FadeScreenOut(int16_t ticks, int16_t)
 		GameScreen.lightBand = 0;
 		FadeOutUnusedCount++;
 		if (!FadeOutStarted) {
-			PaletteStopwatch.restart();
+			PaletteStopwatch.start();
 			FadeOutStarted = 1;
 		}
 		GameScreen.fadeOut();
@@ -85,16 +76,16 @@ void FadeScreenOut(int16_t ticks, int16_t)
 					GameScreen.fadeType = 0;
 				}
 				Stopwatch_stop(&PaletteStopwatch);
-				PaletteStopwatch.restart();
+				PaletteStopwatch.start();
 				FadeOutUnusedCount = 0;
 			}
 		}
 	}
-	PaletteStopwatch.restart();
+	PaletteStopwatch.start();
 	while ((elapsed = Stopwatch_getElapsed(&PaletteStopwatch)) < 60)
 		plat_yield();
 	Stopwatch_stop(&PaletteStopwatch);
-	PaletteStopwatch.restart();
+	PaletteStopwatch.start();
 	PlayerActionSuspended = 1;
 }
 
@@ -113,7 +104,7 @@ void FadeScreenIn(int16_t ticks, int16_t)
 		GameScreen.lightBand = 0;
 		FadeInUnusedCount++;
 		if (!FadeInStarted) {
-			PaletteStopwatch.restart();
+			PaletteStopwatch.start();
 			FadeInStarted = 1;
 		}
 		GameScreen.fadeIn();
@@ -127,7 +118,7 @@ void FadeScreenIn(int16_t ticks, int16_t)
 					GameScreen.fadeType = 0;
 				}
 				Stopwatch_stop(&PaletteStopwatch);
-				PaletteStopwatch.restart();
+				PaletteStopwatch.start();
 				FadeInUnusedCount = 0;
 			}
 		}

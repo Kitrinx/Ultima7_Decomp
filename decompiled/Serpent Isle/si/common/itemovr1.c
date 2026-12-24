@@ -13,12 +13,12 @@
 #include "npcref.h"
 #include "equip.h"
 #include "voonpc.h"
+#include "typelist.h"
 
 /* Saved records omit the live next link. */
 #define ITEM_DATA(off) MK_FP(ItemBufferSegment, (off) + sizeof(int))
 #define CONTENTS(off) ((Contents far *)MK_FP(ItemBufferSegment, off))
-#define ITEM_TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[ITEM_TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
 
 #define MAX_STACK 100
@@ -46,8 +46,8 @@ char far MoveContents(objref *source, objref *dest)
 	int npc, i;
 
 	if (source->isContainer() && dest->isContainer()) {
-		from = ITEM(source->off)->data.extra;
-		to = ITEM(dest->off)->data.extra;
+		from = source->ptr()->data.extra;
+		to = dest->ptr()->data.extra;
 		if (source->isNpc()) {
 			objref actor;
 			actor = objref(source->off);
@@ -81,7 +81,7 @@ unsigned char far CloneItem(objref *source)
 	int npc;
 
 	if (source->isNpc()) {
-		CreateNpc(&copy, TypeFrame(ITEM(source->off)->typeFrame), 0, 0, 0);
+		CreateNpc(&copy, TypeFrame(source->ptr()->typeFrame), 0, 0, 0);
 		npc = Item_getNpcNumber(&copy);
 		saved = GetCachedNpcBuffer(&NpcPool, npc)->nextFree;
 		MoveFarMemory(GetCachedNpcBuffer(&NpcPool, npc), /* The Pascal call fetches the destination NPC buffer first. */
@@ -92,7 +92,7 @@ unsigned char far CloneItem(objref *source)
 			copy.off = 0;
 		}
 	} else {
-		CreateItem(&copy, TypeFrame(ITEM(source->off)->typeFrame));
+		CreateItem(&copy, TypeFrame(source->ptr()->typeFrame));
 	}
 	if (copy.valid()) {
 		SetItemZAndStuff(&copy, GetItemZAndStuff(source));
@@ -130,7 +130,7 @@ unsigned char far PlaceDraggedInContainer(objref *object, objref container)
 {
 	object->off = DetachedItems.off;
 	if (object->valid() && container.valid()) {
-		DetachedItems.off = ITEM(object->off)->next;
+		DetachedItems.off = object->ptr()->next;
 		objref last = GetContainedItem(&container);
 		if (!last.valid()) {
 			Item_linkIntoContainer(object, container);
@@ -140,8 +140,8 @@ unsigned char far PlaceDraggedInContainer(objref *object, objref container)
 			while (last.next().valid()) {
 				last = last.next();
 			}
-			ITEM(last.off)->next = object->off;
-			ITEM(object->off)->next = 0;
+			last.ptr()->next = object->off;
+			object->ptr()->next = 0;
 		}
 		return 1;
 	}
@@ -154,7 +154,7 @@ void far WriteItemRecord(objref *object, int file)
 	unsigned char length;
 	int extra;
 
-	switch (CLASS_FLAGS(ITEM(object->off)) & CLASS_RECORDS) {
+	switch (CLASS_FLAGS(*object) & CLASS_RECORDS) {
 	case 0:
 		length = 6;
 		DosWrite(file, -1L, 1L, &length);
@@ -165,14 +165,14 @@ void far WriteItemRecord(objref *object, int file)
 		length = 12;
 		DosWrite(file, -1L, 1L, &length);
 		DosWrite(file, -1L, 4L, ITEM_DATA(object->off));
-		extra = ITEM(object->off)->data.extra;
+		extra = object->ptr()->data.extra;
 		DosWrite(file, -1L, 8L, ITEM(extra));
 		break;
 	case 3:
 		length = 18;
 		DosWrite(file, -1L, 1L, &length);
 		DosWrite(file, -1L, 4L, ITEM_DATA(object->off));
-		extra = ITEM(object->off)->data.extra;
+		extra = object->ptr()->data.extra;
 		DosWrite(file, -1L, 6L, ITEM(extra));
 		extra = ITEM(extra)->data.extra;
 		DosWrite(file, -1L, 8L, ITEM(extra));
@@ -193,8 +193,8 @@ void far WriteItemTree(objref *object, int file)
 		root.off = 0;
 	}
 	while (object->valid()) {
-		if (object->isNpc() || (char)(TYPE_CLASS(ITEM(object->off)) == TYPE_CLASS_NONE)) {
-			object->off = ITEM(object->off)->next;
+		if (object->isNpc() || (char)(TYPE_CLASS(*object) == TYPE_CLASS_NONE)) {
+			object->off = object->ptr()->next;
 		} else {
 			WriteItemRecord(object, file);
 			child = GetContainedItem(object);
@@ -203,9 +203,9 @@ void far WriteItemTree(objref *object, int file)
 			} else {
 				contained = IsInContainer(object);
 				parent = Item_getContainer(object);
-				for (object->off = ITEM(object->off)->next;
+				for (object->off = object->ptr()->next;
 					!object->valid();
-					object->off = ITEM(object->off)->next) {
+					object->off = object->ptr()->next) {
 					if (contained && parent != root) {
 						marker = 1;
 						DosWrite(file, -1L, 1L, &marker);
@@ -238,26 +238,26 @@ void far ReadItemRecord(objref *object, int file, int length, objref link, int m
 	}
 	if (length == 6) {
 		MoveFarMemory(ITEM_DATA(object->off), data, 6);
-		if ((unsigned)GetItemRecordCount(CLASS_FLAGS(ITEM(object->off))) != 1) {
+		if ((unsigned)GetItemRecordCount(CLASS_FLAGS(*object)) != 1) {
 			ReportInvalidSaveGame();
 		}
 	} else if (length == 12) {
 		MoveFarMemory(ITEM_DATA(object->off), data, 4);
-		MoveFarMemory(ITEM(ITEM(object->off)->data.extra), data + 4, 8);
-		if ((unsigned)GetItemRecordCount(CLASS_FLAGS(ITEM(object->off))) != 2) {
+		MoveFarMemory(ITEM(object->ptr()->data.extra), data + 4, 8);
+		if ((unsigned)GetItemRecordCount(CLASS_FLAGS(*object)) != 2) {
 			ReportInvalidSaveGame();
 		}
 	} else {
 		MoveFarMemory(ITEM_DATA(object->off), data, 4);
-		extra = ITEM(object->off)->data.extra;
+		extra = object->ptr()->data.extra;
 		MoveFarMemory(ITEM(extra), data + 4, 6);
 		MoveFarMemory(ITEM(ITEM(extra)->data.extra), data + 10, 8);
-		if ((unsigned)GetItemRecordCount(CLASS_FLAGS(ITEM(object->off))) != 3) {
+		if ((unsigned)GetItemRecordCount(CLASS_FLAGS(*object)) != 3) {
 			ReportInvalidSaveGame();
 		}
 	}
-	ITEM(object->off)->next = 0;
-	ITEM(link.off)->next = object->off;
+	object->ptr()->next = 0;
+	link.ptr()->next = object->off;
 	if (IsOnMap(object)) {
 		Item_setLocationKind(object, mode);
 	}
@@ -283,17 +283,17 @@ void far ReadItemTree(objref *object, int file, int mode)
 		if (DosRead(file, -1L, 1L, &length) != 1L) {
 			ReportInvalidSaveGame();
 		}
-		if (root.type() == 581) {
+		if (root.type() == TYPE_OLD_MAN_WITH_CANE) {
 		}
 		if (length == 0 || length == 1) {
 			if (parent == root) {
 				return;
 			}
-			ITEM(link.off)->next = 0;
+			link.ptr()->next = 0;
 			link = parent;
 			parent = Item_getContainer(&parent);
 		} else if ((int)length == 6 || (int)length == 12 || (int)length == 18) {
-			if (root.type() == 581) {
+			if (root.type() == TYPE_OLD_MAN_WITH_CANE) {
 				FixSavedShape = 1;
 			}
 			ReadItemRecord(object, file, length, link, mode);

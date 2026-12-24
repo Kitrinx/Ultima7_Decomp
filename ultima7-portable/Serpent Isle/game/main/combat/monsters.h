@@ -6,6 +6,13 @@
 
 struct ShapeLookup;
 
+/* How a monster fights: the attack mode it picks when it enters combat. */
+#define BEHAVIOR_FEARFUL    1   /* 20% nearest, 40% random, 40% flee */
+#define BEHAVIOR_PREDATORY  2   /* weakest */
+#define BEHAVIOR_AGGRESSIVE 3   /* 50% nearest, 50% random */
+#define BEHAVIOR_TACTICAL   4   /* 50% flank, 25% defend, 12.5% weakest, 12.5% strongest */
+#define BEHAVIOR_BERSERK    5   /* berserk */
+
 /* One MONSTERS.DAT record. */
 struct MonsterRecord {
 	int16_t type;
@@ -20,7 +27,7 @@ struct MonsterRecord {
 		seeInvisible : 1;
 	uint8_t vulnerable, immune;
 	uint8_t extraFlags;       /* 0x20 no barks or loot bag, 0x40 no blood */
-	uint8_t category : 3, unusedBits : 5;
+	uint8_t behavior : 3, unusedBits : 5;
 	uint8_t equipment;
 	char unusedBytes[2];
 	int16_t sound;
@@ -57,5 +64,16 @@ extern MonsterTable MonsterRecords;
 extern char MonstersFileName[];
 extern uint8_t MonsterCount;
 extern ShapeLookup MonsterLookup;
+
+/* An index into MonsterRecords; 0 is no monster. */
+struct MonsterRef {
+	int16_t index;
+	MonsterRef() {}
+	MonsterRef(int16_t n) { index = n; }
+	void operator=(int16_t n) { index = n; }
+	operator int16_t() { return index; }
+	uint8_t isNull() { return index == 0; }
+	MonsterRecord *operator->() { return MonsterRecords.get(index); }
+};
 
 #endif

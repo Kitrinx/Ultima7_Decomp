@@ -16,6 +16,7 @@
 #include "search.h"
 #include "text.h"
 #include "movepath.h"
+#include "typelist.h"
 
 
 /*
@@ -42,11 +43,11 @@ void far DoWorkCheckShutters(objref *npc)
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
 		if (IsDaytime()) {
-			type = 291 /* closed shutters */;
-			otherType = 290 /* closed shutters */;
+			type = TYPE_CLOSED_SHUTTER_NS;
+			otherType = TYPE_CLOSED_SHUTTER_EW;
 		} else {
-			type = 372 /* open shutters */;
-			otherType = 322 /* open shutters */;
+			type = TYPE_OPEN_SHUTTER_EW;
+			otherType = TYPE_OPEN_SHUTTER_NS;
 		}
 		workType = NPC(npc)->workType;
 		switch (workType) {
@@ -92,7 +93,7 @@ void far DoWorkCheckShutters(objref *npc)
 		FindNearestItem(&nearby, x, y, 3, 0, NPC(npc)->result, 0xff, 0xff);
 		if (nearby.found()) {
 			/* "These should be closed." and two more at open shutters, else "Ah, 'tis better!" and two more */
-			if (NPC(npc)->result == 372 || NPC(npc)->result == 322)
+			if (NPC(npc)->result == TYPE_OPEN_SHUTTER_EW || NPC(npc)->result == TYPE_OPEN_SHUTTER_NS)
 				SpriteManager_barkOnItem(&gSpriteManager, *npc,
 					GetGameText(1, GenerateRandomIntegerInRange(3) + 113), 0, 15, 0);
 			else

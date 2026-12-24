@@ -19,8 +19,6 @@ namespace BgEndgame {
 
 static SpeechStream *Playing = 0;
 
-static uint16_t PeekWord(const uint8_t *p) { return (uint16_t) (p[0] | p[1] << 8); }
-
 static void FeedSpeech(void)
 {
 	if (Playing)
@@ -41,11 +39,12 @@ SpeechStream::~SpeechStream()
 	stopPlayback();
 }
 
-/* Reads a block's three-byte length. */
+/* Reads a block's three-byte length, cut at the end of the voice. */
 void SpeechStream::readHeader()
 {
-	blockSize = PeekWord(source + offset) | (int32_t) source[offset + 2] << 16;
+	blockSize = peekWord(offset) | (int32_t) peekByte(offset + 2) << 16;
 	offset += 3;
+	blockSize = max(min(blockSize, length - offset), 0);
 	blockEnd = offset + blockSize;
 }
 
@@ -58,7 +57,7 @@ uint8_t SpeechStream::nextBlock()
 		switch (type) {
 		case VOC_SOUND:
 			offset += 2;
-			left = blockSize - 2;
+			left = max(blockSize - 2, 0);
 			return 1;
 		case VOC_MORE_SOUND:
 			left = blockSize;
@@ -86,19 +85,19 @@ void SpeechStream::play(int16_t marker, int16_t hqSlot)
 		return;
 	}
 
-	if (PeekWord(source + VOC_CHECK) != VOC_CHECK_VALUE)
+	if (peekWord(VOC_CHECK) != VOC_CHECK_VALUE)
 		return;
-	offset = PeekWord(source + VOC_FIRST_BLOCK);
-	while ((type = source[offset++]) != VOC_END) {
+	offset = peekWord(VOC_FIRST_BLOCK);
+	while ((type = peekByte(offset++)) != VOC_END) {
 		readHeader();
 		switch (type) {
 		case VOC_SOUND:
-			timeConstant = source[offset];
+			timeConstant = peekByte(offset);
 			offset += 2;
-			left = blockSize - 2;
+			left = max(blockSize - 2, 0);
 			break;
 		case VOC_MARKER:
-			current = (int16_t) PeekWord(source + offset);
+			current = (int16_t) peekWord(offset);
 			break;
 		}
 		if (marker <= current)

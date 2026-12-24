@@ -43,7 +43,6 @@ extern "C" int8_t TestShapeHit(int32_t, int16_t, const Point *, const Point *, i
 #define INFO(sf) (gItemTypeInfo[ITEM_TYPE(sf)])
 #define IS_NPC(sf) ((uint8_t) ((ItemTypeClassFlags[INFO(sf).typeClass] & CLASS_NPC) != 0))
 #define IS_CLASS0(sf) ((int8_t) (INFO(sf).typeClass == TYPE_CLASS_NONE))
-#define IS_VALID(r) ((int8_t) ((r) != 0))
 
 void AllocateNPCPoses(int32_t *table)
 {
@@ -59,10 +58,10 @@ void GetNPCPose(int32_t *table, int16_t i, struct NPCPose *buf)
 }
 
 /* Finds the item drawn under screen point (x, y). Pass 0 tries NPCs only, pass 1 skips type class 0,
- * and transparent types wait for pass 3; opaqueOnly runs pass 3 alone, without them. */
-int8_t FindItemAtScreenPoint(objref *hit, int16_t x, int16_t y, WorldView *view, ShapeManager *shapes, int8_t opaqueOnly)
+ * and click-through types wait for pass 3; skipClickThrough runs pass 3 alone, without them. */
+int8_t FindItemAtScreenPoint(objref *hit, int16_t x, int16_t y, WorldView *view, ShapeManager *shapes, int8_t skipClickThrough)
 {
-	int16_t obj;
+	objref obj;
 	uint16_t sf;
 	int16_t type;
 	int16_t x0;
@@ -78,11 +77,11 @@ int8_t FindItemAtScreenPoint(objref *hit, int16_t x, int16_t y, WorldView *view,
 	struct NPCPose *unusedPose = &pose;
 	int8_t flipped;
 
-	for (pass = opaqueOnly ? 3 : 0; pass <= 3; pass++) {
+	for (pass = skipClickThrough ? 3 : 0; pass <= 3; pass++) {
 		*hit = 0;
-		for (obj = ItemRenderOrder.first(); IS_VALID(obj); obj = ItemRenderOrder.nextItem()) {
-			sf = ITEM(obj)->typeFrame;
-			if (pass < 3 && (int8_t) INFO(sf).transparent)
+		for (obj = ItemRenderOrder.first(); obj.valid(); obj = ItemRenderOrder.nextItem()) {
+			sf = obj.ptr()->typeFrame;
+			if (pass < 3 && (int8_t) INFO(sf).clickThrough)
 				continue;
 			if (pass == 0) {
 				if (!IS_NPC(sf))
@@ -91,19 +90,19 @@ int8_t FindItemAtScreenPoint(objref *hit, int16_t x, int16_t y, WorldView *view,
 				if (IS_CLASS0(sf))
 					continue;
 			}
-			if (opaqueOnly && (int8_t) INFO(sf).transparent)
+			if (skipClickThrough && (int8_t) INFO(sf).clickThrough)
 				continue;
-			x0 = view->cellToScreenX(Item_getX((objref &)obj)) - Item_getZ((objref *)&obj) * 4;
-			y0 = view->cellToScreenY(Item_getY((objref &)obj)) - Item_getZ((objref *)&obj) * 4;
+			x0 = view->cellToScreenX(Item_getX(obj)) - Item_getZ(&obj) * 4;
+			y0 = view->cellToScreenY(Item_getY(obj)) - Item_getZ(&obj) * 4;
 			type = ITEM_TYPE(sf);
 			if (shapes->get(type) == 0)
 				continue;
 			if (IS_NPC(sf)) {
-				npc = Item_getNpcNumber((objref *)&NPCRef(obj));
+				npc = NPCRef(obj).number();
 				GetNPCPose(&ShadowNpcBuffer, npc, &pose);
 				flipped = FLIPPED(pose.typeFrame);
 			} else
-				flipped = FLIPPED(ITEM(obj)->typeFrame);
+				flipped = FLIPPED(obj.ptr()->typeFrame);
 			/* test the point, in the shape's own axes, against its pixels */
 			{
 				if (flipped) {
@@ -120,7 +119,7 @@ int8_t FindItemAtScreenPoint(objref *hit, int16_t x, int16_t y, WorldView *view,
 					x0 = view->cellToScreenX(pose.x) - z * 4;
 					y0 = view->cellToScreenY(pose.y) - z * 4;
 				} else
-					frame = FRAME(ITEM(obj)->typeFrame);
+					frame = FRAME(obj.ptr()->typeFrame);
 				if (TestShapeHit(shapes->get(type), frame, &Point(x0, y0), &Point(px, py), 0x101)) {
 					*hit = obj;
 					found = 1;

@@ -52,15 +52,10 @@
 #include "camera.h"
 #include "combatai.h"
 #include "wihh.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
 #define NPCNUM(p) (uint16_t)Item_getNpcNumber(p)
 #define IN_PARTY(n) ((uint8_t) (((n)->status & NPC_IN_PARTY) != 0))
 #define ALIGNMENT(n) ((uint8_t) (((n)->status & 0x18) >> 3))
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-#define DEAD(p) ((uint8_t) ((int8_t)Item_getHitPoints(p) <= 0))
-
-inline uint8_t HasOppressor(objref *p) { return NPC(p)->oppressor != -1; }
+#define DEAD(p) ((uint8_t) (Item_getHitPoints(p) <= 0))
 
 void RemoveFromCombat(NPCRef &self)
 {
@@ -77,12 +72,12 @@ void RemoveFromCombat(NPCRef &self)
 
 	active = IsLive(&self);
 	dead = (NPC(&self)->status & NPC_DEAD) != 0;
-	avatar = (uint8_t)Item_isAvatar(&self);
+	avatar = Item_isAvatar(&self);
 	npc = NPCNUM(&self);
 	align = ALIGNMENT(NPC(&self));
 	work = NPC(&self)->workType;
 	unconscious = IsNpcUnconscious(&self);
-	if (work != WORK_COMBAT && CUR_SCHED(&self).state == 0 && NPCNUM(&self) < 256 && !active) {
+	if (work != WORK_COMBAT && CUR_SCHED(&self).state == 0 && NPCNUM(&self) < 256 && !active && !dead) {
 		Schedule_getCoord(&ScheduleTable, NPCNUM(&self), SchedulePeriod, &x, &y);
 		if (work != WORK_WAIT) {
 			if (IsOutOfSight(Item_getX(AvatarRef), Item_getY(AvatarRef),
@@ -112,10 +107,10 @@ void RemoveFromCombat(NPCRef &self)
 			} else if (dead || avatar && unconscious) {
 				if (NPC(&other)->primaryTarget == npc) {
 					Npc_setTarget(&other, -1, 1);
-					if ((uint8_t)Item_isAvatar(&other))
+					if (Item_isAvatar(&other))
 						KillNpcMode = 0;
 					if (!IsInMode(&other, ATTACK_FLEE) && !IsInMode(&other, ATTACK_PROTECT) && !DEAD(&other)
-						&& (uint8_t) (NPC(&other)->typeFlagsHigh & 1) && !(uint8_t)Item_isAvatar(&other)
+						&& (uint8_t) (NPC(&other)->typeFlagsHigh & 1) && !Item_isAvatar(&other)
 						&& !ChooseTarget(other, 100) && HasSecondary(&other))
 						NPC(&other)->typeFlagsHigh = NPC(&other)->typeFlagsHigh & ~1;
 				} else if (NPC(&other)->secondaryTarget == npc) {
@@ -141,7 +136,7 @@ void RemoveFromCombat(NPCRef &self)
 	StopPaths(self);
 	if (dead)
 		CombatGroups.movePoints[npc] = 0;
-	if ((align == 2 || align == 3) && work == WORK_COMBAT && CombatGroups.countEnemies() == 0)
+	if ((align == ALIGNMENT_EVIL || align == ALIGNMENT_CHAOTIC) && work == WORK_COMBAT && CombatGroups.countEnemies() == 0)
 		CombatGroups.playEndMusic();
 }
 

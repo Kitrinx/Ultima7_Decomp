@@ -197,6 +197,6 @@ void far ShapeManager_drawItem(ShapeManager *shapes, int x, int y, objref item, 
 	} else {
 		translation = 0;
 	}
-	ShapeManager_draw(shapes, destination, x, y, ITEM(item.off)->typeFrame & 0x3ff,
-		(ITEM(item.off)->typeFrame & 0x7c00) >> 10, 0, translation);
+	ShapeManager_draw(shapes, destination, x, y, item.type(),
+		item.frame(), 0, translation);
 }

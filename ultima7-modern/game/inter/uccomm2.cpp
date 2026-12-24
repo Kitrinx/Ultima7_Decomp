@@ -22,29 +22,14 @@
 #include "item.h"
 #include "npcref.h"
 #include "party.h"
+#include "weapons.h"
 #include "gametype.h"
-
-/* a script built for the action queue: its length byte, then the actions */
-struct Script {
-	uint8_t length;
-	char data[127];
-	Script() { length = 1; }
-};
+#include "typelist.h"
 
 /* runs a usable: the number follows as a word */
 #define SCRIPT_USABLE   85
 
 int16_t SpeechTrack;
-
-#define IS_NULL(v) ((uint8_t) ((v) == 0))
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the NPC shapes Armageddon leaves standing */
-#define SPARED_TYPE         318
-#define BG_LORD_BRITISH_TYPE    466
-#define BG_BATLIN_TYPE          482
 
 extern uint8_t ArmageddonDone;
 
@@ -89,12 +74,12 @@ void UC_SetToAttack(Value *args, Value *ret)
 	int16_t obj = GetItemRef(GetListNode(args - 1, 1));
 	objref r = obj;
 	int16_t target = GetItemRef(GetListNode(args - 2, 1));
-	int16_t weapon;
+	WeaponRef weapon;
 	uint16_t type = ARG(args - 3, 1);
 
 	CheckMojoBounds(INT32_C(1024), (uint32_t) type);
 	weapon = PeekWord(WeaponLookup.addr + type * 2);
-	if (!IS_NULL(weapon) && r.valid()) {
+	if (!weapon.isNull() && r.valid()) {
 		ActionQueue.remove(obj, 1, 0);
 		if (target != 0)
 			Npc_setItemTarget(&r, target);
@@ -121,7 +106,7 @@ void UC_RemoveNpc(Value *args)
 
 	if (r.valid()) {
 		Npc_setSchedule(&r, WORK_WAIT);
-		if ((uint8_t)((GetNpcBufferForIbo(&r)->status & NPC_IN_PARTY) != 0))
+		if (IsInParty(&r))
 			RemoveFromParty(r, 1);
 		SendNPCToLunch(*(NPCRef *)&r);
 	}
@@ -195,13 +180,13 @@ void UC_ResurrectNPC(Value *args)
 	objref r = obj;
 
 	if (r.valid()) {
-		GetNpcBufferForIbo(&r)->changeFlags(NPC_DEAD, 0);
-		GetNpcBufferForIbo(&r)->changeFlags(NPC_ASLEEP, 0);
-		GetNpcBufferForIbo(&r)->changeFlags(NPC_CHARMED, 0);
-		GetNpcBufferForIbo(&r)->changeFlags(NPC_CURSED, 0);
-		GetNpcBufferForIbo(&r)->changeFlags(NPC_PARALYZED, 0);
-		GetNpcBufferForIbo(&r)->changeFlags(NPC_POISONED, 0);
-		GetNpcBufferForIbo(&r)->changeFlags(NPC_PROTECTED, 0);
+		ChangeStatus(&r, NPC_DEAD, 0);
+		ChangeStatus(&r, NPC_ASLEEP, 0);
+		ChangeStatus(&r, NPC_CHARMED, 0);
+		ChangeStatus(&r, NPC_CURSED, 0);
+		ChangeStatus(&r, NPC_PARALYZED, 0);
+		ChangeStatus(&r, NPC_POISONED, 0);
+		ChangeStatus(&r, NPC_PROTECTED, 0);
 		Item_setQualityFlags(&r, Item_getQualityFlags(&r) & 0xfe);
 		Item_setHitPoints(&r, GetNpcBufferForIbo(&r)->strength);
 		for (uint8_t i = 0; i < 12; i++) {
@@ -246,8 +231,8 @@ void UC_GetSpeechTrack(Value *args, Value *ret) { ret->appendInt(SpeechTrack); }
 static uint8_t IsSparedByArmageddon(int16_t type)
 {
 	if (PlayedGame() == GAME_BG)
-		return type == BG_LORD_BRITISH_TYPE || type == BG_BATLIN_TYPE;
-	return type == SPARED_TYPE;
+		return type == TYPE_BG_LORD_BRITISH || type == TYPE_BG_BATLIN;
+	return type == TYPE_BATLIN;
 }
 
 /* 0x70: every NPC but a spared few falls dead */
@@ -258,11 +243,11 @@ void UC_Armageddon(void)
 
 	for (i = 1; i <= NPC_COUNT; i++) {
 		GetNpcIbo(&r, i);
-		type = Item_shape(r);
+		type = r.type();
 		if (!IsSparedByArmageddon(type)) {
 			Item_setFrame(&r, 13);
-			Item_setHitPoints(&r, (uint8_t) -10);
-			GetNpcBufferForIbo(&r)->changeFlags(0, NPC_DEAD);
+			Item_setHitPoints(&r, -10);
+			ChangeStatus(&r, 0, NPC_DEAD);
 		}
 	}
 	ArmageddonDone = 1;

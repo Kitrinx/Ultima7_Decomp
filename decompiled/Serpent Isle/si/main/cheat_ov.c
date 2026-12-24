@@ -12,9 +12,7 @@
 #include "debug.h"
 #include "trigger.h"
 #include "cheat.h"
-
-#define SHAPE_EGG   275
-#define SHAPE_PATH  607
+#include "typelist.h"
 
 #define EGG(r) ((EggRecord far *)MK_FP(ItemBufferSegment, ITEM((r).off)->data.extra))
 #define YN(c) ((c) ? 'Y' : 'N')
@@ -28,7 +26,7 @@ void ShowTargetReport(void)
 	int i, line;
 
 	HavePlayerSelect(&selected, &x, &y, &z);
-	if ((selected.ptr()->typeFrame & 0x3ff) == SHAPE_EGG) {
+	if (selected.type() == TYPE_EGG) {
 		objref egg = selected;
 		HidePointer();
 		for (i = 1; i < 18; i++)
@@ -95,7 +93,7 @@ void ShowTargetReport(void)
 		}
 		ConsolePrintAndWait(1, 17, GetGameText(3, 89));
 		ShowPointer();
-	} else if ((selected.ptr()->typeFrame & 0x3ff) == SHAPE_PATH) {
+	} else if (selected.type() == TYPE_PATH) {
 		HidePointer();
 		for (i = 1; i < 12; i++)
 			ConsoleBlankLine(1, i);
@@ -111,8 +109,8 @@ void ShowTargetReport(void)
 		CheatPrintfAtCoords(1, 1, GetGameText(3, 94), selected.off);
 		CheatPrintfAtCoords(1, 2, GetGameText(3, 176), x.value, y.value, z);
 		CheatPrintfAtCoords(1, 3, GetGameText(3, 177), x.value, y.value, z);
-		CheatPrintfAtCoords(1, 4, GetGameText(3, 178), selected.ptr()->typeFrame & 0x3ff,
-			(selected.ptr()->typeFrame & 0x7c00) >> 10);
+		CheatPrintfAtCoords(1, 4, GetGameText(3, 178), selected.type(),
+			selected.frame());
 		CheatPrintfAtCoords(1, 5, GetGameText(3, 179), Item_getHitPoints(&selected),
 			Item_getQuality(&selected), Item_getQuantity(&selected),
 			YN((unsigned char)(Item_getQualityFlags(&selected) & QUALITY_BUSY)));

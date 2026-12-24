@@ -78,6 +78,8 @@ int16_t video_mouse_width(void);
 void video_draw(MTY_App *app, MTY_Window window);
 /* The game's screen memory: the buffer it last presented, or NULL before its first frame. */
 uint8_t *video_screen(void);
+/* Its width, 320 to 432 bytes a row. */
+int16_t video_screen_width(void);
 /* Shows the last presented frame again when the palette changed or time has passed. */
 void video_refresh(bool force);
 /* Shows 80x25 text cells (character, attribute << 8) and the cursor in place of the game's

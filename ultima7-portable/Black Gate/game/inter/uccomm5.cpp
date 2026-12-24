@@ -28,16 +28,11 @@
 #include "palfade.h"
 #include "item.h"
 #include "sche.h"
-
-extern objref AvatarRef;
+#include "npcref.h"
+#include "cbattack.h"
 
 const char UsecodeSpeechFileName[] = "u7speech.spc";  /* never referenced */
 int16_t RemoteViewActive = 0;
-
-extern uint8_t StrikeItemWithWeapon(objref actor, objref target, int16_t weapon);
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -107,7 +102,7 @@ void UC_StartSpeech(Value *args, Value *ret)
 	int16_t played = 0;
 	int16_t track = ARG(args - 1, 1);
 
-	if ((int8_t)SpeechPlayer.selectTrack(track)) {
+	if (SpeechPlayer.selectTrack(track)) {
 		SpeechPlayer.playFile(SpeechFileName, track);
 		played = 1;
 	}
@@ -152,7 +147,7 @@ void UC_StartBlockingSpeech(Value *args, Value *ret)
 {
 	int16_t track = ARG(args - 1, 1);
 
-	if ((int8_t)SpeechPlayer.selectTrack(track)) {
+	if (SpeechPlayer.selectTrack(track)) {
 		SpeechPlayer.playFile(SpeechFileName, track);
 		while (SpeechPlayer.isPlaying()) {
 			SpeechPlayer.continuePlaying();
@@ -166,7 +161,7 @@ void UC_StartBlockingSpeech(Value *args, Value *ret)
 /* 0x47: summon a monster */
 void UC_Summon(Value *args, Value *)
 {
-	CombatGroups.spawnGroup(ARG(args - 1, 1), 1, 1,
+	CombatGroups.spawnGroup(ARG(args - 1, 1), ALIGNMENT_GOOD, 1,
 		(uint8_t) (GetNpcBufferForIbo(&AvatarRef)->workType == WORK_COMBAT ? WORK_COMBAT : WORK_FOLLOW_AVT),
 		10, 0, 0, 0, objref(0), 1);
 }

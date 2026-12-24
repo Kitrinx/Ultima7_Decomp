@@ -36,8 +36,7 @@ struct Rect : Point {
 
 unsigned char HackMoverEnabled = 0;
 
-#define TYPE(r) ((r).ptr()->typeFrame & 0x3ff)
-#define TYPE_CLASS(r) (gItemTypeInfo[TYPE(r)].typeClass)
+#define TYPE_CLASS(r) (gItemTypeInfo[(r).type()].typeClass)
 #define IS_CLASS(r, f) ((unsigned char) (TYPE_CLASS(r) == (f)))
 
 objref WorldGump::object()
@@ -159,9 +158,9 @@ unsigned char WorldGump::accepts(objref dragged, int x, int y)
 	FindItemAtScreenPoint(&target, x, y, &MainWorldView, &gShapeManager, 1);
 	if (target.valid() && !IS_CLASS(target, TYPE_CLASS_HUMAN) && !IS_CLASS(target, TYPE_CLASS_MONSTER)
 		&& !CanStackWith(&target, dragged)) {
-		int rise = (unsigned char) (Item_getZ(&target) + gItemTypeInfo[TYPE(target)].height) * 4;
-		int w = GetFootprintX(target.ptr()->asTypeFrame());
-		int h = GetFootprintY(target.ptr()->asTypeFrame());
+		int rise = (unsigned char) (Item_getZ(&target) + gItemTypeInfo[target.type()].height) * 4;
+		int w = GetFootprintX(target.ptr()->getTypeFrame());
+		int h = GetFootprintY(target.ptr()->getTypeFrame());
 		int tx, ty;
 
 		WorldCoordsToScreen(Item_getX(target), Item_getY(target), &tx, &ty);

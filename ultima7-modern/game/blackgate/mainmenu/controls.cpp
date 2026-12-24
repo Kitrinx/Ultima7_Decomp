@@ -578,11 +578,11 @@ void MovingSprite::advance()
 		y += (endY - startY) / steps;
 		errorX += (endX - startX) % steps;
 		errorY += (endY - startY) % steps;
-		if (abs(errorX) > steps) {
+		if (abs(errorX) >= steps) {
 			x += SIGN(errorX);
 			errorX -= SIGN(errorX) * steps;
 		}
-		if (abs(errorY) > steps) {
+		if (abs(errorY) >= steps) {
 			y += SIGN(errorY);
 			errorY -= SIGN(errorY) * steps;
 		}

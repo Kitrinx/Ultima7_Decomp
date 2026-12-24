@@ -14,6 +14,7 @@
 #include "actutil.h"
 #include "search.h"
 #include "script.h"
+#include "typelist.h"
 #define FACING(p) ((unsigned char) (NPC(p)->status & 7))
 
 /* Sew: spin wool into thread, weave the thread into cloth at the loom, then cut the cloth into clothes. */
@@ -33,16 +34,16 @@ void far RunSewSchedule(objref *npc)
 			CUR_SCHED(npc).state = 0;
 			Npc_pushSchedule(npc, WORK_CHECK_AREA, 1, -1, 0);
 		} else
-			Npc_pushSchedule(npc, WORK_GRAB_ITEM, 653 /* bale of wool */, -1, 0);
+			Npc_pushSchedule(npc, WORK_GRAB_ITEM, TYPE_BALE_OF_WOOL, -1, 0);
 		break;
 	case 2:
 		if (RollChance(10))
 			RunUsable(0, *npc, -1);
 		else
-			Npc_pushSchedule(npc, WORK_DROP_ITEM, 653 /* bale of wool */, -1, 0);
+			Npc_pushSchedule(npc, WORK_DROP_ITEM, TYPE_BALE_OF_WOOL, -1, 0);
 		break;
 	case 3:
-		Npc_pushSchedule(npc, WORK_SIT, 651 /* spinning wheel */, -1, 0);
+		Npc_pushSchedule(npc, WORK_SIT, TYPE_SPINNING_WHEEL, -1, 0);
 		break;
 	case 4:
 		if (IsBlocked(npc)) {
@@ -55,35 +56,35 @@ void far RunSewSchedule(objref *npc)
 		break;
 	case 5:
 		PostScheduleScript(npc, MakeScript(SCRIPT_WAIT, 40, SCRIPT_END));
-		FindNearestItem(&found, Item_getX(*npc), Item_getY(*npc), 5, 0, 651 /* spinning wheel */, 0xff, 0xff);
+		FindNearestItem(&found, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_SPINNING_WHEEL, 0xff, 0xff);
 		PostScriptToItem(&found.current, MakeScript(SCRIPT_SFX, 100, SCRIPT_CONTINUE, SCRIPT_NEXT_FRAME,
 			SCRIPT_LOOP, 0, 39, SCRIPT_END));
 		break;
 	case 6:
-		CreateCarriedItem(654 /* spindle of thread */, *npc);
+		CreateCarriedItem(TYPE_SPINDLE_OF_THREAD, *npc);
 		CUR_SCHED(npc).state++;
 		break;
 	case 7:
-		Npc_pushSchedule(npc, WORK_DROP_ITEM, 654 /* spindle of thread */, -1, 0);
+		Npc_pushSchedule(npc, WORK_DROP_ITEM, TYPE_SPINDLE_OF_THREAD, -1, 0);
 		break;
 	case 8:
 		if (IsBlocked(npc))
 			CUR_SCHED(npc).state++;
 		else
-			Npc_pushSchedule(npc, WORK_GRAB_ITEM, 654 /* spindle of thread */, -1, 0);
+			Npc_pushSchedule(npc, WORK_GRAB_ITEM, TYPE_SPINDLE_OF_THREAD, -1, 0);
 		break;
 	case 9:
 		if (RollChance(10))
 			RunUsable(0, *npc, -1);
 		else
-			Npc_pushSchedule(npc, WORK_GOTO_ITEM, 261 /* loom */, -1, 0);
+			Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_LOOM, -1, 0);
 		break;
 	case 10:
 		if (IsBlocked(npc)) {
 			Npc_setSchedule(npc, WORK_LOITER);
 			CUR_SCHED(npc).state = 1;
 		} else {
-			FindNearestItem(&found, Item_getX(*npc), Item_getY(*npc), 5, 0, 261 /* loom */, 0xff, 0xff);
+			FindNearestItem(&found, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_LOOM, 0xff, 0xff);
 			PostScriptToItem(&found.current, MakeScript(SCRIPT_SFX, 73, SCRIPT_CONTINUE, SCRIPT_NEXT_FRAME,
 				SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME,
 				SCRIPT_NEXT_FRAME, SCRIPT_NEXT_FRAME, SCRIPT_LOOP, 0, 6, SCRIPT_END));
@@ -91,30 +92,30 @@ void far RunSewSchedule(objref *npc)
 		}
 		break;
 	case 11:
-		CreateCarriedItem(MakeTypeFrame(851 /* cloth */, GenerateRandomIntegerInRange(5)), *npc);
+		CreateCarriedItem(MakeTypeFrame(TYPE_CLOTH, GenerateRandomIntegerInRange(5)), *npc);
 		CUR_SCHED(npc).state++;
-		created = FindCarriedItem(npc, 654 /* spindle of thread */);
+		created = FindCarriedItem(npc, TYPE_SPINDLE_OF_THREAD);
 		if (created.valid())
 			Item_delete(&created);
 		break;
 	case 12:
-		Npc_pushSchedule(npc, WORK_DROP_ITEM, 851 /* cloth */, -1, 0);
+		Npc_pushSchedule(npc, WORK_DROP_ITEM, TYPE_CLOTH, -1, 0);
 		break;
 	case 13:
-		Npc_pushSchedule(npc, WORK_MOVE_ITEM, 851 /* cloth */, 971 /* table */, 0);
+		Npc_pushSchedule(npc, WORK_MOVE_ITEM, TYPE_CLOTH, TYPE_TABLE_3x5x2, 0);
 		break;
 	case 14:
 		if (IsBlocked(npc)) {
 			Npc_setSchedule(npc, WORK_LOITER);
 			CUR_SCHED(npc).state = 1;
 		} else
-			Npc_pushSchedule(npc, WORK_READY_HAND, 698 /* shears */, 1, 0);
+			Npc_pushSchedule(npc, WORK_READY_HAND, TYPE_SHEARS, 1, 0);
 		break;
 	case 15:
 		if (RollChance(10))
 			RunUsable(0, *npc, -1);
 		else
-			Npc_pushSchedule(npc, WORK_GOTO_ITEM, 851 /* cloth */, -1, 0);
+			Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_CLOTH, -1, 0);
 		break;
 	case 16:
 		if (IsBlocked(npc)) {
@@ -132,15 +133,15 @@ void far RunSewSchedule(objref *npc)
 			Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]),
 			Coord(Item_getX(*npc) + DirDeltaX[FACING(npc)]),
 			Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]),
-			0, 851 /* cloth */, 0xff, 0xff);
+			0, TYPE_CLOTH, 0xff, 0xff);
 		if (found.found()) {
-			created = CreateCarriedItem(403 /* cloak */, *npc);
+			created = CreateCarriedItem(TYPE_CLOTHES_BEING_MADE, *npc);
 			x = Item_getX(found.current);
 			y = Item_getY(found.current);
 			z = Item_getZ(&found.current);
 			Item_delete(&found.current);
 			Item_move(&created, x, y, z);
-			created = CreateCarriedItem(MakeTypeFrame(851 /* cloth */, GenerateRandomIntegerInRange(5) + 5), *npc);
+			created = CreateCarriedItem(MakeTypeFrame(TYPE_CLOTH, GenerateRandomIntegerInRange(5) + 5), *npc);
 			CUR_SCHED(npc).state++;
 		} else {
 			Npc_setSchedule(npc, WORK_LOITER);
@@ -148,33 +149,34 @@ void far RunSewSchedule(objref *npc)
 		}
 		break;
 	case 18:
-		Npc_pushSchedule(npc, WORK_DROP_ITEM, 851 /* cloth */, -1, 0);
+		Npc_pushSchedule(npc, WORK_DROP_ITEM, TYPE_CLOTH, -1, 0);
 		break;
 	case 19:
 		if (RollChance(10))
 			RunUsable(0, *npc, -1);
 		else
-			Npc_pushSchedule(npc, WORK_GRAB_ITEM, 403 /* cloak */, -1, 0);
+			Npc_pushSchedule(npc, WORK_GRAB_ITEM, TYPE_CLOTHES_BEING_MADE, -1, 0);
 		break;
 	case 20:
-		Npc_pushSchedule(npc, WORK_MOVE_ITEM, 403 /* cloak */, RollChance(2) ? 971 /* table */ : 890 /* table */, 0);
+		Npc_pushSchedule(npc, WORK_MOVE_ITEM, TYPE_CLOTHES_BEING_MADE,
+			RollChance(2) ? TYPE_TABLE_3x5x2 : TYPE_TABLE_5x3x2, 0);
 		break;
 	case 21:
 		if (IsBlocked(npc)) {
-			while (DeleteCarriedItem(npc, 403 /* cloak */))
+			while (DeleteCarriedItem(npc, TYPE_CLOTHES_BEING_MADE))
 				;
 		}
 		if (RollChance(10))
 			RunUsable(0, *npc, -1);
 		else
-			Npc_pushSchedule(npc, WORK_GRAB_ITEM, 851 /* cloth */, -1, 0);
+			Npc_pushSchedule(npc, WORK_GRAB_ITEM, TYPE_CLOTH, -1, 0);
 		break;
 	case 22:
-		DeleteCarriedItem(npc, 851 /* cloth */);
+		DeleteCarriedItem(npc, TYPE_CLOTH);
 		CUR_SCHED(npc).state++;
 		break;
 	case 23:
-		Npc_pushSchedule(npc, WORK_DROP_ITEM, 698 /* shears */, 890 /* table */, 0);
+		Npc_pushSchedule(npc, WORK_DROP_ITEM, TYPE_SHEARS, TYPE_TABLE_5x3x2, 0);
 		break;
 	case 24:
 		CUR_SCHED(npc).state = 1;

@@ -24,7 +24,7 @@ void BitArray::clearBit(int16_t n)
 
 BitArray::~BitArray()
 {
-	delete data;
+	delete[] data;
 }
 
 /* room for the given number of bits, all clear */

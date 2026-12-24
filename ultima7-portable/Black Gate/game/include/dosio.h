@@ -6,6 +6,8 @@
 extern "C" {
 #endif
 extern char *WorkString;
+char *FormatWorkstring(char *fmt, ...);
+char *FormatString(char *dest, char *fmt, ...);
 #ifdef __cplusplus
 }
 #endif

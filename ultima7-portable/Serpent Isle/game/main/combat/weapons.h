@@ -60,4 +60,18 @@ extern uint8_t WeaponCount;
 
 extern ShapeLookup WeaponLookup;
 
+/* An index into WeaponRecords; 0 is unset, -1 is bare hands. */
+struct WeaponRef {
+	int16_t index;
+	WeaponRef() {}
+	WeaponRef(int16_t n) { index = n; }
+	void operator=(int16_t n) { index = n; }
+	operator int16_t() { return index; }
+	uint8_t isNull() { return index == 0; }
+	uint8_t none() { return index == -1; }
+	WeaponRecord *operator->() { return WeaponRecords.get(index); }
+	uint8_t uses() { return WeaponRecords.get(index)->uses; }
+	uint8_t passesBlockers() { return WeaponRecords.get(index)->passesBlockers; }
+};
+
 #endif

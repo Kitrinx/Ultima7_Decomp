@@ -50,28 +50,6 @@
 #include "mainmenu.h"
 #include <new>
 
-/* U7's sound configuration and audio options, read with U7's code. */
-struct AudioOptions {
-	uint8_t music, speech, effects;
-};
-
-struct SoundConfig {
-	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int16_t musicPort;
-	int16_t speechPort;
-	int16_t irq;
-	int16_t dma;
-	int8_t speechEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-};
-
 namespace MainMenu {
 
 using Shared::FadingPalette;
@@ -747,10 +725,10 @@ static void ConfigureSound(char *configuration, char *preferences, int16_t *irq,
 	preferencesPath = new char[strlen(preferences) + 1];
 	strcpy(preferencesPath, preferences);
 	SoundSetup.readConfig(configuration);
-	if ((uint8_t) SoundSetup.isRoland()) {
+	if (SoundSetup.isRoland()) {
 		strcpy(MusicFlexName, DataPath(StaticPath, "intrordm.dat"));
 		*device = MUSIC_DEVICE_MT32;
-	} else if ((uint8_t) SoundSetup.isAdlib() || (uint8_t) SoundSetup.isSoundBlaster()) {
+	} else if (SoundSetup.isAdlib() || SoundSetup.isSoundBlaster()) {
 		strcpy(MusicFlexName, DataPath(StaticPath, "introadm.dat"));
 		*device = MUSIC_DEVICE_ADLIB;
 	}
@@ -761,7 +739,7 @@ static void ConfigureSound(char *configuration, char *preferences, int16_t *irq,
 		SpeechEnabled = 1;
 	else
 		SpeechEnabled = 0;
-	if ((uint8_t) SoundSetup.hasMusic()) {
+	if (SoundSetup.hasMusic()) {
 		Shared::EnableMusic();
 		Shared::EnableSfx();
 		if (ReadAudioOptions(preferencesPath, &AudioSettings)) {

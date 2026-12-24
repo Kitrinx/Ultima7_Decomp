@@ -45,9 +45,8 @@
 #include "script.h"
 #include "actqueue.h"
 #include "keyring.h"
-
-extern objref Item_getContainer(objref *);
-extern objref GetContainedItem(objref *);
+#include "u7sound.h"
+#include "typelist.h"
 
 struct Rect : Point {
 	int16_t x1, y1;
@@ -56,23 +55,6 @@ struct Rect : Point {
 };
 
 inline uint8_t GetEquipmentSlot(uint16_t shape) { return ReadyRecords.get(ReadyLookup.get(shape))->slot; }
-
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_getQuantity(objref *ref);
-extern uint8_t Item_isOkayToTake(objref *);
-extern void Item_setOkayToTake(objref *);
-extern int16_t GetItemBeingDragged(objref *ref);
-extern uint8_t ZapDetachedItem(objref *ref);
-extern uint8_t CreateItem(objref *, TypeFrame);
-extern void Item_setFrame(objref *, int16_t);
-extern void Item_setQuality(objref *, int8_t);
-extern void Item_setTemporary(objref *);
-extern void Item_clearTemporary(objref *);
-extern int8_t Item_delete(objref *ref);
-extern uint8_t Item_getQualityFlags(objref *);
-extern void Item_setQualityFlags(objref *, uint8_t);
-extern "C" void PlaySfx(uint8_t number, uint16_t volume, int16_t pan);
 
 int16_t EarthquakeCount;
 uint8_t StompCounter = 0;
@@ -93,8 +75,8 @@ void PickWorldCoordsOnItem(int16_t x, int16_t y, Coord *wx, Coord *wy, int16_t *
 		FindItemAtScreenPoint(target, x, y, &MainWorldView, &gShapeManager, 1);
 	if (target->valid()) {
 		int16_t rise = (uint8_t)(target->z() + gItemTypeInfo[target->type()].height) * 4;
-		int16_t w = GetFootprintX(*(TypeFrame *)&target->ptr()->typeFrame);
-		int16_t h = GetFootprintY(*(TypeFrame *)&target->ptr()->typeFrame);
+		int16_t w = GetFootprintX(target->ptr()->getTypeFrame());
+		int16_t h = GetFootprintY(target->ptr()->getTypeFrame());
 		int16_t tx, ty;
 		WorldCoordsToScreen(Item_getX(*target), Item_getY(*target), &tx, &ty);
 		int16_t x0 = tx - w * 8 - rise - 8;
@@ -136,8 +118,8 @@ int16_t CountHeldItems(int8_t allParty, objref container, int16_t type, int16_t 
 		for (int16_t i = PartySize - 1; i >= 0; i--) {
 			if (FindItemInContainer(&found, PartyMembers[i], 0, type, quality, frame)) {
 				do {
-					if (Item_getContainer(&found.current).type() != 522) {
-						if ((int16_t)Item_getQuantity(&found.current) == 0)
+					if (Item_getContainer(&found.current).type() != TYPE_LOCKED_CHEST) {
+						if (!Item_getQuantity(&found.current))
 							quantity++;
 						else
 							quantity += Item_getQuantity(&found.current);
@@ -148,8 +130,8 @@ int16_t CountHeldItems(int8_t allParty, objref container, int16_t type, int16_t 
 	} else {
 		if (FindItemInContainer(&found, container, 0, type, quality, frame)) {
 			do {
-				if (Item_getContainer(&found.current).type() != 522) {
-					if ((int16_t)Item_getQuantity(&found.current) == 0)
+				if (Item_getContainer(&found.current).type() != TYPE_LOCKED_CHEST) {
+					if (!Item_getQuantity(&found.current))
 						quantity++;
 					else
 						quantity += Item_getQuantity(&found.current);
@@ -181,7 +163,7 @@ uint8_t AddKeyToKeyring(NPCRef owner, objref key)
 {
 	AreaSearch found;
 	uint8_t script[128];
-	if (FindItemInContainer(&found, owner, 0, 485, 255, 255)) {
+	if (FindItemInContainer(&found, owner, 0, TYPE_KEY_RING, 255, 255)) {
 		if (KeyRing.acceptsKey(key.frame(), Item_getQuality(&key))) {
 			script[0] = 1;
 			AppendScriptByte(script, SCRIPT_NO_HALT);
@@ -211,7 +193,7 @@ int16_t TryToPlaceItem(objref target, uint8_t combine, uint8_t mark)
 		if ((uint8_t)((GetNpcBufferForIbo(&npc)->status & NPC_IN_PARTY) != 0) && mark)
 			Item_setOkayToTake(&dragged);
 		Item_clearTemporary(&dragged);
-		if (dragged.type() == 641 && AddKeyToKeyring((NPCRef &) npc, dragged))
+		if (dragged.type() == TYPE_UNIQUE_KEY && AddKeyToKeyring((NPCRef &) npc, dragged))
 			return 0;
 	} else {
 		container = target;
@@ -225,9 +207,12 @@ int16_t TryToPlaceItem(objref target, uint8_t combine, uint8_t mark)
 				switch (slot = GetEquipmentSlot(dragged.type())) {
 				case 0:
 				case 1:
-					if (dragged.type() == 490 || dragged.type() == 572 || dragged.type() == 578 ||
-						dragged.type() == 585 || dragged.type() == 586 || dragged.type() == 609 ||
-						dragged.type() == 663 || dragged.type() == 543 || dragged.type() == 729) {
+					if (dragged.type() == TYPE_DUPRES_MAGIC_SHIELD || dragged.type() == TYPE_WOODEN_SHIELD
+						|| dragged.type() == TYPE_SPIKED_SHIELD ||
+						dragged.type() == TYPE_DOOR_SHIELD || dragged.type() == TYPE_BRASS_SHIELD
+							|| dragged.type() == TYPE_DECORATIVE_SHIELD ||
+						dragged.type() == TYPE_MAGIC_SHIELD || dragged.type() == TYPE_BUCKLER
+							|| dragged.type() == TYPE_SHIELD_HIERARCHY) {
 						slot = 0;
 						state = 2;
 					} else {
@@ -286,12 +271,15 @@ int16_t TryToPlaceItem(objref target, uint8_t combine, uint8_t mark)
 					state = 0;
 				} else if (occupied.isContainer() && !container.valid()) {
 					int16_t type = occupied.type();
-					if (type != 522 && type != 914 && type != 762 && type != 892 && type != 402 &&
-						type != 778 && type != 414 && type != 400 &&
-						(type != 555 || (type == 555 && dragged.type() == 559)) && CanHoldBulk(occupied, dragged)) {
-						if (!(uint8_t)gItemTypeInfo[dragged.type()].light || dragged.type() == 553
-							|| dragged.type() == 551 || dragged.type() == 926 || dragged.type() == 549 ||
-							dragged.type() == 1013 || HackMoverEnabled) {
+					if (type != TYPE_LOCKED_CHEST && type != TYPE_URN && type != TYPE_CREATURE_BODY_2
+						&& type != TYPE_CREATURE_BODY_1 && type != TYPE_DEAD_BODIES &&
+						type != TYPE_LARGE_BODY && type != TYPE_NPC_BODY_2 && type != TYPE_NPC_BODY_1 &&
+						(type != TYPE_JAWBONE || (type == TYPE_JAWBONE && dragged.type() == TYPE_TEETH))
+							&& CanHoldBulk(occupied, dragged)) {
+						if (!(uint8_t)gItemTypeInfo[dragged.type()].light || dragged.type() == TYPE_FIREDOOM_STAFF
+							|| dragged.type() == TYPE_FIRE_SWORD || dragged.type() == TYPE_SERPENT_SCEPTER
+								|| dragged.type() == TYPE_LIGHTNING_WHIP ||
+							dragged.type() == TYPE_HELM_OF_LIGHT || HackMoverEnabled) {
 							container = occupied;
 							npc = 0;
 						}
@@ -314,15 +302,19 @@ int16_t TryToPlaceItem(objref target, uint8_t combine, uint8_t mark)
 			return error;
 		if (!container.isBody()) {
 			int16_t type = container.type();
-			if (type == 522 || type == 914 || (type == 555 && dragged.type() != 559) ||
-				((type == 400 || type == 414 || type == 778 || type == 402 || type == 892 || type == 762) &&
+			if (type == TYPE_LOCKED_CHEST || type == TYPE_URN || (type == TYPE_JAWBONE
+				&& dragged.type() != TYPE_TEETH) ||
+				((type == TYPE_NPC_BODY_1 || type == TYPE_NPC_BODY_2 || type == TYPE_LARGE_BODY
+					|| type == TYPE_DEAD_BODIES || type == TYPE_CREATURE_BODY_1
+					|| type == TYPE_CREATURE_BODY_2) &&
 				!HackMoverEnabled)) {
 				error = 3;
 			} else if (!CanHoldBulk(container, dragged)) {
 				error = 4;
 			} else if ((uint8_t)gItemTypeInfo[dragged.type()].light && !HackMoverEnabled) {
 				int16_t type = dragged.type();
-				if (type != 553 && type != 551 && type != 926 && type != 549 && type != 1013)
+				if (type != TYPE_FIREDOOM_STAFF && type != TYPE_FIRE_SWORD && type != TYPE_SERPENT_SCEPTER
+					&& type != TYPE_LIGHTNING_WHIP && type != TYPE_HELM_OF_LIGHT)
 					return 3;
 			}
 			if (error)
@@ -520,7 +512,7 @@ uint8_t CanHoldBulk(objref container, objref item)
 void WearOffInvisibility(objref item)
 {
 	AreaSearch found;
-	FindItemInContainer(&found, item, 1, 296, 255, 0);  /* ring of invisibility */
+	FindItemInContainer(&found, item, 1, TYPE_MAGIC_RINGS, 255, 0);
 	if (found.current.valid()) {
 		if (GenerateRandomIntegerInRange(10000) >= 5)
 			return;

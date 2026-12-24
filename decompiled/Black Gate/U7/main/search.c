@@ -75,20 +75,20 @@ char FindItemInContainer(AreaSearch *search, objref container, int flags, int ty
 int far StepContainerSearch(AreaSearch *search)
 {
 	if ((search->flags & 0x100) || search->firstStep != 0) {
-		search->current.off = *(int far *) ITEM(search->current.off);
+		search->current.off = *(int far *) search->current.ptr();
 	} else {
 		objref current = search->current.off;
 		objref child = GetContainedItem(&search->current);
 
 		search->current.off = child.off;
 		if (!IS_VALID(search->current.off))
-			search->current.off = *(int far *) ITEM(current.off);
+			search->current.off = *(int far *) current.ptr();
 		while (!IS_VALID(search->current.off) && IsContained(&current) &&
 			Item_getContainer(&current) != search->container.off) {
 			objref outer = Item_getContainer(&current);
 
 			current = outer;
-			search->current.off = *(int far *) ITEM(current.off);
+			search->current.off = *(int far *) current.ptr();
 		}
 	}
 	search->firstStep = 0;
@@ -99,7 +99,7 @@ void StepAreaSearch(AreaSearch *search) { search->next(); }
 
 /* Steps the search to its next match. Flags: 1 only equipped items, 2 none equipped, 4 only NPCs,
  * 8 only NPCs not dead, 0x10 include types of class flag 0x400, 0x20 include items whose quality
- * flag 1 is set (0x40 for party members), 0x80 include transparent types, 0x100 stay on a
+ * flag 1 is set (0x40 for party members), 0x80 include click-through types, 0x100 stay on a
  * container's top level. */
 char far FindItem(AreaSearch *search)
 {
@@ -114,7 +114,7 @@ char far FindItem(AreaSearch *search)
 		if (!IS_VALID(search->current.off))
 			return 0;
 		ref = search->current.off;
-		typeFrame = ITEM(search->current.off)->typeFrame;
+		typeFrame = search->current.ptr()->typeFrame;
 		if (search->type != -1 && search->type != typeFrame.type())
 			continue;
 		if (search->quality != (char) -1 && (!Item_hasQuality(&search->current) ||
@@ -139,7 +139,7 @@ char far FindItem(AreaSearch *search)
 			} else if (!(search->flags & 0x20))
 				continue;
 		}
-		if (!(search->flags & 0x80) && (char) gItemTypeInfo[typeFrame.type()].transparent)
+		if (!(search->flags & 0x80) && (char) gItemTypeInfo[typeFrame.type()].clickThrough)
 			continue;
 		return 1;
 	}
@@ -228,7 +228,7 @@ objref far FindItemInChunkLists(int type, char quality, int frame)
 				ref = ChunkItemLists[i][y][x];
 				/* ref never advances, so a miss here loops forever */
 				while (ref.valid()) {
-					typeFrame = ITEM(ref.off)->typeFrame;
+					typeFrame = ref.ptr()->typeFrame;
 					if ((type == -1 || typeFrame.type() == type) &&
 						(quality == (char) -1 || (HasQuality(&ref) && Item_getQuality(&ref) == quality)) &&
 						(frame == 255 || typeFrame.frame() == frame))

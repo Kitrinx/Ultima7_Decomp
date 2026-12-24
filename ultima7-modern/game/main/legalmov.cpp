@@ -24,8 +24,7 @@
 
 #define SOLID(n) ((uint8_t)ShapeInfo(n)->solid)
 #define WATER(n) ((uint8_t)ShapeInfo(n)->water)
-#define HAZARD(n) ((uint8_t)ShapeInfo(n)->field)
-#define ITEM(r) ((ItemRecord *)ItemAt((r).off))
+#define HAZARD(n) ((uint8_t)ShapeInfo(n)->hazard)
 #define IS_NPC(type) ((uint8_t)((ItemTypeClassFlags[ShapeInfo(type)->typeClass] & CLASS_NPC) != 0))
 
 MovementState::MovementState() : itemType(0), x(0), y(0)
@@ -156,7 +155,7 @@ uint16_t CheckMove(CellCoord x, CellCoord y, int16_t z, TypeFrame &typeFrame,
 	} else {
 		if (!CanWalkAt(nextX, nextY, z, typeFrame.bits))
 			result &= ~MOVE_CLEAR;
-		if ((movement & NPC_SWIM) && z > 0)
+		if ((movement & NPC_SWIM) && !(movement & NPC_WALK) && z > 0)
 			result &= ~MOVE_CLEAR;
 		if (movement & NPC_WALK) {
 			if (!(result & MOVE_CLEAR) && z < 15 &&

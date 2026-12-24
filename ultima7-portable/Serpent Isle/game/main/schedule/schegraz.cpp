@@ -13,11 +13,8 @@
 #include "actitem.h"
 #include "actqueue.h"
 #include "script.h"
-
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
+#include "typelist.h"
 
 /* Graze: wander within seven cells of where the activity started; fish leap now and then. */
 void RunGrazeSchedule(objref *npc)
@@ -48,7 +45,7 @@ void RunGrazeSchedule(objref *npc)
 		}
 		break;
 	case 3:
-		if (npc->type() == 509 /* fish */) {
+		if (npc->type() == TYPE_FISH) {
 			if (RollChance(15))
 				ActionQueue.add(*npc, MakeScript(SCRIPT_UP_FRAME, SCRIPT_OUT_FRAME, SCRIPT_END));
 			else if (RollChance(3))
@@ -58,7 +55,7 @@ void RunGrazeSchedule(objref *npc)
 		break;
 	case 4:
 		NPC(npc)->scheduleValue = 0;
-		if (npc->type() == 509 /* fish */)
+		if (npc->type() == TYPE_FISH)
 			CUR_SCHED(npc).state = 2;
 		else {
 			/* Borland evaluated arguments right to left: the last roll comes first. */

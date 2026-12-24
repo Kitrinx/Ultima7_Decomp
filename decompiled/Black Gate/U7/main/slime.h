@@ -6,12 +6,12 @@ struct Loc;
 struct ItemId;
 struct objref;
 
-void OnStrangeMoverRemoved(objref ref);
-void OnStrangeMoverPlaced(objref ref, Coord *x, Coord *y);
-unsigned char OnStrangeMoverStep(objref ref, Loc, Loc, int);
+void OnMultipartRemoved(objref ref);
+void OnMultipartPlaced(objref ref, Coord *x, Coord *y);
+unsigned char OnMultipartStep(objref ref, Loc, Loc, int);
 unsigned char HasEvenCellPlacement(int type);
 unsigned char HasFixedFrames(int type);
-int GetStrangeMoverFrame(ItemId id, int value);
-ItemId GetStrangeMoverTarget(ItemId original);
+int GetMultipartFrame(ItemId id, int value);
+ItemId GetMultipartTarget(ItemId original);
 
 #endif

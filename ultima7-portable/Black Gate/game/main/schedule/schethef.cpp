@@ -19,11 +19,8 @@
 #include "text.h"
 #include "npcpath.h"
 #include "script.h"
-
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
+#include "typelist.h"
 
 /* Thief: follow the avatar, and when close enough pick his pack for gold. */
 void RunThiefSchedule(objref *npc)
@@ -52,8 +49,8 @@ void RunThiefSchedule(objref *npc)
 				PostScheduleScript(npc, MakeScript(SCRIPT_WAIT, 15, SCRIPT_END));
 				FindItemInContainer(&pack, AvatarRef, 0, -1, 0xff, 0xff);
 				while (pack.found()) {
-					if (IsTemporary(&pack.current) || pack.current.type() == 644 /* gold coin */
-						|| pack.current.type() == 645 /* gold nugget */ || pack.current.type() == 646 /* gold bar */) {
+					if (IsTemporary(&pack.current) || pack.current.type() == TYPE_GOLD_COINS
+						|| pack.current.type() == TYPE_GOLD_NUGGET || pack.current.type() == TYPE_GOLD_BAR) {
 						Item_moveIntoContainer(&pack.current, *npc);
 						break;
 					}

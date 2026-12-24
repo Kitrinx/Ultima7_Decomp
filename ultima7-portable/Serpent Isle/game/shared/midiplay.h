@@ -32,6 +32,7 @@ void QueueSong(uint8_t *song, int16_t flags);
 void SetMusicVolume(int16_t volume);
 
 extern SoundDriver *SoundDriverInfo;
+extern void (*DriverSysexEntry)(int32_t, int16_t, void *);
 extern void *TimbreBank;
 extern char unused_global_7[20];
 extern int16_t SongFormat;

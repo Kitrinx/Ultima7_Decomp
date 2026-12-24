@@ -21,12 +21,6 @@
 #include "convmgr.h"
 #include "combmode.h"
 
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-#define NPC(p)  GetNpcBufferForIbo(p)
-#define TYPE(rec)   ((rec)->typeFrame & 0x3ff)
-
 #define SIGN_TEXT_SIZE  60
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
@@ -88,7 +82,7 @@ void UC_ErrorMessage(Value *args, Value *ret)
 void UC_BookMode(Value *args, Value *ret)
 {
 	int16_t obj = GetItemRef(GetListNode(args - 1, 1));
-	int16_t type = TYPE(objref(obj).ptr());
+	int16_t type = objref(obj).type();
 
 	BeginConversation(type);
 }

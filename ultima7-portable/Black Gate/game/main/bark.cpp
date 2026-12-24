@@ -21,6 +21,8 @@
 #include "type.h"
 #include "cullmask.h"
 #include "makemojo.h"
+#include "savegame.h"
+#include "npcref.h"
 
 struct Point {
 	int16_t x0, y0;
@@ -44,9 +46,6 @@ struct Sprite {
 	uint8_t isText() { return textHeight != 0; }
 	void offset(int16_t x, int16_t y) { xOffset = x; yOffset = y; }
 };
-
-extern uint8_t SaveLoadActive;
-extern objref AvatarRef;
 
 inline uint8_t IsCreature(objref r) {
 	return (ItemTypeClassFlags[gItemTypeInfo[((ItemRecord *)ItemAt(r.off))->typeFrame & 0x3ff]

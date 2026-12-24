@@ -17,20 +17,22 @@
 #include "actqueue.h"
 #include "sche.h"
 #include "itable.h"
+#include "itemcmd.h"
+#include "bitarray.h"
 #include "movepath.h"
 #include "partymov.h"
 #include "speed.h"
 #include "camera.h"
+#include "barge.h"
 #include "mainctrl.h"
 #include "colbuf.h"
 #include "init.h"
 #include "item.h"
 #include "u7sound.h"
+#include "npcref.h"
+#include "debug.h"
 #include "rules.h"
 #include "worldpal.h"
-
-extern objref AvatarRef;
-extern uint8_t ShouldExitMainGameLoop;
 
 uint8_t RestartRequested = 0;
 uint8_t EndgameRequested = 0;
@@ -64,6 +66,7 @@ void AdvanceTime(void)
 
 static uint32_t PreviousFrameTime = 0;
 static uint16_t FrameTickRemainder = 0;
+static uint8_t StepsThisFrame = 0;      /* squares the Avatar walks before the next game frame */
 
 void WaitForFrameTime(void)
 {
@@ -80,6 +83,54 @@ void WaitForFrameTime(void)
 	PreviousFrameTime = TickCount;
 }
 
+/* Ticks into the game frame at which that part of it is over. */
+static uint16_t FramePartEnd(uint16_t part, uint16_t parts)
+{
+	return PLAT_TICKS_PER_SECOND * part / ((uint16_t) plat_setting("frame_limit") * parts);
+}
+
+static void WaitForFramePart(uint16_t part, uint16_t parts)
+{
+	while ((uint16_t)(TickCount - PreviousFrameTime) < FramePartEnd(part, parts)) {
+		GameScreen.stepLighting();
+		plat_yield();
+	}
+}
+
+/* The Avatar walks up to three squares a game frame. Shows each one, spread evenly over the frame's
+ * time, where the originals showed only the last. */
+static void ShowSquareWalked(void)
+{
+	if (PendingSteps >= StepsThisFrame || TimeAdvanceRate != 0 || !plat_setting("smooth_walking"))
+		return;
+	WaitForFramePart(StepsThisFrame - PendingSteps, StepsThisFrame);
+	DrawWorldStill(&gCamera);
+	/* Legs change once a picture. Without this the party slides over the other squares. */
+	for (int16_t i = 0; i < PartySize; i++)
+		SteppedNPCs.clearBit(Item_getNpcNumber(&PartyMembers[i]));
+}
+
+/* A ship, cart or carpet moves four squares a step. Shows the ones before the last, which
+ * ShowSquareWalked or the next game frame shows. */
+void ShowSquaresSailed(void)
+{
+	uint16_t steps = StepsThisFrame ? StepsThisFrame : PendingSteps;    /* not set in the first step */
+	uint16_t dist = LastBargeMove.dist;
+
+	if (dist == 0 || TimeAdvanceRate != 0 || !plat_setting("smooth_walking"))
+		return;
+	for (uint16_t i = 1; i < dist; i++) {
+		uint16_t part = (steps - PendingSteps) * dist + i;
+
+		/* no time to show this one: it is late, or the next is due in the same tick */
+		if ((uint16_t)(TickCount - PreviousFrameTime) > FramePartEnd(part, steps * dist)
+			|| FramePartEnd(part, steps * dist) == FramePartEnd(part + 1, steps * dist))
+			continue;
+		WaitForFramePart(part, steps * dist);
+		DrawBargeOnItsWay(&gCamera, dist - i);
+	}
+}
+
 void RunGameStep(void)
 {
 	plat_tas_mark(PLAT_TAS_STEP);
@@ -92,7 +143,7 @@ void RunGameStep(void)
 		SpeechPlayer.continuePlaying();
 	AutorouteActive = ContinueAutoroute();
 	UpdatePartyFollow();
-	if ((int8_t) (GameTime.ticks % TICKS_PER_HOUR == 0) || !PendingSteps)
+	if (GameTime.onTheHour() || !PendingSteps)
 		UpdateNPCStatus();
 	RunActionQueue();
 	UpdateNPCs(PendingSteps > 0);
@@ -102,11 +153,18 @@ void RunGameStep(void)
 			MeasureFrameRate();
 		WaitForFrameTime();
 		DrawWorld(&gCamera);
-	}
+	} else if (PendingSteps)
+		ShowSquareWalked();
 	GameTime.tick();
-	if (TimeAdvanceRate == 0)
+	if (TimeAdvanceRate == 0) {
+		uint8_t fresh = PendingSteps == 0;
+
+		if (fresh)
+			StepsThisFrame = 0;
 		PollAndProcessKey(&PendingSteps);
-	else
+		if (fresh)
+			StepsThisFrame = PendingSteps ? PendingSteps + 1 : 0;
+	} else
 		AdvanceTime();
 	if (MusicChangeDue)
 		PlayMusic(RequestedMusic);
@@ -145,4 +203,5 @@ extern "C" void ResetMainGlobals(void)
 	TimeAdvanceRate = 0;
 	PreviousFrameTime = 0;
 	FrameTickRemainder = 0;
+	StepsThisFrame = 0;
 }

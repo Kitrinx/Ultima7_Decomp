@@ -45,14 +45,8 @@
 #include "keyring.h"
 #include "cheat.h"
 #include "mainctrl.h"
+#include "typelist.h"
 
-#define SHAPE_CLOTH_MAP     178
-#define SHAPE_KEY_RING      485
-#define SHAPE_JAWBONE       555
-#define SHAPE_LOCKPICK      627
-#define SHAPE_DESK_ITEM     675
-#define SHAPE_SPELLBOOK     761
-#define SHAPE_SCROLL        797
 #define FRAME_POCKETWATCH   21
 #define FN_FEED_MEMBER      1557
 
@@ -197,7 +191,7 @@ void far ShowCheatKeys()
 
 void far ShowVersion()
 {
-	BeginConversation(SHAPE_SCROLL);
+	BeginConversation(TYPE_SCROLL);
 	FarString text;
 	text.append(GameTitle);
 	text.append(TildeString);
@@ -276,7 +270,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'B': case 'b': case 0x130:
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				FindItemInContainer(&search, AvatarRef, 0, SHAPE_SPELLBOOK, 255, 255);
+				FindItemInContainer(&search, AvatarRef, 0, TYPE_SPELLBOOK, 255, 255);
 				if (search.found())
 					OpenAndLoopItemDialog(search.current);
 			}
@@ -284,7 +278,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'J': case 'j': case 0x124:
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				FindItemInContainer(&search, AvatarRef, 0, SHAPE_JAWBONE, 255, 255);
+				FindItemInContainer(&search, AvatarRef, 0, TYPE_JAWBONE, 255, 255);
 				if (search.found())
 					OpenAndLoopItemDialog(search.current);
 			}
@@ -301,7 +295,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'M': case 'm': case 0x132:
 			if (!AvatarDontMove) {
 				objref nobody = 0;      /* anyone in the party */
-				if (CountHeldItems(1, nobody, SHAPE_CLOTH_MAP, 255, 0))
+				if (CountHeldItems(1, nobody, TYPE_CLOTH_MAP, 255, 0))
 					ShowWorldMap(0);
 			}
 			break;
@@ -345,8 +339,8 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'K': case 'k': case 0x125:
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, SHAPE_KEY_RING, 255, 0))
-					RunUsable(1, search.current.off, SHAPE_KEY_RING);
+				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_KEY_RING, 255, 0))
+					RunUsable(1, search.current.off, TYPE_KEY_RING);
 			}
 			break;
 		case 'F': case 'f': case 0x121:
@@ -356,8 +350,8 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'P': case 'p':
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, SHAPE_LOCKPICK, 255, 255))
-					RunUsable(1, search.current.off, SHAPE_LOCKPICK);
+				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_LOCKPICK, 255, 255))
+					RunUsable(1, search.current.off, TYPE_LOCKPICK);
 			}
 			break;
 		case 0x13b:                 /* F1 */
@@ -475,8 +469,8 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 		case 'W': case 'w':
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, SHAPE_DESK_ITEM, 255, FRAME_POCKETWATCH))
-					RunUsable(1, search.current.off, SHAPE_DESK_ITEM);
+				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_DESK_ITEM, 255, FRAME_POCKETWATCH))
+					RunUsable(1, search.current.off, TYPE_DESK_ITEM);
 			}
 			break;
 		case 'D': case 'd':

@@ -36,6 +36,7 @@
 #include "ready.h"
 #include "bogus.h"
 #include "item.h"
+#include "typelist.h"
 
 
 struct Rect : Point {
@@ -68,8 +69,8 @@ void far PickWorldCoordsOnItem(int x, int y, Coord *wx, Coord *wy, int *wz, objr
 	if (target->valid()) {
 		int unusedType = target->type();
 		int rise = (unsigned char)(target->z() + gItemTypeInfo[target->type()].height) * 4;
-		int w = GetFootprintX(target->ptr()->asTypeFrame());
-		int h = GetFootprintY(target->ptr()->asTypeFrame());
+		int w = GetFootprintX(target->ptr()->getTypeFrame());
+		int h = GetFootprintY(target->ptr()->getTypeFrame());
 		int tx, ty;
 		WorldCoordsToScreen(Item_getX(*target), Item_getY(*target), &tx, &ty);
 		int x0 = tx - w * 8 - rise - 8;
@@ -116,8 +117,8 @@ int far CountHeldItems(char allParty, objref container, int type, int quality, i
 		for (int i = PartySize - 1; i >= 0; i--) {
 			if (FindItemInContainer(&found, PartyMembers[i], 0, type, quality, frame)) {
 				do {
-					if (Item_getContainer(&found.current).type() != 522 && /* locked chest */
-						Item_getContainer(&found.current).type() != 798)   /* sealed box */
+					if (Item_getContainer(&found.current).type() != TYPE_LOCKED_CHEST &&
+						Item_getContainer(&found.current).type() != TYPE_SEALED_BOX)
 						quantity += Item_getQuantity(&found.current);
 				} while (FindItem(&found));
 			}
@@ -125,8 +126,8 @@ int far CountHeldItems(char allParty, objref container, int type, int quality, i
 	} else {
 		if (FindItemInContainer(&found, container, 0, type, quality, frame)) {
 			do {
-				if (Item_getContainer(&found.current).type() != 522 && /* locked chest */
-					Item_getContainer(&found.current).type() != 798)   /* sealed box */
+				if (Item_getContainer(&found.current).type() != TYPE_LOCKED_CHEST &&
+					Item_getContainer(&found.current).type() != TYPE_SEALED_BOX)
 					quantity += Item_getQuantity(&found.current);
 			} while (FindItem(&found));
 		}
@@ -218,10 +219,11 @@ int far TryToPlaceItem(objref target, unsigned char combine, unsigned char mark)
 				} else if (occupied.isContainer() && !container.valid()) {
 					int type = occupied.type();
 					/* not a locked chest or sealed box */
-					if (type != 522 && type != 798 && CanHoldBulk(occupied, dragged)) {
+					if (type != TYPE_LOCKED_CHEST && type != TYPE_SEALED_BOX && CanHoldBulk(occupied, dragged)) {
 						/* 553 firedoom staff, 551 fire sword */
-						if (!(unsigned char)gItemTypeInfo[dragged.type()].light || dragged.type() == 553
-							|| dragged.type() == 551) {
+						if (!(unsigned char)gItemTypeInfo[dragged.type()].light
+							|| dragged.type() == TYPE_FIREDOOM_STAFF
+							|| dragged.type() == TYPE_FIRE_SWORD) {
 							container = occupied;
 							npc = 0;
 						}
@@ -244,13 +246,13 @@ int far TryToPlaceItem(objref target, unsigned char combine, unsigned char mark)
 			return error;
 		if (!container.isBody()) {
 			int type = container.type();
-			if (type == 522 || type == 798) {   /* locked chest, sealed box */
+			if (type == TYPE_LOCKED_CHEST || type == TYPE_SEALED_BOX) {
 				error = 3;
 			} else if (!CanHoldBulk(container, dragged)) {
 				error = 4;
 			} else if ((unsigned char)gItemTypeInfo[dragged.type()].light) {
 				int type = dragged.type();
-				if (type != 553 && type != 551)     /* firedoom staff, fire sword */
+				if (type != TYPE_FIREDOOM_STAFF && type != TYPE_FIRE_SWORD)
 					return 3;
 			}
 			if (error)
@@ -408,7 +410,7 @@ unsigned char far CanHoldBulk(objref container, objref item)
 void far WearOffInvisibility(objref item)
 {
 	AreaSearch found;
-	FindItemInContainer(&found, item, 1, 296, 255, 255);  /* ring of invisibility */
+	FindItemInContainer(&found, item, 1, TYPE_RING_OF_INVISIBILITY, 255, 255);
 	if (found.current.valid()) {
 		if (GenerateRandomIntegerInRange(10000) >= 5)
 			return;

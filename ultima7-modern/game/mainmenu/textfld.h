@@ -49,6 +49,7 @@ struct TextBox : TextField, Control {
 	int16_t x, y;
 	TextBox(FontTextPrinter *font, int8_t cursor);
 	TextBox(FontTextPrinter *font, int16_t bufferSize, KeyQueue *queue, int8_t cursor);
+	~TextBox() { detach(); }
 	void moveTo(int16_t nx, int16_t ny);
 	void reject();
 	void display();

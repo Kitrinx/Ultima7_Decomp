@@ -38,7 +38,7 @@ public:
 extern void ShapeManager_reloadFrame(ShapeManager *, int16_t);
 
 inline uint8_t IsTypeShape(int16_t n) { return n < 1024 || IsForeignShape(n); }
-inline uint8_t IsTileShape(int16_t shape) { return shape < 150; }
+inline uint8_t IsTileShape(int16_t shape) { return (shape >= FIRST_FOREIGN_SHAPE ? shape & 0x3ff : shape) < 150; }
 inline uint8_t IsObjectShape(int16_t shape) { return shape >= 150 && shape < 1024; }
 
 struct View;
@@ -78,6 +78,8 @@ public:
 	int32_t frame(int16_t shape, int16_t f)
 	{
 		find(shape);
+		if (cur == 0)
+			return 0;
 		if (!IsTileShape(shape))
 			if (PeekLong(cur->address + (f + 1) * sizeof(int32_t)) == 0)
 				ShapeManager_reloadFrame(this, f);
@@ -106,14 +108,11 @@ void ClearBlockTable(int16_t *p);
 void ResetViewport(void);
 #ifdef __cplusplus
 extern "C" {
-int16_t MakeShapeFromImage(int16_t source);
-
 #endif
+int16_t MakeShapeFromImage(int16_t source);
 void SetDataDirectories(void);
 #ifdef __cplusplus
 }
-int16_t MakeShapeFromImage(int16_t source);
-
 #endif
 void OpenShapeManager(void);
 int16_t FindShapeRecord(int16_t shape);
@@ -131,7 +130,5 @@ extern char *const GumpsFileName;
 extern char *const PaperdollFileName;
 extern char *const FontsFileName;
 extern char *const SpritesFileName;
-
-int16_t MakeShapeFromImage(int16_t source);
 
 #endif

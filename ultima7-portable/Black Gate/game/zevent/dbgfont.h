@@ -2,7 +2,7 @@
 #define DBGFONT_H
 
 /* The debug line, drawn straight to the screen in the video BIOS's ROM font. */
-extern uint8_t *RomFontGlyphs;
+extern const uint8_t *RomFontGlyphs;
 extern char *DebugAreaValue;
 extern char *DebugAreaLine;
 extern uint8_t RomTextColor;
@@ -15,7 +15,6 @@ extern char DebugAreaBuffer[80];
 #ifdef __cplusplus
 /* Fetches the ROM font at startup. */
 struct RomFontLoader {
-	int16_t unusedField1;
 	RomFontLoader();
 };
 #endif

@@ -19,7 +19,7 @@ public:
 	WorkstringOwner()
 	{
 		if (WorkString)
-			delete WorkString;
+			delete[] WorkString;
 		WorkstringSize = 256;
 		WorkString = new char[WorkstringSize + 1];
 		WorkString[WorkstringSize] = 0xff;
@@ -27,7 +27,7 @@ public:
 	~WorkstringOwner()
 	{
 		if (WorkString)
-			delete WorkString;
+			delete[] WorkString;
 		WorkString = 0;
 		WorkstringSize = 0;
 	}

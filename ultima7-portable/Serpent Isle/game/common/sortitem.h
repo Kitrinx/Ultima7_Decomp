@@ -26,8 +26,10 @@ struct RenderOrder {
 
 extern RenderOrder ItemRenderOrder;
 
-extern const int16_t DirDeltaX[9];
-extern const int16_t DirDeltaY[9];
+/* Nine directions; the rest are what followed each table on DOS, for scripts that step past the end. */
+#define DIR_DELTAS 19
+extern const int16_t DirDeltaX[DIR_DELTAS];
+extern const int16_t DirDeltaY[DIR_DELTAS];
 extern const int16_t CardinalDeltaX[5];
 extern const int16_t CardinalDeltaY[5];
 extern objref RenderItems[1024];

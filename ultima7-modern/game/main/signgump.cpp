@@ -48,24 +48,26 @@ SignGump::SignGump(int16_t signStyle, char *text)
 	if (!HasRunicSigns()) {
 		/* Black Gate's styles are its own gumps 49-51 */
 		signStyle = BgGump(signStyle);
-		if (signStyle < 44 || signStyle > 46)
-			signStyle = 44;
 	} else if (signStyle > 46) {
 		signStyle -= 3;
 		runic = 1;
 	}
+	if (signStyle < 44 || signStyle > 46)
+		signStyle = 44;
 	shape = signStyle + FIRST_GUMP_SHAPE;
 	style = signStyle;
 	for (; *p != 0; p++) {
 		if (*p == '\r') {
 			*p = 0;
 			strncpy(lines[n], start, 40);
+			lines[n][39] = 0;
 			if (TranslatesSigns(Npc_hasReadFlag(&AvatarRef))) {
 				/* SI.EXE's frame: past plain's 40 bytes lay a spare byte, then j and i, which a long
 				 * spelled-out line overwrites; spill takes the rest of what j can reach. */
-				struct { char plain[40]; char spare; int8_t j, i; char spill[85]; } frame = {};
+				struct { char plain[40]; char spare; uint8_t j; int8_t i; char spill[213]; } frame = {};
 				char *plain = (char *)&frame;
-				int8_t &i = frame.i, &j = frame.j;
+				int8_t &i = frame.i;
+				uint8_t &j = frame.j;
 				int8_t c;
 
 				for (i = 0, j = 0; i < 40; i++, j++) {
@@ -95,7 +97,7 @@ SignGump::SignGump(int16_t signStyle, char *text)
 						plain[j] = c >= 'a' && c <= 'z' ? c - 32 : c;
 					}
 				}
-				strcpy(lines[n], plain);
+				strncpy(lines[n], plain, 39);
 			}
 			*p = '\r';
 			n++;

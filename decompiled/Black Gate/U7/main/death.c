@@ -37,14 +37,12 @@
 #include "collide.h"
 #include "sortitem.h"
 #include "voice.h"
+#include "typelist.h"
 
 extern int DeadPartyCount;
 extern objref DeadPartyMembers[];
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
-#define FLIPPED(rec) ((char) (((rec)->typeFrame & 0x8000) == 0x8000))
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
 #define IS_NPC(rec) ((unsigned char) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
 #define NPC_FLAG(n, bit) ((unsigned char) (((n)->status & (bit)) != 0))
@@ -62,7 +60,7 @@ inline unsigned char IsNone(int type)
 /* type number of an item handed over by value */
 inline unsigned GetType(objref r)
 {
-	return TYPE(ITEM(r.off));
+	return r.type();
 }
 
 /* nothing stops a body of this shape standing at (x, y, z) */
@@ -78,7 +76,7 @@ void far AwardExperience(objref npc, long amount)
 	long level;
 	int tp;
 
-	if (IS_NPC(ITEM(npc.off)) && amount > 0) {
+	if (IS_NPC(npc) && amount > 0) {
 		old = NPC(&npc)->experience;
 		now = old + (amount >> 1);
 		if (now > 999999L)
@@ -109,7 +107,7 @@ int far GetCombatStrength(NPCRef who, int type)
 	int bits;
 
 	if (IsNone(t))
-		t = MonsterLookup.get(TYPE(ITEM(who.off)));
+		t = MonsterLookup.get(who.type());
 	MonsterRecords.read(t, &m);
 	score = (unsigned char) (NPC(&who)->strength + NPC(&who)->combat) + (NPC(&who)->dexterity + 1) / 3 +
 		NPC(&who)->intelligence / 5;
@@ -124,7 +122,7 @@ int far GetCombatStrength(NPCRef who, int type)
 			score--;
 	FindItemInContainer(&found, who, 1, -1, 255, 255);
 	while (found.found()) {
-		wtype = WeaponLookup.get(TYPE(ITEM(found.current.off)));
+		wtype = WeaponLookup.get(found.current.type());
 		if (!IsNone(wtype)) {
 			WeaponRecords.read(wtype, &wr);
 			score += wr.damage + wr.explodes + wr.passesBlockers + wr.autoHit * 10 +
@@ -145,7 +143,7 @@ int far GetCombatStrength(NPCRef who, int type)
 				break;
 			}
 		}
-		atype = ArmorLookup.get(TYPE(ITEM(found.current.off)));
+		atype = ArmorLookup.get(found.current.type());
 		if (!IsNone(atype))
 			score += ArmorRecords.get(atype)->protection;
 		FindItem(&found);
@@ -160,7 +158,7 @@ int far KnockOut(NPCRef who, char hp)
 {
 	int type;
 
-	type = MonsterLookup.get(TYPE(ITEM(who.off)));
+	type = MonsterLookup.get(who.type());
 	if ((char) MonsterRecords.get(type)->cantDie || NPC_FLAG(NPC(&who), NPC_DEAD))
 		return 0;
 	if (Item_isAvatar(&who) && PowerAvatar)
@@ -187,12 +185,12 @@ int far KillNpc(objref target, int attacker)
 	AreaSearch contentsSearch;
 	NPCRef who = target;
 	char hp;
-	unsigned char strangeMover;
+	unsigned char multipart;
 	unsigned char lying;
 	int result;
 	int type;
 
-	if (TYPE(ITEM(who.off)) == 506) {  /* Hook */
+	if (who.type() == TYPE_HOOK) {
 		unsigned char buf[128];
 
 		ActionQueue.remove(who, 0, 0);
@@ -204,7 +202,7 @@ int far KillNpc(objref target, int attacker)
 		AppendScriptByte(buf, SCRIPT_FINISH);
 		ActionQueue.add(1, AvatarRef, (char *)buf);
 	}
-	if (!IS_NPC(ITEM(target.off))) {
+	if (!IS_NPC(target)) {
 		Item_delete(&target);
 		return 0;
 	}
@@ -213,21 +211,21 @@ int far KillNpc(objref target, int attacker)
 	hp = Item_getHitPoints(&who);
 	AreaSearch spellSearch;
 	objref body = 0;
-	strangeMover = gItemTypeInfo[TYPE(ITEM(who.off))].strangeMovement;
-	type = MonsterLookup.get(TYPE(ITEM(target.off)));
+	multipart = gItemTypeInfo[who.type()].multipart;
+	type = MonsterLookup.get(target.type());
 	if (NPC_FLAG(NPC(&who), NPC_ASLEEP) && Item_getHitPoints(&who) <= 0)
 		result = 0;
 	else
 		result = GetCombatStrength(target, 0);
-	if (strangeMover)
+	if (multipart)
 		lying = IsInSleepFrame(who);
 	else
-		lying = FRAME(ITEM(who.off)) == 13 || FRAME(ITEM(who.off)) == 29;
+		lying = who.frame() == 13 || who.frame() == 29;
 	if (FindItemInContainer(&spellSearch, who, 0, -1, 255, 255)) {
 		while (spellSearch.found()) {
 			objref spell;
 
-			if ((char) ReadyRecords.get(ReadyLookup.get(TYPE(ITEM(spellSearch.current.off))))->spell)
+			if ((char) ReadyRecords.get(ReadyLookup.get(spellSearch.current.type()))->spell)
 				spell = spellSearch.current;
 			else
 				spell = 0;
@@ -249,7 +247,7 @@ int far KillNpc(objref target, int attacker)
 		Coord x, y, x0, y0;
 		int z;
 
-		if (FLIPPED(ITEM(who.off)))
+		if (who.ptr()->getTypeFrame().flipped())
 			bodyType |= 0x8000;
 		x0 = x = Item_getX(who);
 		y0 = y = Item_getY(who);
@@ -259,10 +257,10 @@ int far KillNpc(objref target, int attacker)
 			goto place;
 		if (ROOM(x, y, z, bodyType))
 			goto place;
-		y = Coord(Coord(y0 - GetFootprintY(ITEM(who.off)->asTypeFrame())) + GetFootprintY(*(TypeFrame _ss *)&bodyType));
+		y = Coord(Coord(y0 - GetFootprintY(who.ptr()->getTypeFrame())) + GetFootprintY(*(TypeFrame _ss *)&bodyType));
 		if (ROOM(x, y, z, bodyType))
 			goto place;
-		x = Coord(Coord(x0 - GetFootprintX(ITEM(who.off)->asTypeFrame())) + GetFootprintX(*(TypeFrame _ss *)&bodyType));
+		x = Coord(Coord(x0 - GetFootprintX(who.ptr()->getTypeFrame())) + GetFootprintX(*(TypeFrame _ss *)&bodyType));
 		if (ROOM(x, y, z, bodyType))
 			goto place;
 		y = y0;
@@ -286,7 +284,7 @@ int far KillNpc(objref target, int attacker)
 		Item_setOkayToTake(&body);
 	}
 	if (!Item_isAvatar(&who)) {
-		if (body.valid() && (char) (CLASS_FLAGS(ITEM(body.off)) & CLASS_CONTENTS)) {
+		if (body.valid() && (char) (CLASS_FLAGS(body) & CLASS_CONTENTS)) {
 			FindItemInContainer(&contentsSearch, who, 0, -1, 255, 255);
 			while (contentsSearch.found()) {
 				Item_setOkayToTake(&contentsSearch.current);

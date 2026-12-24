@@ -77,9 +77,11 @@ void PollKeyAndTranslateWithMouse(uint16_t *key, int16_t *x, int16_t *y)
 {
 	int16_t shift;
 	uint8_t event, button;
-	/* Arrow keys skip the mouse read below; the original then read whatever was on the stack. */
-	MouseState state = {};
+	/* Arrow keys skip the mouse read below; the original then read whatever was on the stack, most
+	 * likely the state left by the pass before. */
+	MouseState state = *GetLastMouseState();
 
+	state.action = 0;
 	*key = 0;
 	*x = *y = 0;
 	*key = PollKey(1);

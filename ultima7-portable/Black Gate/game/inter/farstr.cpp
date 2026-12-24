@@ -14,6 +14,8 @@
 #include "memapi.h"
 #include "farstr.h"
 
+extern int16_t ConversationMode;
+
 extern void WaitForTextClick();
 extern void AddConversationText(char *);
 extern int16_t GetTextCharWidth(int8_t);
@@ -21,7 +23,6 @@ extern void GetTextBoxSize(int16_t *, int16_t *);
 extern void ClearSpeakerText();
 extern uint8_t IsOnLeftPage();
 extern void AdvanceTextBox();
-extern int16_t ConversationMode;
 extern int16_t SpeakerLineCount;
 
 /* the text's room, with its terminating zero */

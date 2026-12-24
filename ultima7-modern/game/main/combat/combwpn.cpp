@@ -31,29 +31,7 @@
 #include "search.h"
 #include "sprite.h"
 #include "rules.h"
-
-struct WeaponRef {
-	int16_t index;
-	WeaponRef(int16_t n) { index = n; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-	uint8_t none() { return index == -1; }
-};
-struct AmmoRef {
-	int16_t index;
-	AmmoRef(int16_t n) { index = n; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-	uint8_t none() { return index == 0; }
-	uint8_t damageType() { return AmmoRecords.get(index)->damageType; }
-	uint8_t explodes() { return AmmoRecords.get(index)->explodes; }
-	uint8_t sleep() { return AmmoRecords.get(index)->sleep; }
-	uint8_t charm() { return AmmoRecords.get(index)->charm; }
-	uint8_t curse() { return AmmoRecords.get(index)->curse; }
-	uint8_t poison() { return AmmoRecords.get(index)->poison; }
-	uint8_t paralyze() { return AmmoRecords.get(index)->paralyze; }
-	uint8_t drainMana() { return AmmoRecords.get(index)->drainMana; }
-	uint8_t drainHealth() { return AmmoRecords.get(index)->drainHealth; }
-	uint8_t noDamage() { return AmmoRecords.get(index)->noDamage; }
-};
+#include "typelist.h"
 
 objref HitTargetItem;
 Coord HitX, HitY;
@@ -124,6 +102,15 @@ void ApplyWeaponHit(objref attacker, objref target, int16_t weapon, int16_t ammo
 	ApplyHit(attacker, weapon, ammo);
 }
 
+/* An insect's bite takes a little health whatever the armour. Returns the experience for a victim it
+ * fells, else -1. */
+static int16_t DrainHealth(NPCRef npc, NPCRef attacker)
+{
+	int16_t reward = ReduceHealth(npc, RandomBetween(1, 3), 0, attacker);
+
+	return reward ? reward : -1;
+}
+
 static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 {
 	WeaponRef weapon = weaponNumber;
@@ -132,7 +119,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 	uint8_t damageType, explodes;
 	int16_t event;
 	uint8_t strength, intelligence;
-	int16_t result, resist;
+	int16_t result = 0x123, resist;     /* what DOS found here after a sleep arrow, which sets no damage: 145 experience */
 	uint8_t sleep, charm, curse, poison, paralyze, drainMana, drainHealth, effect7;
 	uint8_t alignment, targetAlignment;
 	int16_t damage;
@@ -151,7 +138,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 		(objref &)self = objref(0);
 		strength = 0;
 		intelligence = 16;
-		alignment = 3;
+		alignment = ALIGNMENT_CHAOTIC;
 	}
 	if (weapon.none()) {
 		damage = NaturalDamage;
@@ -172,7 +159,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 		drainMana = weapon->drainMana;
 		drainHealth = weapon->drainHealth;
 		effect7 = weapon->noDamage;
-		if (!ammo.none()) {
+		if (!ammo.isNull()) {
 			damage += ammo->damage;
 			if (ammo.damageType())
 				damageType = ammo.damageType();
@@ -226,7 +213,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 				result = -1;
 			if (HitTargetItem.isNpc() && result != 0) {
 				if (HitTargetItem.multipart()) {
-					HitTargetItem = GetStrangeMoverTarget(HitTargetItem);
+					HitTargetItem = GetMultipartTarget(HitTargetItem);
 				}
 				NPCRef npc = HitTargetItem;
 				/* protection wards off the weapon's effects */
@@ -249,25 +236,26 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 							Npc_setMana(&npc, 0);
 						else {
 							Npc_setNoCastFlag(&npc);
-							uint8_t deleted = DeleteMatchingInventoryItems(npc, 397, -1, 255);
-							deleted = DeleteMatchingInventoryItems(npc, 398, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 676, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 731, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 540, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 280, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 281, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 287, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 339, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 399, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 408, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 424, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 443, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 527, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 566, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 621, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 639, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 807, -1, 255) || deleted;
-							deleted = DeleteMatchingInventoryItems(npc, 856, -1, 255) || deleted;
+							uint8_t deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_KILL, -1, 255);
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_SCREWUP, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_BANG, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_SP_ZAP, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DOUSE, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_IGNITE, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_CURSE, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_SWORDSTRIKE, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DISPEL, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_ENERGY_MIST, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_PARALYZE, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_POISON, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_TELEKINESIS, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DEATH_BOLT, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_GLIMMER, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DELAYED_EXPLOSION, -1, 255)
+								|| deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_DEATH_VORTEX, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_MAGIC_LIGHTNING, -1, 255) || deleted;
+							deleted = DeleteMatchingInventoryItems(npc, TYPE_FIRE_BOLT, -1, 255) || deleted;
 							if (deleted) {
 								ClearAllBarks(npc);
 								BarkLine(&npc, 155 + GenerateRandomIntegerInRange(3), 5);
@@ -276,15 +264,15 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 					}
 					if (drainHealth
 						&& (uint8_t)(ShapeInfo(HitTargetItem.type())->typeClass == TYPE_CLASS_HUMAN))
-						npc.buffer()->hitPoints = RandomBetween(0, npc.buffer()->hitPoints);
+						result = DrainHealth(npc, self);
 				}
 				if (effect7) {
 					int16_t script = 0;
 					switch (objref(HitSourceItem).type()) {
-					case 591:
+					case TYPE_SERPENT_ARROW:
 						script = UsecodeHook(HOOK_MONITOR_HIT);
 						break;
-					case 568:
+					case TYPE_TSERAMED_ARROW:
 						script = UsecodeHook(HOOK_SLEEP_ARROW_HIT);
 						break;
 					}
@@ -313,7 +301,7 @@ static void ApplyHit(objref attacker, int16_t weaponNumber, int16_t ammoNumber)
 void BreakHitItem(objref ref)
 {
 	int16_t type = ref.type();
-	if (type == 704 /* powder keg */)
+	if (type == TYPE_POWDER_KEG)
 		ExplodePowderKeg(ref);
 	else if (!PowderKegExploding)
 		RunUsable(4, ref, UsecodeHook(HOOK_BREAK_ITEM));

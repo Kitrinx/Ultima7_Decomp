@@ -36,15 +36,6 @@ using Shared::GetKey;
 #define CENTRE_X        159
 #define FLIGHT_POINTS   96
 
-/* A stopwatch that can be stopped and restarted. */
-struct Stopwatch {
-	char running;
-	uint32_t start, total;
-	Stopwatch() { total = start = 0; running = 0; }
-	void begin() { start = TickCount; running = 1; }
-	uint32_t elapsed() { return running ? total + TickCount - start : total; }
-};
-
 /* The thunderclap of the bolt that ends the butterfly. */
 static SoundEffect ZapSound(0, 116, 60, 127, 60, 0, 0);
 
@@ -100,7 +91,7 @@ void ShowButterfly(uint16_t speed)
 				butterfly.advance();
 				screen.paint(0, 0);
 				frames++;
-				while (clock.elapsed() / speed < frames)
+				while (Stopwatch_getElapsed(&clock) / speed < frames)
 					plat_yield();
 			}
 		}

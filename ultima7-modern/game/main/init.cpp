@@ -38,14 +38,13 @@
 #include "gtimer.h"
 #include "colorreg.h"
 #include "xmminit.h"
+#include "savegame.h"
+#include "memapi.h"
 
-extern uint8_t SaveLoadActive;
-extern "C" int16_t StartFarHeap(int16_t unused);
-extern "C" void CloseFarHeap(int16_t unused);
 void InitDebugConsole(void);
 void ResetFrameTiming(void);
 
-inline void Release(char *p) { if (p) delete p; }
+inline void Release(char *p) { if (p) delete[] p; }
 
 uint8_t GameDisplayMode;
 uint16_t _ovrbuffer = 6400;     /* overlay buffer, in paragraphs */
@@ -96,7 +95,7 @@ void FatalError(char *fmt, ...)
 		ReportingError = 1;
 		if (fmt != WorkString) {
 			va_start(args, fmt);
-			vsprintf(WorkString, fmt, args);
+			vsnprintf(WorkString, WorkstringSize, fmt, args);
 		}
 		message[0] = 0;
 		if (!PlainErrors)
@@ -119,16 +118,16 @@ void AssertFail(char *file, int16_t line)
 void HaltWithMessage(char *file, int16_t line, char *fmt, ...)
 {
 	va_list args;
-	char buf[100];
+	size_t used;
 
 	if (ShuttingDown == 0) {
 		ReportingError = 1;
 		if (fmt != WorkString) {
 			va_start(args, fmt);
-			vsprintf(WorkString, fmt, args);
+			vsnprintf(WorkString, WorkstringSize, fmt, args);
 		}
-		sprintf(buf, "Halting @%s, Line %d\n", file, line);
-		strcat(WorkString, buf);
+		used = strlen(WorkString);
+		snprintf(WorkString + used, WorkstringSize - used, "Halting @%s, Line %d\n", file, line);
 		FatalError(WorkString);
 	}
 }

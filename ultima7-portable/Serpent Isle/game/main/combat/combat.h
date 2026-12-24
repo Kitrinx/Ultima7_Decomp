@@ -17,6 +17,7 @@ struct Combat {
 
 	Combat();
 	int16_t leader(uint8_t alignment) { return leaders[alignment]; }
+	int8_t hasLeader(uint8_t alignment) { return leaders[alignment] != -1; }
 	void clear(uint8_t alignment) { leaders[alignment] = -1; }
 	void unmarkNPC(uint16_t);
 	void markNPC(uint16_t);

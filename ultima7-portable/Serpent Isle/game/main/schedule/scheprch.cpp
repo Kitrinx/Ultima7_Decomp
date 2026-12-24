@@ -16,9 +16,7 @@
 #include "script.h"
 #include "mapview.h"
 #include "search.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "typelist.h"
 
 /* Preach: at the podium, exhort the congregation or visit one of its members. */
 void RunPreachSchedule(objref *npc)
@@ -49,7 +47,7 @@ void RunPreachSchedule(objref *npc)
 		NPC(npc)->scheduleToggle = !NPC(npc)->scheduleToggle;
 		break;
 	case 10:
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, 697 /* podium */, -1, 0);
+		Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_PODIUM, -1, 0);
 		break;
 	case 11:
 		if (IsBlocked(npc)) {

@@ -21,8 +21,7 @@
 #include "oops.h"
 #include "fileutil.h"
 #include "colbuf.h"
-
-extern objref AvatarRef;
+#include "npcref.h"
 
 char GameArgsFileName[] = "gameargs.dat";
 int32_t CollisionGrid;

@@ -12,6 +12,7 @@
 #include "attack.h"
 #include "crime.h"
 #include "u7sound.h"
+#include "savegame.h"
 #include "plat.h"
 #include <new>
 
@@ -150,12 +151,8 @@ Voice *SfxVoices[SFX_COUNT];
 
 extern "C" void PlaySfx(int16_t, int16_t, int16_t, int16_t);
 extern void ( *DriverSysexEntry)(int32_t, int16_t, void *);
-extern uint8_t SaveLoadActive;
 
 /* The sound slots, one per effect playing. */
-struct SoundSlotTable {
-	void adjustCount(int8_t id, int8_t up);
-};
 
 void PlayPainSfx()
 {

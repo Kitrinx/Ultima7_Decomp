@@ -30,10 +30,6 @@ struct ShapeExtent {
 	uint8_t x, y;
 };
 
-struct WorldMask {
-	WorldMask();
-};
-
 ShapeExtent *ShapeDimensions;
 WorldMask *WorldMaskObject;
 int16_t OcclusionBoxX, OcclusionBoxY, OcclusionBoxZ, OcclusionBoxWidth, OcclusionBoxLength, OcclusionBoxHeight;
@@ -46,7 +42,7 @@ uint8_t CheatKeyWToggle = 1, CheatKeyDToggle = 0;
 
 inline uint8_t IsOccludedAt(objref *ref, int16_t x, int16_t y, int16_t z, int8_t flag)
 {
-	return IsShapeOccluded(ITEM(ref->off)->typeFrame, x, y, z, flag);
+	return IsShapeOccluded(ref->ptr()->typeFrame, x, y, z, flag);
 }
 
 WorldMask::WorldMask()
@@ -98,7 +94,7 @@ void AddOccluder(int16_t off)
 
 	if (!OcclusionEnabled)
 		return;
-	TypeFrame shape = ITEM(ref.off)->typeFrame;
+	TypeFrame shape = ref.ptr()->typeFrame;
 	if (OcclusionTable.test(shape.bits & 0x3ff)) {
 		OccludersPresent = 1;
 		int16_t width = (GetFootprintX(shape) + 1) * 2;

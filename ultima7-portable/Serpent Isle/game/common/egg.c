@@ -17,7 +17,6 @@ struct ItemRecord {
 	int16_t extra;
 };
 
-
 extern uint8_t *ItemBufferBase;
 
 int16_t Egg_rollChance(struct EggRecord *egg)

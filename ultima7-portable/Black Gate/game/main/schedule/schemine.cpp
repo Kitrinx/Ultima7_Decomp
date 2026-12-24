@@ -19,13 +19,8 @@
 #include "text.h"
 #include "script.h"
 #include "search.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "typelist.h"
 #define FACING(p) ((uint8_t) (NPC(p)->status & 7))
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define VALID(n) ((int8_t) ((n) != 0))
 
 /*
  * Mine: take up a pick and hack at lead or iron ore. Now and then the rock ahead cracks a frame
@@ -33,7 +28,7 @@
  */
 void RunMinerSchedule(objref *npc)
 {
-	int16_t created;
+	objref created;
 	Coord x, y;
 	int16_t z;
 	AreaSearch rock;
@@ -43,7 +38,7 @@ void RunMinerSchedule(objref *npc)
 		Npc_pushSchedule(npc, WORK_GOTO_SCH_D, -1, -1);
 		break;
 	case 1:
-		Npc_pushSchedule(npc, WORK_READY_HAND, 624 /* pick */, 1);
+		Npc_pushSchedule(npc, WORK_READY_HAND, TYPE_PICK, 1);
 		break;
 	case 2:
 		CUR_SCHED(npc).x = 0;
@@ -51,7 +46,7 @@ void RunMinerSchedule(objref *npc)
 		break;
 	case 3: {
 		ScheduleSlot &slot = CUR_SCHED(npc);    /* Borland found the slot before rolling. */
-		slot.y = RollChance(2) ? 915 /* chunks of lead */ : 916 /* chunks of iron ore */;
+		slot.y = RollChance(2) ? TYPE_CHUNKS_OF_LEAD : TYPE_CHUNKS_OF_IRON;
 		Npc_pushSchedule(npc, WORK_GOTO_ITEM, MakeTypeFrame(CUR_SCHED(npc).y, 0), -1);
 		break;
 	}
@@ -77,14 +72,14 @@ void RunMinerSchedule(objref *npc)
 			y = Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)] * 3);
 			FindItemInArea(&rock, x, y, x, y, 0, CUR_SCHED(npc).y, 0xff, 0xff);
 			if (rock.found()) {
-				if (FRAME(ITEM(rock.current.off)) == 0 && RollChance(10)) {
+				if (rock.current.frame() == 0 && RollChance(10)) {
 					x = Item_getX(rock.current);
 					y = Item_getY(rock.current);
 					z = Item_getZ(&rock.current);
 					Item_delete(&rock.current);
-					created = CreateCarriedItem(RollChance(2) ? 645 /* gold nugget */ : 760 /* gem */, npc->off);
-					if (VALID(created))
-						Item_move((objref *) &created, x, y, z);
+					created = CreateCarriedItem(RollChance(2) ? TYPE_GOLD_NUGGET : TYPE_GEM, npc->off);
+					if (created.valid())
+						Item_move(&created, x, y, z);
 					/* "Eureka!", "I am rich!" or "I must be worthy!" */
 					if (RollChance(2))
 						SpriteManager_barkOnItem(&gSpriteManager, npc->off,
@@ -93,8 +88,8 @@ void RunMinerSchedule(objref *npc)
 					return;
 				}
 				Item_setFrame(&rock.current,
-					ClampShapeFrame(TYPE(ITEM(rock.current.off)), FRAME(ITEM(rock.current.off)) + 1));
-				if (FRAME(ITEM(rock.current.off)) == 3) {
+					ClampShapeFrame(rock.current.type(), rock.current.frame() + 1));
+				if (rock.current.frame() == 3) {
 					CUR_SCHED(npc).state = 2;
 					return;
 				}

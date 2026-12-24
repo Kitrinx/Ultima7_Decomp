@@ -36,9 +36,10 @@
 #include "weapons.h"
 #include "armor.h"
 #include "item.h"
+#include "typelist.h"
 
 inline unsigned char IsReady(NPCRef &npc) { return CombatGroups.movePoints[npc.number()] >= 24 ? 1 : 0; }
-inline unsigned char CanAct(NPCRef &npc) { return Item_getQuality(&npc) != 9; }
+inline unsigned char CanAct(NPCRef &npc) { return Item_getQuality(&npc) != ATTACK_MANUAL; }
 
 struct SpellbookRef : objref {
 	SpellbookRef(objref r) { off = r.off; }
@@ -74,14 +75,17 @@ unsigned char far Item_canBeOpened(objref object)
 			allowed = 0;
 	} else {
 		switch (object.type()) {
-		case 800:
+		case TYPE_CHEST:
 			if (Item_getQuality(&object) > 249) {
 				allowed = 0;
 				break;
 			}
-		case 283: case 297: case 400: case 402: case 405: case 406: case 407: case 414: case 416:
-		case 507: case 555: case 679: case 715: case 761: case 762: case 778: case 801: case 802:
-		case 803: case 804: case 819: case 892:
+		case TYPE_DESK_NS: case TYPE_HOLLOW_TREE: case TYPE_NPC_BODY_1: case TYPE_DEAD_BODIES:
+		case TYPE_SHIPS_HOLD: case TYPE_NIGHTSTAND: case TYPE_DESK_EW: case TYPE_NPC_BODY_2:
+		case TYPE_DRAWERS_EW: case TYPE_CORPSES: case TYPE_JAWBONE: case TYPE_DRAWERS_NS:
+		case TYPE_MAGIC_SCROLL: case TYPE_SPELLBOOK: case TYPE_CREATURE_BODY_2: case TYPE_LARGE_BODY:
+		case TYPE_BACKPACK: case TYPE_BAG: case TYPE_BASKET: case TYPE_CRATE: case TYPE_BARREL:
+		case TYPE_CREATURE_BODY_1:
 			allowed = 1;
 			break;
 		default:
@@ -154,7 +158,7 @@ void far Use(objref *object, Coord x, Coord y, int z)
 		if (!held.valid()) {
 			weaponIndex = -1;
 			needsAmmo = 0;
-		} else if (held.type() == 761) {   /* spellbook */
+		} else if (held.type() == TYPE_SPELLBOOK) {
 			if (object->valid()) {
 				if (Item_getQuality(&NPCRef(AvatarRef)) != 9 && object->isNpc())
 					Npc_setTarget(&NPCRef(AvatarRef), NPCRef(*object).number(), 1);
@@ -187,7 +191,7 @@ void far Use(objref *object, Coord x, Coord y, int z)
 			needsAmmo = details.ammo != -1 && (thrown || (details.uses != 2 && details.uses != 1));
 		}
 		if (object->multipart()) {
-			target = objref(GetStrangeMoverTarget(*object));
+			target = objref(GetMultipartTarget(*object));
 		} else {
 			target = *object;
 		}

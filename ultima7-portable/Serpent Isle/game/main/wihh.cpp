@@ -28,6 +28,9 @@
 #include "equip.h"
 #include "wihh.h"
 #include "init.h"
+#include "npcref.h"
+#include "view.h"
+#include "typelist.h"
 
 #define NUM_EQUIP_SLOTS 18
 #define EQUIP_SLOT(npc, slot) (EquipList + (npc) * (NUM_EQUIP_SLOTS * 2) + (slot) * 2)
@@ -44,11 +47,7 @@ struct Hotspot {
 	uint8_t x, y;
 };
 
-extern objref AvatarRef;
-#define NPC(p) GetNpcBufferForIbo(p)
 #define FLAG(p, m) ((uint8_t) ((NPC(p)->status & (m)) != 0))
-
-extern View Viewport;
 
 int16_t CastingFramesLeft = 0;
 /* WIHH.DAT: per type, the offset of its frames' hotspots. */
@@ -132,14 +131,14 @@ int8_t GetWihhHotspot(uint16_t type, int16_t frame, int8_t flip, int16_t *x, int
 	*x = 255;
 	*y = 255;
 	switch (type) {
-	case 336:
-	case 403:
-	case 450:
-	case 456:
-	case 489:
-	case 591:
-	case 635:
-	case 929:
+	case TYPE_LIGHTSOURCE:
+	case TYPE_CLOTHES_BEING_MADE:
+	case TYPE_MAGIC_ORBS:
+	case TYPE_FLUX_ANALYZER:
+	case TYPE_PLASMIC_ROD:
+	case TYPE_SERPENT_ARROW:
+	case TYPE_SERPENT_EARRING:
+	case TYPE_PHILANDERERS_FRIEND:
 		return 0;
 	}
 	entry = PeekWord(WihhTable.address + type * 2);
@@ -161,17 +160,18 @@ int16_t GetLightStrength(int16_t type, int16_t frame, ItemId obj)
 {
 	int16_t strength = 1;
 	int16_t value, dx, dy;
-	if (type == 338)   /* lit light source */
+	if (type == TYPE_LIT_LIGHTSOURCE)
 		strength = LightSourceStrength[frame];
-	else if (type == 739)  /* firepit */
+	else if (type == TYPE_FIREPIT)
 		strength = frame * 2;
-	else if (type == 198)    /* light */
+	else if (type == TYPE_AMBIENT_LIGHT)
 		strength = 3;
-	else if (type == 701)  /* lit torch */
+	else if (type == TYPE_LIT_TORCH)
 		strength = 5;
-	else if (type == 553 || type == 551 || type == 926 || type == 549 || type == 1013)
+	else if (type == TYPE_FIREDOOM_STAFF || type == TYPE_FIRE_SWORD || type == TYPE_SERPENT_SCEPTER
+		|| type == TYPE_LIGHTNING_WHIP || type == TYPE_HELM_OF_LIGHT)
 		strength = 5;
-	else if (type == 526 || type == 825)  /* lit lamp, campfire */
+	else if (type == TYPE_LIT_LAMP_POST || type == TYPE_CAMPFIRE)
 		strength = 7;
 	dx = GetDelta(Item_getX(obj.off), Item_getX(AvatarRef));
 	dy = GetDelta(Item_getY(obj.off), Item_getY(AvatarRef));
@@ -194,7 +194,7 @@ void DrawHeldItem(ItemId obj, int16_t x, int16_t y)
 	int16_t type, frame, npcFrame;
 	int8_t flipped, light;
 	int16_t height, npcX, npcY, heldX, heldY;
-	source = ITEM(npc.off);
+	source = npc.ptr();
 	target = &base;
 	target->position = source->position;
 	target->typeFrame = source->typeFrame;
@@ -203,17 +203,17 @@ void DrawHeldItem(ItemId obj, int16_t x, int16_t y)
 	held.off = 0;
 	if (CastingFramesLeft != 0 && npc.off == AvatarRef.off) {
 		CastingFramesLeft--;
-		heldTypeFrame = 859;   /* casting frames */
+		heldTypeFrame = TYPE_CASTING_FRAMES;
 	} else {
 		held = objref(GetItemInSlot(npc, 1));
-		heldTypeFrame = ITEM(held.off)->typeFrame;
+		heldTypeFrame = held.ptr()->typeFrame;
 	}
 	type = heldTypeFrame.type();
 	frame = heldTypeFrame.frame();
 	light = gItemTypeInfo[type].light;
 	if (GetWihhHotspot(npcTypeFrame.type(), npcTypeFrame.frame(), flipped, &npcX, &npcY)) {
 		npcFrame = npcTypeFrame.frame();
-		if (type != 338)   /* lit light source */
+		if (type != TYPE_LIT_LIGHTSOURCE)
 			frame = HeldItemFrame[npcFrame];
 		if (frame != 0 && GetWihhHotspot(type, frame, flipped, &heldX, &heldY)) {
 			height = Item_getZ(&npc) * 4;
@@ -229,7 +229,7 @@ void DrawHeldItem(ItemId obj, int16_t x, int16_t y)
 			GetDelta(Item_getY(held), MainWorldView.centerY));
 	}
 	held = objref(GetItemInSlot(npc, 0));
-	heldTypeFrame = ITEM(held.off)->typeFrame;
+	heldTypeFrame = held.ptr()->typeFrame;
 	type = heldTypeFrame.type();
 	frame = heldTypeFrame.frame();
 	light = gItemTypeInfo[type].light;

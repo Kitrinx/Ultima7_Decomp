@@ -13,7 +13,7 @@ struct SpeechCache {
 	int32_t unusedField1;
 	uint16_t block;
 	uint8_t started;
-	int8_t primed;                /* a block is ready */
+	uint8_t primed;               /* a block is ready */
 	int16_t rate;
 	int32_t buffer;
 	int8_t streaming;             /* refill the buffer block by block; 0 plays a file loaded whole */

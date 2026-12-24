@@ -104,12 +104,10 @@ void Speech::play(char *path, int16_t track)
 	}
 }
 
-int16_t Speech::selectTrack(int16_t track)
+uint8_t Speech::selectTrack(int16_t track)
 {
 	SpeechTrack = track;
-	if (SpeechOn && SpeechCardStarted)
-		return 1;
-	return 0;
+	return SpeechOn && SpeechCardStarted;
 }
 
 void Speech::continuePlaying()

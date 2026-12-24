@@ -5,8 +5,21 @@
 void AppendScriptByte(uint8_t *buf, uint8_t c);
 void AppendScriptWord(uint8_t *buf, int16_t w);
 
-struct ScriptBuffer;
-extern ScriptBuffer ScriptPacket;
+struct ScriptBuffer {
+	uint8_t length;
+	uint8_t data[127];
+};
+extern struct ScriptBuffer ScriptPacket;
+
+#ifdef __cplusplus
+/* A script built on the stack for the action queue: its length byte, then the actions. */
+struct Script {
+	uint8_t length, data[127];
+	Script() { length = 1; }
+	uint8_t valid() { return length != 0; }
+	void append(int16_t code) { AppendScriptByte(&length, code); }
+};
+#endif
 
 /* Packs byte arguments up to SCRIPT_END into ScriptPacket; returns it, length byte first. */
 char *MakeScript(int32_t first, ...);

@@ -25,7 +25,6 @@
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-extern objref AvatarRef;
 int16_t NearestPathDistance[2];
 
 /* Saves and restores the routes in progress. */
@@ -203,7 +202,7 @@ uint8_t CanFindPath(objref npc, Coord x, Coord y, int8_t z, int16_t *distance, i
 {
 	int16_t avatar;
 	int16_t found;
-	int16_t length;
+	int16_t length = 0;
 	Route *r;
 
 	if (npc == AvatarRef)
@@ -292,7 +291,9 @@ Route::Route(objref who, Coord x, Coord y, int8_t z, int8_t buildPath, int8_t av
 	destY = y;
 	destZ = z;
 	planCount = 0;
-	if (GetFootprintX(ITEM(actor.off)->asTypeFrame()) == GetFootprintY(ITEM(actor.off)->asTypeFrame()))
+	ready = 0;
+	/* only square footprints get a route */
+	if (GetFootprintX(actor.ptr()->getTypeFrame()) == GetFootprintY(actor.ptr()->getTypeFrame()))
 		plan(0, buildPath, avoid, stepLimit, length, 0);
 	limit = *length;
 	attempts = 0;
@@ -329,8 +330,8 @@ uint8_t Route::plan(uint8_t usePath, int8_t buildPath, int8_t avoid, int16_t lim
 	NearestPathDistance[0] = NearestPathDistance[1] = 999;
 	ready = 0;
 	RemoveTypeFromCollision(actor);
-	if (IsTypeBlockedAt(destX, destY, destZ, ITEM(actor.off)->typeFrame) || BlockedByDoor ||
-		!CanTypeMoveTo(destX, destY, destZ, ITEM(actor.off)->typeFrame & 0x3ff)) {
+	if (IsTypeBlockedAt(destX, destY, destZ, actor.ptr()->typeFrame) || BlockedByDoor ||
+		!CanTypeMoveTo(destX, destY, destZ, actor.type())) {
 		AddTypeToCollision(actor);
 		return 0;
 	}

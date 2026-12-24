@@ -19,19 +19,6 @@
 #define NAME_SIZE   13      /* an 8.3 name and its terminator */
 #define NO_BLOCK    0x7fff
 
-struct SaveGameFile : FlexWriter {
-	int16_t pending, next;
-	int16_t *slots;
-	SaveGameFile();
-	~SaveGameFile();
-	void flush();
-	void add(char *, char *);
-	void addMatching(char *);
-	void save(char *, char *, char *, int16_t, int16_t);
-	void extractPending(char *);
-	void extract(char *, char *);
-};
-
 int32_t GetArchivedFileSize(char *name)
 {
 	FlexEntry entry;
@@ -66,7 +53,7 @@ SaveGameFile::SaveGameFile()
 
 SaveGameFile::~SaveGameFile()
 {
-	delete slots;
+	delete[] slots;
 }
 
 void SaveGameFile::flush()
@@ -96,8 +83,8 @@ void SaveGameFile::add(char *directory, char *name)
 		flush();
 	slots[pending] = gShapeManager.allocateBlock(size + NAME_SIZE, 0x7fff, 0);
 	CacheEntry *block = gShapeManager.entry(slots[pending]);
-	CopyFarToLinear(block->data, name, (int32_t)NAME_SIZE);
-	int32_t data = block->data + NAME_SIZE;
+	CopyFarToLinear(block->address, name, (int32_t)NAME_SIZE);
+	int32_t data = block->address + NAME_SIZE;
 	if (ReadHandleToVoodoo(fd, INT32_C(0), size, &data) != size)
 		ReportInvalidSaveGame();
 	DosClose(fd);
@@ -148,9 +135,9 @@ void SaveGameFile::extractPending(char *directory)
 		if (slots[i] != NO_BLOCK) {
 			CacheEntry *block = gShapeManager.entry(slots[i]);
 			char filename[NAME_SIZE];
-			CopyLinearToFar(filename, block->data, (int32_t)NAME_SIZE);
+			CopyLinearToFar(filename, block->address, (int32_t)NAME_SIZE);
 			int16_t fd = CreateFileOrFail(BuildPath(directory, filename, 0));
-			if (!WriteHandleFromVoodoo(fd, -INT32_C(1), block->size - NAME_SIZE, block->data + NAME_SIZE))
+			if (!WriteHandleFromVoodoo(fd, -INT32_C(1), block->size - NAME_SIZE, block->address + NAME_SIZE))
 				ReportInvalidSaveGame();
 			DosClose(fd);
 			gShapeManager.releaseBlock(slots[i]);

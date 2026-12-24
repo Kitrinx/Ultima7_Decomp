@@ -50,6 +50,7 @@ extern uint8_t Item_updateMissile(ItemId *, int16_t);
 Action *ActionTable = 0;
 uint8_t *const EmptyScript = (uint8_t *)"\002\002";
 int16_t ActionQueueTime;
+int16_t StraySpotX, StraySpotY;
 
 char * DescribeScript(char *script)
 {
@@ -268,7 +269,8 @@ void Action::executeScript(uint8_t immediate)
 					switch (command) {
 					case 5:     /* hold another action back a tick */
 						argument = script[nextPosition++];
-						ActionTable[argument].delay();
+						if (argument < ACTION_SLOTS)
+							ActionTable[argument].delay();
 						break;
 					case 10:    /* loop back to the start */
 						if (!immediate)
@@ -446,6 +448,8 @@ void Action::executeScript(uint8_t immediate)
 				if (marked(ACTION_CANCELLED))
 					wait = 1;
 			} while (!wait && !completed && --limit);
+			StraySpotX = completed << 8 | wait;
+			StraySpotY = endScript << 8 | nextPosition;
 		}
 		if (!completed && endScript && finished())
 			completed = 1;
@@ -506,6 +510,8 @@ void Action::delay()
 
 extern "C" void ResetActionGlobals(void)
 {
+	StraySpotX = 0;
+	StraySpotY = 0;
 	ActionTable = 0;
 	ActionQueueTime = 0;
 	ExecuteDepth = 0;

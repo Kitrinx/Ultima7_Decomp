@@ -26,8 +26,8 @@ extern int ItemFreeList;
 extern objref DetachedItems;
 extern int ItemFreeCount;
 
-#define ITEM(off) ((struct ItemRecord far *)MK_FP(ItemBufferSegment, off))
-#define EXTRA(off) ((struct ItemExtra far *)MK_FP(ItemBufferSegment, off))
+#define ITEM(off) ((struct ItemRecord far *)MK_FP(ItemBufferSegment, (off)))
+#define EXTRA(off) ((struct ItemExtra far *)MK_FP(ItemBufferSegment, (off)))
 
 void far Item_setFrame(objref *ref, int frame);
 Coord far Item_getX(objref &ref);

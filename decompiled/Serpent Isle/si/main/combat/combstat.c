@@ -83,7 +83,7 @@ int Combat::countEnemies()
 			info = GetItemZAndStuff(&npc);
 			if (!(IS_KIND(info.flags, 4) ? 0 : (int) IsItemInCellWindow(npc)))
 				continue;
-			if (NPC(&npc)->workType == WORK_COMBAT && (ALIGNMENT(&npc) == 2 || ALIGNMENT(&npc) == 3)
+			if (NPC(&npc)->workType == WORK_COMBAT && (ALIGNMENT(&npc) == ALIGNMENT_EVIL || ALIGNMENT(&npc) == ALIGNMENT_CHAOTIC)
 				&& !IsNpcUnconscious(&npc) && !IS_ATTACK_MODE(&npc, ATTACK_FLEE))
 				count++;
 		}

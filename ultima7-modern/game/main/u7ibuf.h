@@ -1,6 +1,17 @@
 #ifndef U7IBUF_H
 #define U7IBUF_H
 
+#ifdef __cplusplus
+#include "type.h"
+#include "typefram.h"
+
+struct TypeNumber {
+	uint16_t bits;
+	TypeNumber(uint16_t type) { bits = type; }
+	int16_t height() { return ShapeInfo(TypeFrame(bits).type())->height; }
+};
+#endif
+
 extern uint8_t OinkMode;
 
 #ifdef __cplusplus

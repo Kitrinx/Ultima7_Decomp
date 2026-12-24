@@ -8,7 +8,11 @@
 struct ShapeExtent;
 
 struct Coord;
-struct WorldMask;
+struct WorldMask {
+#ifdef __cplusplus
+	WorldMask();
+#endif
+};
 
 extern WorldMask *WorldMaskObject;
 extern int16_t OcclusionBoxX;
@@ -26,6 +30,7 @@ extern int32_t OcclusionMask;
 extern int32_t OcclusionMaskOrigin;
 extern int32_t OcclusionMaskInset;
 /* Depth cells in a mask row: 128, or 160 for a view wider than 320. */
+#define OCCLUSION_MASK_ROWS 98
 extern int16_t OcclusionPitch;
 uint8_t IsShapeOccluded(TypeFrame &shape, int16_t x, int16_t y, int16_t z, int8_t flag);
 inline uint8_t IsShapeOccluded(TypeFrame &&shape, int16_t x, int16_t y, int16_t z, int8_t flag)

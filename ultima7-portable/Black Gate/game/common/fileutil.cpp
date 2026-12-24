@@ -192,12 +192,12 @@ int8_t DeleteFileRecord(char *name, int32_t index, int32_t size)
 	buf = new char[size];
 	count = GetFileSize(name) / size;
 	if (index >= count) {
-		delete buf;
+		delete[] buf;
 		return 0;
 	}
 	fp = OpenStream(name, "r+b");
 	if (fp < 0) {
-		delete buf;
+		delete[] buf;
 		return 0;
 	}
 	if (index == count - 1)
@@ -210,7 +210,7 @@ int8_t DeleteFileRecord(char *name, int32_t index, int32_t size)
 			plat_file_write(fp, buf, size);
 		}
 	TruncateAndClose(fp);
-	delete buf;
+	delete[] buf;
 	return 1;
 }
 

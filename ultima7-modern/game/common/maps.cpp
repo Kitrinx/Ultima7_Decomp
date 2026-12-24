@@ -35,7 +35,7 @@ uint8_t GetMapFirstRegion(Coord map)
 /* the region holding x, y on a map */
 int16_t GetRegionAt(CellCoord x, CellCoord y, CellCoord map)
 {
-	if ((int8_t)(map.value == CurrentMap.value))
+	if (map == CurrentMap)
 		return (x >> 8) + (y >> 8) * MapWidth + MapFirstRegion;
 	return (x >> 8) + (y >> 8) * MapSizes[map] + GetMapFirstRegion(map);
 }

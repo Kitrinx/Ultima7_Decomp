@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include "dosio.h"
+#include "arena.h"
 #include "lowlevel.h"
 #include "oops.h"
 #include "ucvalue.h"
@@ -27,20 +28,20 @@ int8_t ParseWholeNumber(int16_t *result, char *s)
 	int16_t scale = 1;
 	int8_t c;
 
-	while (isspace(s[i]) && i != -1)
+	while (i != -1 && isspace(s[i]))
 		i--;
 	if (i == -1)
 		return 0;
-	while (isdigit(c = s[i]) && i != -1) {
+	while (i != -1 && isdigit(c = s[i])) {
 		value += (c - '0') * scale;
 		scale *= 10;
 		i--;
 	}
-	if (s[i] == '-' && i != -1) {
+	if (i != -1 && s[i] == '-') {
 		value = -value;
 		i--;
 	}
-	while (isspace(s[i]) && i != -1)
+	while (i != -1 && isspace(s[i]))
 		i--;
 	if (i != -1)
 		return 0;
@@ -82,12 +83,15 @@ Node::Node(Node &n)
 	next = 0;
 }
 
-/* text copied from a linear address, by way of WorkString */
+/* text copied from a linear address */
 Node::Node(uint32_t address)
 {
+	char *s = (char *)LINEAR(address);
+
 	type = NODE_TEXT;
-	CopyLinearStringOut(WorkString, address, -1);
-	text = WorkString;
+	if (strlen(s) >= 0x7fff)
+		ReportError(0x7302);    /* a String counts in 16 bits */
+	text = s;
 }
 
 void *Node::operator new(size_t)
@@ -266,8 +270,7 @@ Node &Node::calculate(uint8_t op, Node &other)
 		case OP_MODULO:
 			if (type == NODE_INT || type == NODE_CHAR) {
 				if (ParseWholeNumber(&value, s.str)) {
-					/* tests n, but divides by value */
-					if (n == 0) {
+					if (value == 0) {
 						return ResultNode = 0x7fff;
 					} else {
 						return ResultNode = number % value;

@@ -344,7 +344,7 @@ static void show_help(void)
 		"  --saves <dir>       where saved games go (default: Saves beside settings.json)\n"
 		"  --game <bg|si>      play this game without the start menu: bg Black Gate,\n"
 		"                      si Serpent Isle\n"
-		"  --npc-pace <relaxed|original>  townsfolk at half speed or as the originals\n"
+		"  --npc-pace <relaxed|original>  townsfolk at 5 steps a second at most, or as the originals\n"
 		"  --aspect <0|1|2>    screen shape for this run: 4:3, 16:10 or 16:9\n"
 		"  --program <name>    run one program alone: si or u7 (add p), startmenu, mainmenu,\n"
 		"                      intro, endgame; BG helpers: bg-mainmenu, bg-intro, bg-endgame\n"

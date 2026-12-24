@@ -30,6 +30,7 @@
 #include "u7event.h"
 #include "preload.h"
 #include "colbuf.h"
+#include "../sound/initsnd.h"
 #include "../sound/cflxbuf.h"
 #include "../sound/drv/specard.h"
 #include "../sound/drv/midiplay.h"
@@ -49,32 +50,6 @@
 #include "credits.h"
 #include "mainmenu.h"
 #include <new>
-
-/* U7's sound configuration and audio options, read with U7's code. */
-struct AudioOptions {
-	uint8_t music, speech, effects;
-};
-
-namespace BgSound {
-
-struct SoundConfig {
-	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int16_t musicPort;
-	int16_t speechPort;
-	int16_t irq;
-	int16_t dma;
-	int8_t speechEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-};
-
-}
 
 namespace BgMainMenu {
 
@@ -444,7 +419,7 @@ static int16_t RunMainMenu(int16_t firstWait, int16_t secondWait, int16_t thirdW
 		current->changed = 0;
 		Timer_set(&idle, IDLE_TICKS);
 		while ((choice = current->run()) == 0) {
-			if (current == &createMenu) {
+			if (current == &createMenu && createMenu.current && createMenu.current->choice == CHOICE_NAME) {
 				name.update();
 			} else if (keys.peek(&key)) {
 				keys.get(&key);
@@ -752,9 +727,9 @@ static void ConfigureSound(char *configuration, char *preferences, int16_t *irq,
 	preferencesPath = new char[strlen(preferences) + 1];
 	strcpy(preferencesPath, preferences);
 	SoundSetup.readConfig(configuration);
-	if ((uint8_t) SoundSetup.isRoland())
+	if (SoundSetup.isRoland())
 		*device = MUSIC_DEVICE_MT32;
-	else if ((uint8_t) SoundSetup.isAdlib() || (uint8_t) SoundSetup.isSoundBlaster())
+	else if (SoundSetup.isAdlib() || SoundSetup.isSoundBlaster())
 		*device = MUSIC_DEVICE_ADLIB;
 	if (*device == MUSIC_DEVICE_MT32)
 		strcpy(MusicFlexName, DataPath(StaticPath, "intrordm.dat"));
@@ -767,7 +742,7 @@ static void ConfigureSound(char *configuration, char *preferences, int16_t *irq,
 		SpeechEnabled = 1;
 	else
 		SpeechEnabled = 0;
-	if ((uint8_t) SoundSetup.hasMusic()) {
+	if (SoundSetup.hasMusic()) {
 		BgShared::EnableMusic();
 		BgShared::EnableSfx();
 		if (ReadAudioOptions(preferencesPath, &AudioSettings)) {
@@ -928,6 +903,10 @@ static void ParseCommandLine(int16_t argc, char **argv)
 		StepTicks = atol(argv[2]);
 	if (argc >= 4)
 		FadeTicks = atol(argv[3]);
+	if (StepTicks == 0)
+		StepTicks = 1;
+	if (FadeTicks < 1)
+		FadeTicks = 1;
 }
 
 void Quit(void)

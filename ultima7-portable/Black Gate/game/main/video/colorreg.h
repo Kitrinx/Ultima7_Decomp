@@ -8,6 +8,9 @@
 /* Maps color operands to palette indexes; with no table, each maps to itself. */
 struct ColorMap {
 	uint8_t *map;
+#ifdef __cplusplus
+	uint8_t isLoaded() { return map != 0; }
+#endif
 };
 
 #ifdef __cplusplus

@@ -21,17 +21,13 @@
 #include "flags.h"
 #include "usehook.h"
 #include "polymorp.h"
+#include "typelist.h"
 
 #define EVENT_ACTION        2
 #define EVENT_POLYMORPH     8
 
-#define AVATAR_MALE         721
-#define AVATAR_FEMALE       989
-
 #define BANES_RELEASED      4
 #define MOONSHADE_RAVAGED   792
-
-extern objref AvatarRef;
 
 inline uint8_t IsGroundTile(int16_t shape) { return shape < 150; }
 
@@ -71,7 +67,7 @@ void SetPolymorph(objref npc, uint16_t shape)
 	int16_t fd;
 
 	switch (shape) {
-	case 239:
+	case TYPE_BLANK:
 		Npc_setPolymorphFlag(&npc);
 		ChangeShape(npc.type(), shape);
 		return;
@@ -81,7 +77,7 @@ void SetPolymorph(objref npc, uint16_t shape)
 	case 0x406:
 	case 0x408:
 	case 0x40a:
-		look = AVATAR_MALE;
+		look = TYPE_M_AVATAR;
 		break;
 	case 0x401:
 	case 0x403:
@@ -89,7 +85,7 @@ void SetPolymorph(objref npc, uint16_t shape)
 	case 0x407:
 	case 0x409:
 	case 0x40b:
-		look = AVATAR_FEMALE;
+		look = TYPE_F_AVATAR;
 		break;
 	default:
 		look = shape;
@@ -97,7 +93,7 @@ void SetPolymorph(objref npc, uint16_t shape)
 	}
 	if (npc.type() != shape) {
 		Npc_setPolymorphFlag(&npc);
-		if (shape == AVATAR_MALE) {
+		if (shape == TYPE_M_AVATAR) {
 			shape = 0x405;
 			shape -= Npc_isMale(&AvatarRef) ? 1 : 0;
 			shape -= Npc_getSkinColor(&AvatarRef) * 2;
@@ -109,7 +105,7 @@ void SetPolymorph(objref npc, uint16_t shape)
 		}
 	} else {
 		Npc_clearPolymorphFlag(&npc);
-		if ((uint8_t)Item_isAvatar(&npc))
+		if (Item_isAvatar(&npc))
 			FindAvatarNpc();
 		else {
 			ChangeShape(npc.type(), shape);

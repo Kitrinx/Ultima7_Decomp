@@ -21,7 +21,7 @@ struct ItemRecord {
 		struct { uint8_t z, quality; } direct;
 	} data;
 	void setTypeFrame(TypeFrame value) { typeFrame = value.bits; }
-	TypeFrame &asTypeFrame() { return *(TypeFrame *)&typeFrame; }
+	TypeFrame &getTypeFrame() { return *(TypeFrame *)&typeFrame; }
 };
 
 /* A record's first six bytes, copied to draw an item without changing it. */

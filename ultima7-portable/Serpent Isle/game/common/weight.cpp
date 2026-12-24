@@ -8,16 +8,9 @@
 #include "memapi.h"
 #include "npcref.h"
 #include "type.h"
-
-#define ITEM_TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[ITEM_TYPE(rec)].typeClass)
-#define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define HAS_CONTENTS(rec) ((int8_t) (CLASS_FLAGS(rec) & CLASS_CONTENTS))
+#include "typelist.h"
 
 #define TYPE_COUNT 1024
-
-#define GOLD_COIN 644
-#define REAGENT 842
 
 /* weight and bulk of a type */
 struct WeightVolume {
@@ -29,7 +22,7 @@ WeightVolume *TypeWeightVolumes;
 
 inline int8_t IsTypeClass(NPCRef r, int16_t typeClass)
 {
-	return TYPE_CLASS(ITEM(r.off)) == (uint16_t)typeClass;
+	return gItemTypeInfo[r.type()].typeClass == (uint16_t)typeClass;
 }
 
 int16_t GetItemTypeWeight(int16_t type)
@@ -44,12 +37,13 @@ int16_t Item_getWeight(objref item)
 	int8_t stackable;
 	int16_t weight;
 
-	type = ITEM_TYPE(ITEM(item.off));
+	type = item.type();
 	stackable = gItemTypeInfo[type].typeClass == TYPE_CLASS_QUANTITY;
 	weight = GetItemTypeWeight(type);
 	if (stackable) {
-		weight *= (uint8_t)Item_getQuantity(&item);
-		if (type == GOLD_COIN || type == REAGENT || type == 951 || type == 948 || type == 952)
+		weight *= Item_getQuantity(&item);
+		if (type == TYPE_GOLD_COINS || type == TYPE_REAGENT || type == TYPE_MONITOR_MONEY
+			|| type == TYPE_FAWN_MONEY || type == TYPE_MOON_MONEY)
 			weight /= 10;
 		if (weight == 0)
 			weight = 1;
@@ -80,7 +74,7 @@ int16_t DetermineWeightOfContents(objref item)
 {
 	int16_t weight = 0;
 
-	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || HAS_CONTENTS(ITEM(item.off)))) {
+	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || item.isContainer())) {
 		objref child = GetContainedItem(&item);
 
 		while (child.valid()) {
@@ -96,11 +90,11 @@ int16_t DetermineBulkOfContents(objref item)
 {
 	int16_t bulk = 0;
 
-	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || HAS_CONTENTS(ITEM(item.off)))) {
+	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || item.isContainer())) {
 		objref child = GetContainedItem(&item);
 
 		while (child.valid()) {
-			bulk += GetItemTypeBulk(ITEM_TYPE(ITEM(child.off)));
+			bulk += GetItemTypeBulk(child.type());
 			child = child.next();
 		}
 	}

@@ -85,31 +85,32 @@ void *SoundDriver::loadTimbre(Timbre timbre)
 
 	plat_file_seek(timbreFile, 0, PLAT_SEEK_SET);
 	do {
-		plat_file_read(timbreFile, &entry, sizeof(entry));
-		if (entry.timbre.bank == -1)
+		if (plat_file_read(timbreFile, &entry, sizeof(entry)) < (int32_t) sizeof(entry.timbre) ||
+				entry.timbre.bank == -1)
 			return 0;
 	} while (entry.timbre.bank != timbre.bank || entry.timbre.patch != timbre.patch);
 	plat_file_seek(timbreFile, entry.offset, PLAT_SEEK_SET);
-	plat_file_read(timbreFile, &TimbreSize, 2);
+	if (plat_file_read(timbreFile, &TimbreSize, 2) != 2 || TimbreSize < 2)
+		return 0;
 	data = FarAllocate(TimbreSize, 0, "Out of memory.");
 	*(uint16_t *)data = TimbreSize;
 	plat_file_read(timbreFile, (char *)data + 2, TimbreSize - 2);
 	return data;
 }
 
-/* Gives the driver a timbre it does not have yet. */
-void SoundDriver::installTimbre(Timbre timbre)
+/* Gives the driver a timbre it does not have yet; 0 when the timbre file lacks it. */
+uint8_t SoundDriver::installTimbre(Timbre timbre)
 {
 	void *data;
 
 	if (!AIL_timbre_status(handle, timbre.bank, timbre.patch)) {
 		data = loadTimbre(timbre);
+		if (data == 0)
+			return 0;
 		AIL_install_timbre(handle, timbre.bank, timbre.patch, data);
-		if (data) {
-			FreeFarHeap(data);
-			data = 0;
-		}
+		FreeFarHeap(data);
 	}
+	return 1;
 }
 
 SoundDriver::~SoundDriver()

@@ -43,12 +43,7 @@ struct OstiaSaver : DataNode {
 	void save(char *dir);
 };
 
-struct TypeNumber {
-	uint16_t id;
-	TypeNumber(uint16_t type) { id = type; }
-};
-
-#define INFO(s) (gItemTypeInfo[(s).id & 0x3ff])
+#define INFO(s) (gItemTypeInfo[(s).bits & 0x3ff])
 #define TYPE_CLASS(s) (INFO(s).typeClass)
 #define CLASS_FLAGS(s) (ItemTypeClassFlags[TYPE_CLASS(s)])
 #define IS_ANIMATED(s) ((int8_t) INFO(s).animated)
@@ -85,7 +80,7 @@ inline void ClearRegionPending(uint8_t n)
 /* An item's type: the low 10 bits of its typeFrame. */
 inline uint16_t ItemType(objref r)
 {
-	return ITEM(r.off)->typeFrame & 0x3ff;
+	return r.type();
 }
 
 char *ItemNodesSaver::name()

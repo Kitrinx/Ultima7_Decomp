@@ -19,8 +19,6 @@
 
 char PathBuffers[NPATHS][PATHSIZE];
 
-extern "C" char *FormatWorkstring(char *, ...);
-
 /* the transfer buffer between files and far blocks, made on first use */
 void *FileTransferBuffer = 0;
 static int16_t PathBufferIndex = 0;

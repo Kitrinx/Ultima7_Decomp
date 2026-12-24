@@ -25,8 +25,6 @@
 #include "voonpc.h"
 #include "ready.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-
 /* one NPC in the save file: its item, its extra record and its NPC record */
 struct far NpcSaveRecord {
 	unsigned char x, y;
@@ -72,7 +70,7 @@ void far RelinkNpcsInArea()
 
 	for (i = 0; i < NpcRecordCount + ExtraNpcRecordCount; i++) {
 		GetNpcIbo(&actor, i);
-		if (actor.valid() && TYPE(ITEM(actor.off)) != 0 && IsLocation(GetItemZAndStuff(&actor), LOCATION_OFF_MAP)) {
+		if (actor.valid() && actor.type() != 0 && IsLocation(GetItemZAndStuff(&actor), LOCATION_OFF_MAP)) {
 			x = Item_getX(actor);
 			y = Item_getY(actor);
 			area = FindRegionSlot(x, y);
@@ -114,7 +112,7 @@ void far EquipCarriedItems(objref *actor)
 	if (number != -1) {
 		current = GetContainedItem(actor);
 		while (current.valid()) {
-			slot = ReadyRecords.get(ReadyLookup.get(TYPE(ITEM(current.off))))->slot;
+			slot = ReadyRecords.get(ReadyLookup.get(current.type()))->slot;
 			if (!IsLocation(GetItemZAndStuff(&current), LOCATION_EQUIPPED)
 				&& !objref(GetItemInSlot(*actor, slot)).valid()) {
 				EquipItem(current, *actor, slot, 0);
@@ -153,16 +151,16 @@ void far LoadNpcs(char *filename)
 				AllocateItemRecords(&actor, 2);
 				NpcItemRefs[i] = actor.off;
 				if (actor.valid()) {
-					extra = ITEM(actor.off)->data.extra;
+					extra = actor.ptr()->data.extra;
 					MoveFarMemory(ITEM(extra), &data.extra, sizeof(data.extra));
-					ITEM(actor.off)->position.world.x = data.x;
-					ITEM(actor.off)->position.world.y = data.y;
-					ITEM(actor.off)->setTypeFrame(data.typeFrame);
+					actor.ptr()->position.world.x = data.x;
+					actor.ptr()->position.world.y = data.y;
+					actor.ptr()->setTypeFrame(data.typeFrame);
 					GetNpcBufferForIbo(&actor)->setType(data.typeFrame);
 					Item_setLocationKind(&actor, LOCATION_OFF_MAP);
-					ITEM(actor.off)->next = 0;
+					actor.ptr()->next = 0;
 					Item_setLocationKind(&actor, LOCATION_OFF_MAP);
-					if (TYPE(ITEM(actor.off)) != 0 && GetContainedItem(&actor).valid()) {
+					if (actor.type() != 0 && GetContainedItem(&actor).valid()) {
 						ReadItemTree(&actor, file, LOCATION_CONTAINED);
 						GetNpcIbo(&actor, i);
 					}
@@ -170,7 +168,7 @@ void far LoadNpcs(char *filename)
 					CopyFarToLinear(EquipList + i * sizeof(slots), slots, sizeof(slots));
 					EquipCarriedItems(&actor);
 					SelectWeapon(actor, 0, 0);
-					type.index = MonsterLookup.get(TYPE(ITEM(actor.off)));
+					type.index = MonsterLookup.get(actor.type());
 					GetNpcBufferForIbo(&actor)->typeFlags = (unsigned char)type->walk
 						? GetNpcBufferForIbo(&actor)->typeFlags | NPC_WALK
 						: GetNpcBufferForIbo(&actor)->typeFlags & ~NPC_WALK;
@@ -182,7 +180,7 @@ void far LoadNpcs(char *filename)
 						: GetNpcBufferForIbo(&actor)->typeFlags & ~NPC_FLY;
 					/* an ethereal monster with a solid type flies instead */
 					if ((unsigned char)type->ethereal) {
-						if ((unsigned char)gItemTypeInfo[TYPE(ITEM(actor.off))].solid) {
+						if ((unsigned char)gItemTypeInfo[actor.type()].solid) {
 							GetNpcBufferForIbo(&actor)->typeFlags = GetNpcBufferForIbo(&actor)->typeFlags | NPC_FLY;
 						} else {
 							GetNpcBufferForIbo(&actor)->typeFlags =
@@ -215,10 +213,10 @@ void far SaveNpcs(char *filename)
 			data.actor.ref = NpcItemRefs[i];
 			if (NpcItemRefs[i] != 0) {
 				actor.off = NpcItemRefs[i];
-				data.x = ITEM(actor.off)->position.world.x;
-				data.y = ITEM(actor.off)->position.world.y;
-				data.typeFrame = ITEM(actor.off)->typeFrame;
-				extra = ITEM(actor.off)->data.extra;
+				data.x = actor.ptr()->position.world.x;
+				data.y = actor.ptr()->position.world.y;
+				data.typeFrame = actor.ptr()->typeFrame;
+				extra = actor.ptr()->data.extra;
 				MoveFarMemory(&data.extra, ITEM(extra), sizeof(data.extra));
 			}
 			DosWrite(file, -1L, sizeof(data), &data);

@@ -2,7 +2,6 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
-#include <dos.h>
 #include "objref.h"
 #include "itemrec.h"
 #include "iteminfo.h"
@@ -41,6 +40,7 @@
 #include "npcref.h"
 #include "u7sound.h"
 #include "itemcmd.h"
+#include "typelist.h"
 
 extern "C" void far PlaySoundAtItem(unsigned char, int);
 
@@ -69,19 +69,17 @@ inline void SetFrameBits(objref &ref, int frame)
 	value = (value & 0x3ff) | ((frame << 10) & 0xfc00);
 }
 
-#define TYPE(record) ((record)->typeFrame & 0x3ff)
-#define FRAME(record) (((record)->typeFrame & 0xfc00) >> 10)
-#define TYPE_CLASS(record) (gItemTypeInfo[TYPE(record)].typeClass)
+#define TYPE_CLASS(record) (gItemTypeInfo[(record).type()].typeClass)
 #define IS_CLASS(record, n) ((char)(TYPE_CLASS(record) == (n)))
 #define IS_NPC(record) ((unsigned char)((ItemTypeClassFlags[TYPE_CLASS(record)] & CLASS_NPC) != 0))
-#define HAS_REMAP_FRAME(record) ((char)gItemTypeInfo[TYPE(record)].strangeMovement)
-#define EXTRA(off) ((EggRecord far *)MK_FP(ItemBufferSegment, (off)))
+#define HAS_REMAP_FRAME(record) ((char)gItemTypeInfo[(record).type()].multipart)
+#define EGG(off) ((EggRecord far *)MK_FP(ItemBufferSegment, (off)))
 
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);
 
 inline unsigned char HasLinkedDestination(const objref &object)
 {
-	return EXTRA(object.ptr()->data.extra)->data1.bytes.first != 255;
+	return EGG(object.ptr()->data.extra)->data1.bytes.first != 255;
 }
 
 char SpeechFileName[] = "u7speech.spc";
@@ -108,7 +106,7 @@ unsigned char IsNPCHalted(int object)
 {
 	int npcNum;
 
-	if (!IS_NPC(objref(object).ptr()))
+	if (!IS_NPC(objref(object)))
 		return 0;
 	npcNum = Item_getNpcNumber(&objref(object));
 	return HaltedNPCs.data[npcNum >> 3] & (1 << (npcNum & 7));
@@ -133,13 +131,13 @@ unsigned char Item_isFree(ItemId *object)
 
 unsigned char Item_hasNoType(ItemId *object)
 {
-	return TYPE(objref(object->off).ptr()) == 0;
+	return objref(*object).type() == 0;
 }
 
 unsigned char Item_haltNPC(ItemId *object)
 {
-	if (IS_NPC(objref(object->off).ptr())) {
-		HaltedNPCs.setBit(Item_getNpcNumber(&objref(object->off)));
+	if (IS_NPC(objref(*object))) {
+		HaltedNPCs.setBit(Item_getNpcNumber(&objref(*object)));
 		return 1;
 	}
 	return 0;
@@ -147,8 +145,8 @@ unsigned char Item_haltNPC(ItemId *object)
 
 void Item_releaseNPC(ItemId *object)
 {
-	if (IS_NPC(objref(object->off).ptr()))
-		HaltedNPCs.clearBit(Item_getNpcNumber(&objref(object->off)));
+	if (IS_NPC(objref(*object)))
+		HaltedNPCs.clearBit(Item_getNpcNumber(&objref(*object)));
 	Item_clearScripted(object);
 }
 
@@ -164,22 +162,22 @@ void Item_bark(ItemId *object, char *text)
 
 void SetItemFrame(int object, int frame)
 {
-	unsigned shape = TYPE(objref(object).ptr());
+	unsigned type = objref(object).type();
 
-	if (shape == 529)   /* slime */
+	if (type == TYPE_SLIME)
 		return;
-	if (IS_NPC(objref(object).ptr())) {
+	if (IS_NPC(objref(object))) {
 		unsigned direction =
 			FacingFrameOffsets[(unsigned char) ((GetNpcBufferForIbo(&objref(object))->status & 7) >> 1)];
 
-		if (gShapeManager.isFrameEmpty(shape, (direction + frame) & 0x1f)) {
+		if (gShapeManager.isFrameEmpty(type, (direction + frame) & 0x1f)) {
 			frame = FallbackFrames[frame];
-			if (gShapeManager.isFrameEmpty(shape, (direction + frame) & 0x1f))
+			if (gShapeManager.isFrameEmpty(type, (direction + frame) & 0x1f))
 				frame = 0;
 		}
 		SetFrameBits(objref(object), direction + frame);
 	} else {
-		unsigned count = ShapeManager_getFrameCount(&gShapeManager, shape);
+		unsigned count = ShapeManager_getFrameCount(&gShapeManager, type);
 
 		Item_setFrame(&objref(object), (frame + count) % count);
 	}
@@ -192,15 +190,15 @@ void Item_setScriptFrame(ItemId *object, int frame)
 
 static unsigned far Item_getFrame(ItemId *object)
 {
-	if (IS_NPC(objref(object->off).ptr()))
-		return FRAME(objref(object->off).ptr()) & 0xf;
-	return FRAME(objref(object->off).ptr());
+	if (IS_NPC(objref(*object)))
+		return objref(*object).ptr()->getTypeFrame().flipFrame() & 0xf;
+	return objref(*object).ptr()->getTypeFrame().flipFrame();
 }
 
 void Item_stepFrameClamped(ItemId *object, int frame)
 {
 	Item_setScriptFrame(object, ClampInt(0, Item_getFrame(object) + frame,
-		ShapeManager_getFrameCount(&gShapeManager, TYPE(objref(object->off).ptr())) - 1));
+		ShapeManager_getFrameCount(&gShapeManager, objref(*object).type()) - 1));
 }
 
 void Item_stepFrame(ItemId *object, int frame)
@@ -210,8 +208,8 @@ void Item_stepFrame(ItemId *object, int frame)
 
 void Item_setMappedFrame(ItemId *object, int frame)
 {
-	if (HAS_REMAP_FRAME(objref(object->off).ptr()) && HasFixedFrames(TYPE(objref(object->off).ptr()))) {
-		int mappedFrame = GetStrangeMoverFrame(objref(object->off), frame);
+	if (HAS_REMAP_FRAME(objref(*object)) && HasFixedFrames(objref(*object).type())) {
+		int mappedFrame = GetMultipartFrame(objref(*object), frame);
 
 		if (mappedFrame >= 0)
 			Item_setScriptFrame(object, mappedFrame);
@@ -222,8 +220,8 @@ void Item_setMappedFrame(ItemId *object, int frame)
 /* barges also take 8 for down and 9 for up */
 void Item_moveInDirection(ItemId *object, unsigned char dir)
 {
-	if (!((unsigned char)(TYPE_CLASS(objref(object->off).ptr()) == TYPE_CLASS_BARGE))) {
-		Item_move(&objref(object->off), dir);
+	if (!((unsigned char)(TYPE_CLASS(objref(*object)) == TYPE_CLASS_BARGE))) {
+		Item_move(&objref(*object), dir);
 	} else {
 		objref ref = object->off;
 
@@ -250,33 +248,33 @@ unsigned char Item_isScripted(ItemId *object)
 
 void Item_setScripted(ItemId *object)
 {
-	SetItemFlags(objref(object->off), 0x20);
+	SetItemFlags(objref(*object), 0x20);
 }
 
 void Item_clearScripted(ItemId *object)
 {
-	ClearItemFlags(objref(object->off), 0x20);
+	ClearItemFlags(objref(*object), 0x20);
 }
 
 void Item_animateStep(ItemId *object)
 {
 	int frame;
 
-	if (!SteppedNPCs.test(Item_getNpcNumber(&objref(object->off)))) {
-		if (objref(object->off) != AvatarRef && Item_getFrame(object))
+	if (!SteppedNPCs.test(Item_getNpcNumber(&objref(*object)))) {
+		if (objref(*object) != AvatarRef && Item_getFrame(object))
 			frame = 0;
 		else {
-			if (ItemFlags(objref(object->off), 4))
+			if (ItemFlags(objref(*object), 4))
 				frame = 1;
 			else
 				frame = 2;
-			ToggleItemFlags(objref(object->off), 4);
+			ToggleItemFlags(objref(*object), 4);
 		}
 		Item_setScriptFrame(object, frame);
-		unsigned shape = TYPE(objref(object->off).ptr());
-		if (shape == 501 || shape == 380)   /* cyclops */
+		unsigned type = objref(*object).type();
+		if (type == TYPE_CYCLOPS || type == TYPE_CYCLOPS_NPC)
 			ShakeScreenForStep();
-		SteppedNPCs.setBit(Item_getNpcNumber(&objref(object->off)));
+		SteppedNPCs.setBit(Item_getNpcNumber(&objref(*object)));
 	}
 }
 
@@ -295,7 +293,7 @@ void Item_walkStep(ItemId *object, unsigned char facing, char activity)
 	if (facing != 255)
 		Item_face(object, facing);
 	Item_animateStep(object);
-	Item_move(&objref(object->off), facing, activity);
+	Item_move(&objref(*object), facing, activity);
 }
 
 void SetNPCFacing(int object, unsigned char facing)
@@ -317,7 +315,7 @@ void SetNPCFacing(int object, unsigned char facing)
 		NpcBuffer far *record = GetNpcBufferForIbo(&ref);
 		record->status &= 0xfff8;
 		record->status |= facing & 7;
-		SetItemFrame(object, (objref(object).ptr()->typeFrame & 0x7c00) >> 10 & 0xf);
+		SetItemFrame(object, objref(object).frame() & 0xf);
 	}
 }
 
@@ -328,14 +326,14 @@ void Item_face(ItemId *object, unsigned char facing)
 
 void Item_removeFromPlay(ItemId *object)
 {
-	if (IS_CLASS(objref(object->off).ptr(), TYPE_CLASS_HUMAN)
-		|| (IS_CLASS(objref(object->off).ptr(), TYPE_CLASS_MONSTER) && !IsTemporary(&objref(object->off)))) {
-		if (objref(object->off) == AvatarRef)
-			RunUsable(4, objref(object->off), 0x60e);
+	if (IS_CLASS(objref(*object), TYPE_CLASS_HUMAN)
+		|| (IS_CLASS(objref(*object), TYPE_CLASS_MONSTER) && !IsTemporary(&objref(*object)))) {
+		if (objref(*object) == AvatarRef)
+			RunUsable(4, objref(*object), 0x60e);
 		else
-			SendNPCToLunch(objref(object->off));
+			SendNPCToLunch(objref(*object));
 	} else {
-		Item_delete(&objref(object->off));
+		Item_delete(&objref(*object));
 	}
 }
 
@@ -344,11 +342,11 @@ char Item_hatch(ItemId *object)
 	char accepted = 0;
 
 	if (!ArmageddonDone) {
-		char usable = IS_CLASS(objref(object->off).ptr(), TYPE_CLASS_EGG)
-			&& (char)EXTRA(objref(object->off).ptr()->data.extra)->kind
-			&& !EXTRA(objref(object->off).ptr()->data.extra)->hatched;
+		char usable = IS_CLASS(objref(*object), TYPE_CLASS_EGG)
+			&& (char)EGG(objref(*object).ptr()->data.extra)->kind
+			&& !EGG(objref(*object).ptr()->data.extra)->hatched;
 		if (usable != 0) {
-			if (Egg_hatch(objref(object->off)) != 0)
+			if (Egg_hatch(objref(*object)) != 0)
 				accepted = 1;
 		}
 	}
@@ -357,18 +355,18 @@ char Item_hatch(ItemId *object)
 
 void Item_checkOnScreen(ItemId *object)
 {
-	gCamera.isOnScreen(Item_getX(objref(object->off)), Item_getY(objref(object->off)));
+	gCamera.isOnScreen(Item_getX(objref(*object)), Item_getY(objref(*object)));
 }
 
 unsigned char Item_isAvatarNear(ItemId *object, int distance)
 {
-	int dx = GetMagnitude(Item_getX(AvatarRef) - Item_getX(objref(object->off)));
-	int dy = GetMagnitude(Item_getY(AvatarRef) - Item_getY(objref(object->off)));
+	int dx = GetMagnitude(Item_getX(AvatarRef) - Item_getX(objref(*object)));
+	int dy = GetMagnitude(Item_getY(AvatarRef) - Item_getY(objref(*object)));
 	unsigned char within = LargerOf(dx, dy) <= distance;
 
-	if (within && IS_CLASS(objref(object->off).ptr(), TYPE_CLASS_EGG)
-		&& (unsigned char)EXTRA(objref(object->off).ptr()->data.extra)->kind == EGG_TELEPORT) {
-		if (Item_getZ(&AvatarRef) != Item_getZ(&objref(object->off)))
+	if (within && IS_CLASS(objref(*object), TYPE_CLASS_EGG)
+		&& (unsigned char)EGG(objref(*object).ptr()->data.extra)->kind == EGG_TELEPORT) {
+		if (Item_getZ(&AvatarRef) != Item_getZ(&objref(*object)))
 			within = 0;
 	}
 	return within;
@@ -379,22 +377,22 @@ void Item_teleport(ItemId *object, unsigned char frame)
 	Loc x, regionX, y, regionY;
 	int z = 0;
 
-	if (HasLinkedDestination(objref(object->off))) {
+	if (HasLinkedDestination(objref(*object))) {
 		AreaSearch destination;
 		regionX = RegionX[CurrentRegion];
 		regionY = RegionY[CurrentRegion];
-		FindItemInArea(&destination, regionX, regionY, regionX + 512, regionY + 512, 16, 275, frame, 6); /* Egg */
+		FindItemInArea(&destination, regionX, regionY, regionX + 512, regionY + 512, 16, TYPE_EGG, frame, 6);
 		if (destination.current.valid() == 0)
 			return;
 		x = Item_getX(destination.current);
 		y = Item_getY(destination.current);
 		z = Item_getZ(&destination.current);
 	}
-	if (!HasLinkedDestination(objref(object->off))) {
-		x = RegionX[EXTRA(objref(object->off).ptr()->data.extra)->data1.bytes.second]
-			+ EXTRA(objref(object->off).ptr()->data.extra)->data2.bytes.first;
-		y = RegionY[EXTRA(objref(object->off).ptr()->data.extra)->data1.bytes.second]
-			+ EXTRA(objref(object->off).ptr()->data.extra)->data2.bytes.second;
+	if (!HasLinkedDestination(objref(*object))) {
+		x = RegionX[EGG(objref(*object).ptr()->data.extra)->data1.bytes.second]
+			+ EGG(objref(*object).ptr()->data.extra)->data2.bytes.first;
+		y = RegionY[EGG(objref(*object).ptr()->data.extra)->data1.bytes.second]
+			+ EGG(objref(*object).ptr()->data.extra)->data2.bytes.second;
 	}
 	TeleportParty(x, y, z);
 }
@@ -415,7 +413,7 @@ void Item_attackTarget(ItemId *object)
 
 unsigned char Item_isInParty(ItemId *object)
 {
-	return (GetNpcBufferForIbo(&objref(object->off))->status & NPC_IN_PARTY) != 0;
+	return (GetNpcBufferForIbo(&objref(*object))->status & NPC_IN_PARTY) != 0;
 }
 
 void Item_updateMissile(ItemId *, int value)
@@ -437,7 +435,7 @@ void Item_playMusic(ItemId *, unsigned char track, unsigned char resume)
 
 void Item_playSound(ItemId *object, unsigned char sound)
 {
-	PlaySoundAtItem(sound, objref(object->off));
+	PlaySoundAtItem(sound, objref(*object));
 }
 
 void PlaySoundSimple(unsigned char sound)
@@ -456,16 +454,16 @@ void Item_runUsecode(ItemId *object, unsigned action)
 	if (action >= 30000) {
 		switch (action) {
 		case 30000:
-			ResurrectBody(objref(object->off), Item_getX(objref(object->off)),
-				Item_getY(objref(object->off)), Item_getZ(&objref(object->off)));
+			ResurrectBody(objref(*object), Item_getX(objref(*object)),
+				Item_getY(objref(*object)), Item_getZ(&objref(*object)));
 			break;
 		}
-	} else if (IS_CLASS(objref(object->off).ptr(), TYPE_CLASS_EGG)) {
-		if (IsUnderMountain(objref(object->off)) != InDungeon)
+	} else if (IS_CLASS(objref(*object), TYPE_CLASS_EGG)) {
+		if (IsUnderMountain(objref(*object)) != InDungeon)
 			return;
 		RunUsable(3, object->off, action);
-	} else if (action == 704)   /* powder keg */
-		ExplodePowderKeg(objref(object->off));
+	} else if (action == TYPE_POWDER_KEG)
+		ExplodePowderKeg(objref(*object));
 	else
 		RunUsable(2, object->off, action);
 }
@@ -477,12 +475,12 @@ void Item_hit(ItemId *object, unsigned char amount, unsigned char type)
 
 void Item_removeFromWorld(ItemId *object)
 {
-	Item_detach(&objref(object->off));
+	Item_detach(&objref(*object));
 }
 
 void Item_returnToWorld(ItemId *object)
 {
-	PlaceItem(&objref(object->off), Item_getX(objref(object->off)), Item_getY(objref(object->off)));
+	PlaceItem(&objref(*object), Item_getX(objref(*object)), Item_getY(objref(*object)));
 }
 
 void Item_addToView(ItemId *object)

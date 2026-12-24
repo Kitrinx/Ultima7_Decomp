@@ -128,28 +128,6 @@ struct AudioOptions {
 	AudioOptions() { music = speech = effects = 0; }
 };
 
-/* The sound setup: a music device with its port, and a digital device. */
-struct SoundConfig {
-	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int16_t musicPort;
-	int16_t speechPort;
-	int16_t irq;
-	int16_t dma;
-	int8_t speechEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-	int16_t getIrq() { return irq; }
-	int16_t getPort() { return speechPort; }
-	int16_t getDma() { return dma; }
-	uint8_t hasSpeech() { return speechEnabled; }
-};
-
 uint8_t GameExists(void);
 void ShowMessage(char *text);
 
@@ -471,7 +449,7 @@ int16_t RunMainMenu(int16_t firstWait, int16_t secondWait)
 		Timer_set(&idle, IDLE_TICKS);
 		while ((choice = current->run()) == 0) {
 			CHECK_HEAP(716);
-			if (current == &createMenu) {
+			if (current == &createMenu && createMenu.current && createMenu.current->getChoice() == CHOICE_NAME) {
 				name.update();
 			} else if (keys.peek(&key)) {
 				keys.get(&key);
@@ -810,10 +788,10 @@ void ConfigureSound(char *configuration, char *preferences, int16_t *irq, int16_
 		ReportOutOfNearMemory();
 	strcpy(preferencesPath, preferences);
 	SoundSetup.readConfig(configuration);
-	if ((uint8_t) SoundSetup.isRoland()) {
+	if (SoundSetup.isRoland()) {
 		MusicResourceType = 1;
 		*device = MUSIC_DEVICE_MT32;
-	} else if ((uint8_t) SoundSetup.isAdlib() || (uint8_t) SoundSetup.isSoundBlaster()) {
+	} else if (SoundSetup.isAdlib() || SoundSetup.isSoundBlaster()) {
 		MusicResourceType = 0;
 		*device = MUSIC_DEVICE_ADLIB;
 	}
@@ -825,7 +803,7 @@ void ConfigureSound(char *configuration, char *preferences, int16_t *irq, int16_
 	} else {
 		SpeechEnabled = 0;
 	}
-	if ((uint8_t) SoundSetup.hasMusic()) {
+	if (SoundSetup.hasMusic()) {
 		EnableMusic();
 		EnableSfx();
 		if (ReadAudioOptions(preferencesPath, &AudioSettings)) {
@@ -926,6 +904,7 @@ void WriteGameArgs(char *name, int8_t sex)
 		DataFile file("gameargs.dat", FILE_CREATE);
 		int16_t length = strlen(name);
 
+		memset(args, 0, GAME_ARGS_SIZE);
 		*args = sex;
 		strcpy(args + 1, name);
 		args[length + 1] = 0;
@@ -999,6 +978,10 @@ void ParseCommandLine(int16_t argc, char **argv)
 		StepTicks = atol(argv[2]);
 	if (argc >= 4)
 		FadeTicks = atol(argv[3]);
+	if (StepTicks == 0)
+		StepTicks = 1;
+	if (FadeTicks < 1)
+		FadeTicks = 1;
 }
 
 void Quit(void)

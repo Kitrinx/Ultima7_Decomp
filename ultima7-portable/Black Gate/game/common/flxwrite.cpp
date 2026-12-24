@@ -43,7 +43,7 @@ void FlexWriter::writeEntry(int16_t i, FlexEntry *entry)
 {
 	if (entry->size == 0)
 		entry->clear();
-	if (!(int16_t)DosWrite(handle, (hdr.valid() ? (int32_t) sizeof(FlexHeader) : INT32_C(0)) + i * sizeof(FlexEntry), sizeof(FlexEntry),
+	if (!DosWrite(handle, (hdr.valid() ? (int32_t) sizeof(FlexHeader) : INT32_C(0)) + i * sizeof(FlexEntry), sizeof(FlexEntry),
 		entry))
 		ReportError(0xa913);
 	fragmentation = -1;
@@ -64,11 +64,11 @@ void FlexWriter::write(int16_t i, void *buffer, int32_t size, uint8_t quiet)
 	}
 	entry = FlexEntry(offset, size);
 	writeEntry(i, &entry);
-	if (!(int16_t)entry.empty()) {
+	if (!entry.empty()) {
 		if (DosWrite(handle, entry.offset, entry.size, buffer)) {
 			if (verify) {
 				getEntry(i, &old);
-				if (!(int16_t)(uint8_t)(old == entry))
+				if (!(old == entry))
 					ReportError(0xa918);
 				int8_t before = 0, after = 0;
 				int32_t i;
@@ -81,7 +81,7 @@ void FlexWriter::write(int16_t i, void *buffer, int32_t size, uint8_t quiet)
 					ReportError(0xa919);
 			}
 		} else {
-			if (!(int16_t)quiet)
+			if (!quiet)
 				ReportError(0xa914);
 			else
 				setError(0xa914);
@@ -111,7 +111,7 @@ void FlexWriter::writeBlock(int16_t i, int32_t block, int32_t size, uint8_t quie
 	} else {
 		writeEntry(i, &entry);
 		if (!entry.empty() && !WriteHandleFromVoodoo(handle, entry.offset, entry.size, block)) {
-			if (!(int16_t)quiet)
+			if (!quiet)
 				ReportError(0xa915);
 			else
 				setError(0xa914);
@@ -180,7 +180,7 @@ void FlexWriter::compact(void *buffer, int32_t size)
 	previous.clear();
 	for (index = 0; index < (int16_t)hdr.count; index++) {
 		getEntry(index, &current);
-		if (!(int16_t)current.empty() && (uint8_t)(current == previous)) {
+		if (!current.empty() && current == previous) {
 			current.clear();
 			char text[24];
 

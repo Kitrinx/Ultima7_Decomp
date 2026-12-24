@@ -15,15 +15,8 @@
 #include "gumpmgr.h"
 #include "cheat.h"
 #include "equip.h"
+#include "npcref.h"
 #include "gametype.h"
-
-extern objref AvatarRef;
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -32,7 +25,7 @@ void UC_CreateNewObject(Value *args, Value *ret)
 {
 	objref r;
 
-	CreateItem(&r, ARG(args - 1, 1));
+	CreateItem(&r, ShapeArg(ARG(args - 1, 1)));
 	Item_setQuantity(r, 1, 0);
 	Item_setOkayToTake(&r);
 	ret->appendInt(r.off);
@@ -56,7 +49,7 @@ void UC_PopToMap(Value *args, Value *ret)
 	objref r;
 	int16_t n = LinkList_count(args - 1);
 
-	if (!(uint8_t)GetItemBeingDragged(&r)) {
+	if (!GetItemBeingDragged(&r)) {
 		ret->appendInt(0);
 		return;
 	}

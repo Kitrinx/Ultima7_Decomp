@@ -151,7 +151,8 @@ if(U7_BACKEND_MATOYA)
         enable_language(RC)
         file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/u7.rc"
             CONTENT "1 ICON \"${U7_ICON_DIR}/windows/modern.ico\"\n")
-        target_sources(modern PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/u7.rc")
+        target_sources(modern PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/u7.rc"
+            "${CMAKE_CURRENT_SOURCE_DIR}/packaging/Ultima7Modern.manifest")
     elseif(APPLE)
         set(U7_ICNS "${U7_ICON_DIR}/macos/modern.icns")
         set_source_files_properties("${U7_ICNS}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)

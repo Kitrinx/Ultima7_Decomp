@@ -27,9 +27,8 @@
 #include "colbuf.h"
 #include "init.h"
 #include "item.h"
-
-extern objref AvatarRef;
-extern uint8_t ShouldExitMainGameLoop;
+#include "npcref.h"
+#include "debug.h"
 
 uint8_t RestartRequested = 0;
 uint8_t EndgameRequested = 0;

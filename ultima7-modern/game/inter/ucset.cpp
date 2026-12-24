@@ -89,7 +89,7 @@ enum GameType FunctionSet(uint16_t *func)
 {
 	uint16_t tag = (*func >> 12) & 7;
 
-	if (*func == 0xffff || tag == 0)
+	if (*func == 0xffff || tag == 0 || tag > MAX_GAMES)
 		return PlayedGame();
 	*func &= 0xfff;
 	return (enum GameType) (tag - 1);

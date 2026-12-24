@@ -72,7 +72,7 @@ void DrawShapeFrame(struct View *view, int16_t x, int16_t y, int32_t shape, int1
 	int32_t source;
 	Rect *clip = &view->clip;
 
-	if (LinearGet16(shape + SHAPE_FIRST_FRAME) < entry)
+	if (LinearGet16(shape + SHAPE_FIRST_FRAME) <= entry)
 		return;
 	source = shape + (int32_t)LinearGet32(shape + entry) + FRAME_HEADER_SIZE;
 	for (;;) {

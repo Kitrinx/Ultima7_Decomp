@@ -1,8 +1,31 @@
 #ifndef PRELOAD_H
 #define PRELOAD_H
 
-struct AudioOptions;
-struct SoundConfig;
+struct AudioOptions {
+	uint8_t music, speech, effects;
+};
+
+/* The sound setup: a music device with its port, and a digital device. */
+struct SoundConfig {
+	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
+	int16_t musicPort, speechPort, irq, dma;
+	uint8_t speechEnabled, optionEnabled;
+#ifdef __cplusplus
+	SoundConfig();
+	void reset();
+	void readConfig(char *name);
+	void close();
+	uint8_t isRoland();
+	uint8_t isAdlib();
+	uint8_t isSoundBlaster();
+	uint8_t hasMusic();
+	uint8_t getSpeechEnabled() { return speechEnabled; }
+	uint8_t getOptionEnabled() { return optionEnabled; }
+	int16_t getSpeechPort() { return speechPort; }
+	int16_t getIrq() { return irq; }
+	int16_t getDma() { return dma; }
+#endif
+};
 struct Speech;
 
 /* Audio settings: each is 0 unset, AUDIO_OFF or AUDIO_ON. */

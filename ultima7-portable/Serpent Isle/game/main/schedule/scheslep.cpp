@@ -26,18 +26,12 @@
 #include "camera.h"
 #include "type.h"
 #include "combatai.h"
+#include "npcref.h"
+#include "movepath.h"
+#include "sche.h"
+#include "typelist.h"
 
-/* the two kinds of bed */
-#define TYPE_BED        1011
-#define TYPE_BED_2      696
-
-extern objref AvatarRef;
-extern int16_t DiscardedPathLength[2];
 /* the bed usecode sends the avatar to */
-extern int16_t NapBed;
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 /* the type of bed the sleeper has chosen */
 #define BED_TYPE(p) NPC(p)->scheduleValue
 
@@ -100,14 +94,14 @@ void RunSleepSchedule(objref *npc)
 		y = Item_getY(*npc);
 		z = GetItemZAndStuff(npc).z();
 		/* only a sleeper one cell across fits a bed; the bed's frames are searched one at a time */
-		if (GetFootprintX(ITEM(npc->off)->asTypeFrame()) == 0 && GetFootprintY(ITEM(npc->off)->asTypeFrame()) == 0)
+		if (GetFootprintX(npc->ptr()->getTypeFrame()) == 0 && GetFootprintY(npc->ptr()->getTypeFrame()) == 0)
 			fitsBed = 1;
 		else
 			fitsBed = 0;
 		for (i = 0; i < 7; i++) {
 			if (fitsBed) {
-				FindNearestItem(&nearA, x, y, 25, 0, TYPE_BED, 0xff, i);
-				FindNearestItem(&nearB, x, y, 25, 0, TYPE_BED_2, 0xff, i);
+				FindNearestItem(&nearA, x, y, 25, 0, TYPE_BED_NS, 0xff, i);
+				FindNearestItem(&nearB, x, y, 25, 0, TYPE_BED_EW, 0xff, i);
 			}
 			if (!bestA.found() || GetDistance(x, y, z, Item_getX(nearA.current),
 					Item_getY(nearA.current), GetItemZAndStuff(&nearA.current).z()) <
@@ -121,20 +115,20 @@ void RunSleepSchedule(objref *npc)
 				bestB = nearB;
 		}
 		if (bestA.found() && !bestB.found())
-			BED_TYPE(npc) = TYPE_BED;
+			BED_TYPE(npc) = TYPE_BED_NS;
 		else if (!bestA.found() && bestB.found())
-			BED_TYPE(npc) = TYPE_BED_2;
+			BED_TYPE(npc) = TYPE_BED_EW;
 		else if (!bestA.found() && !bestB.found()) {
 			CUR_SCHED(npc).state = 10;
 			break;
 		} else {
 			if (Item_greatestDeltaToItem(*npc, bestA.current) <=
 					Item_greatestDeltaToItem(*npc, bestB.current))
-				BED_TYPE(npc) = TYPE_BED;
+				BED_TYPE(npc) = TYPE_BED_NS;
 			else
-				BED_TYPE(npc) = TYPE_BED_2;
+				BED_TYPE(npc) = TYPE_BED_EW;
 		}
-		chosen = BED_TYPE(npc) == TYPE_BED ? bestA.current.off : bestB.current.off;
+		chosen = BED_TYPE(npc) == TYPE_BED_NS ? bestA.current.off : bestB.current.off;
 		if (UseSpotFinder.findUseSpot(npc, chosen, &x.value, &y.value, &z, &dir, -1)) {
 			result = StartPath(*npc, x, y, z, 100, DiscardedPathLength, 0);
 			NPC(npc)->direction = dir;
@@ -169,7 +163,7 @@ void RunSleepSchedule(objref *npc)
 		break;
 	case 6:
 		/* arrived: climb into the bed unless something lies on it */
-		if (GetFootprintX(ITEM(npc->off)->asTypeFrame()) == 0 && GetFootprintY(ITEM(npc->off)->asTypeFrame()) == 0)
+		if (GetFootprintX(npc->ptr()->getTypeFrame()) == 0 && GetFootprintY(npc->ptr()->getTypeFrame()) == 0)
 			fitsBed = 1;
 		else
 			fitsBed = 0;
@@ -195,12 +189,12 @@ void RunSleepSchedule(objref *npc)
 		}
 		if (fitsBed && bedTop.found() && bedTop.current.frame() & 1)
 			Item_setFrame(&bedTop.current, bedTop.current.frame() + 1);
-		if (bed.current.type() == TYPE_BED && bed.current.frame() == 17)
+		if (bed.current.type() == TYPE_BED_NS && bed.current.frame() == 17)
 			Item_move(npc, x + 1, y, z);
 		else
 			Item_move(npc, x, y, z);
 		/* the facing bits: lie along the bed */
-		if (BED_TYPE(npc) == TYPE_BED)
+		if (BED_TYPE(npc) == TYPE_BED_NS)
 			NPC(npc)->changeFlags(7, 0);
 		else
 			NPC(npc)->changeFlags(7, 6);
@@ -230,28 +224,28 @@ void RunSleepSchedule(objref *npc)
 				WakeUpNpc(npc);
 				if (!(MonsterRecords.get(monster)->extraFlags & 0x20)) {
 					switch (npc->type()) {
-					case 691 /* goblin */:
-					case 354 /* Goblin King */:
-					case 478 /* goblin */:
-					case 725 /* goblin */:
-					case 744 /* goblin */:
+					case TYPE_GOBLIN:
+					case TYPE_GOBLIN_KING:
+					case TYPE_IL_GOBLIN:
+					case TYPE_M_GOBLIN:
+					case TYPE_F_GOBLIN:
 						/* "Traf lagar!" */
 						SpriteManager_barkOnItem(&gSpriteManager, *npc, GetGameText(1, 202), 3, 15, 0);
 						break;
-					case 214 /* gwani */:
-					case 862 /* gwani */:
-					case 867 /* gwani child */:
+					case TYPE_GWANICHR:
+					case TYPE_GWANI:
+					case TYPE_GWANI_CHILD:
 						/* "Grrrr..." or "Gaarrrrr!" */
 						SpriteManager_barkOnItem(&gSpriteManager, *npc,
 							GetGameText(1, GenerateRandomIntegerInRange(2) + 234), 3, 15, 0);
-						if (GetAlignment(npc) == 2) {
+						if (GetAlignment(npc) == ALIGNMENT_EVIL) {
 							Npc_pushSchedule(npc, WORK_COMBAT, -1, -1, 0);
 							CUR_SCHED(npc).state = 1;
 							Npc_setTarget((NPCRef *) npc, Item_getNpcNumber(&AvatarRef), 1);
 						}
 						break;
-					case 392 /* Xenka */:
-					case 250 /* monk */:
+					case TYPE_XENKA_NPC:
+					case TYPE_MONK:
 						/* NPCs 208, 210 and 214 wake without a word */
 						if (Item_getNpcNumber(npc) == 208 || Item_getNpcNumber(npc) == 210 ||
 								Item_getNpcNumber(npc) == 214)
@@ -259,10 +253,10 @@ void RunSleepSchedule(objref *npc)
 						SpriteManager_barkOnItem(&gSpriteManager, *npc,
 							GetGameText(1, GenerateRandomIntegerInRange(6) + 149), 3, 15, 0);
 						break;
-					case 480 /* gargoyle */:
-					case 883 /* wingless Gargoyle */:
+					case TYPE_GARGOYLE_KING:
+					case TYPE_WINGLESS_GARGOYLE:
 						/* turn hostile and attack: "To attack!" and two more */
-						NPC(npc)->setAlignment(2);
+						NPC(npc)->setAlignment(ALIGNMENT_EVIL);
 						Npc_pushSchedule(npc, WORK_COMBAT, -1, -1, 0);
 						CUR_SCHED(npc).state = 1;
 						Npc_setTarget((NPCRef *) npc, Item_getNpcNumber(&AvatarRef), 1);

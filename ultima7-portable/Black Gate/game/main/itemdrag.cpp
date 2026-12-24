@@ -14,22 +14,18 @@
 #include "bltshape.h"
 #include "u7point.h"
 #include "camera.h"
-
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
-
-extern View Viewport;
+#include "view.h"
 
 void ItemDrag::hide()
 {
-	gShapeManager.restoreUnderShape(&Viewport, saved, lastX, lastY, TYPE(obj.ptr()), FRAME(obj.ptr()));
+	gShapeManager.restoreUnderShape(&Viewport, saved, lastX, lastY, obj.type(), obj.frame());
 }
 
 void ItemDrag::pickUp(int16_t x, int16_t y)
 {
 	int16_t w, h;
 
-	gShapeManager.getShapeSize(&w, &h, TYPE(obj.ptr()));
+	gShapeManager.getShapeSize(&w, &h, obj.type());
 	allocate(w * h);
 	show(x, y);
 	ShapeManager_drawItem(&gShapeManager, x - hotX, y - hotY, obj, &Viewport);
@@ -49,7 +45,7 @@ void ItemDrag::dragTo(int16_t x, int16_t y)
 
 void ItemDrag::show(int16_t x, int16_t y)
 {
-	gShapeManager.saveUnderShape(&Viewport, saved, x - hotX, y - hotY, TYPE(obj.ptr()), FRAME(obj.ptr()));
+	gShapeManager.saveUnderShape(&Viewport, saved, x - hotX, y - hotY, obj.type(), obj.frame());
 	lastX = x - hotX;
 	lastY = y - hotY;
 }

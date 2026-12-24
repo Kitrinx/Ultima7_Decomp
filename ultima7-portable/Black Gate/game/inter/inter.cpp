@@ -304,7 +304,7 @@ void UC_Interpret(UsecodeRoutine *code, ValueStack *stack, CallStack *calls, cha
 			case OP_CALL:
 			case OP_CALL_ITEM:
 				func = NEXT_WORD();
-				id = LinkedRoutines[func].id;
+				id = (uint16_t)func < LINKED_ROUTINE_COUNT ? LinkedRoutines[func].id : func;
 				SAVE(item);
 				SAVE(code->position);
 				SAVE(text);

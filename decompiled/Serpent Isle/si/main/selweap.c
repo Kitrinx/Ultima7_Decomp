@@ -21,6 +21,7 @@
 #include "ammo.h"
 #include "armor.h"
 #include "item.h"
+#include "typelist.h"
 
 inline unsigned WeaponRange(objref &who, int weapon) { return GetWeaponRange(who, weapon); }
 
@@ -183,7 +184,7 @@ unsigned char far SelectWeapon(objref who, unsigned char randomize, int mode)
 	bestScore = RateWeapon(who, best, mode);
 	for (FindItemInContainer(&items, who, 0, -1, 255, 255); items.current.valid(); FindItem(&items)) {
 		if (occupied == 0 || (unsigned char)ReadyRecords.get(ReadyLookup.get(items.current.type()))->slot != 20) {
-			if (items.current.type() == 704)    /* powder keg */
+			if (items.current.type() == TYPE_POWDER_KEG)
 				rating = -1;
 			else
 				rating = RateWeapon(who, items.current, mode);

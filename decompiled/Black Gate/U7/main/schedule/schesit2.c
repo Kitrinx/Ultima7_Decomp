@@ -13,9 +13,10 @@
 #include "search.h"
 #include "script.h"
 #include "movepath.h"
+#include "typelist.h"
 
 /* a seat's frame gives the way it faces, in quarter turns */
-#define SEAT_FACING(ref) ((((ITEM((ref).off)->typeFrame & 0x7c00) >> 10) & 3) * 2)
+#define SEAT_FACING(ref) (((ref).frame() & 3) * 2)
 
 /*
  * Sit: find a chair, or failing that a seat, near an item of the type the first argument names, or
@@ -29,7 +30,7 @@ void far DoWorkSit(objref *npc)
 	AreaSearch seats, anchor, selected, unusedSearch;
 
 	result = 2;
-	type = 873 /* chair */;
+	type = TYPE_CHAIR;
 	switch (CUR_SCHED(npc).state) {
 	case 0:
 		if (CUR_SCHED(npc).x == -1) {
@@ -53,7 +54,7 @@ void far DoWorkSit(objref *npc)
 				if (result == 1)
 					return;
 			}
-			type = 292 /* seat */;
+			type = TYPE_CHAIR_IMMOBILE;
 		}
 		Npc_popSchedule(npc, -1);
 		break;
@@ -98,7 +99,7 @@ void far DoWorkSit(objref *npc)
 					return;
 				FindItem(&seats);
 			}
-			type = 292 /* seat */;
+			type = TYPE_CHAIR_IMMOBILE;
 		}
 		Npc_popSchedule(npc, -1);
 		break;

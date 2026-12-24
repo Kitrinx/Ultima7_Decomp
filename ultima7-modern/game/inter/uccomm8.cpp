@@ -25,21 +25,9 @@
 #include "partymov.h"
 #include "weight.h"
 #include "gametype.h"
-
-extern objref AvatarRef;
-extern void SendNPCToLunch(NPCRef npc);
-
-#define USECODE_CONTAINER_TYPE  486
-#define AVATAR_TYPE             721
+#include "typelist.h"
 
 #define IS_CLASS(r, c) ((int8_t)(ShapeInfo((r).type())->typeClass == (c)))
-#define INFO_FLAG(v, bit) ((uint8_t)((v).flags & (bit)))
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -137,7 +125,7 @@ void UC_IsNpc(Value *args, Value *ret)
 	int16_t item = ITEM_ARG(args - 1);
 	objref ref = item;
 
-	ret->appendInt((uint8_t)((ItemTypeClassFlags[ShapeInfo(ref.type())->typeClass] & CLASS_NPC) != 0));
+	ret->appendInt(ref.isNpc());
 }
 
 /* 0x2b: the party, last member first */
@@ -172,7 +160,7 @@ void UC_GetContainer(Value *args, Value *ret)
 /* SI's usecode keeps things in a container of its own; BG has none */
 static uint8_t IsUsecodeContainer(objref ref)
 {
-	return PlayedGame() == GAME_SI && ref.type() == USECODE_CONTAINER_TYPE;
+	return PlayedGame() == GAME_SI && ref.type() == TYPE_USECODE_CONTAINER;
 }
 
 /* 0x84: delete an item; a human, or a monster that is not temporary, is sent off the map instead,
@@ -183,11 +171,11 @@ void UC_RemoveItem(Value *args)
 	objref ref = item;
 
 	if (ref.valid()) {
-		if (IsUsecodeContainer(Item_getContainer(&ref)) || IsUsecodeContainer(ref) || ref.type() == AVATAR_TYPE)
+		if (IsUsecodeContainer(Item_getContainer(&ref)) || IsUsecodeContainer(ref) || ref.type() == TYPE_M_AVATAR)
 			return;
 		if (IS_CLASS(ref, TYPE_CLASS_HUMAN)
-			|| IS_CLASS(ref, TYPE_CLASS_MONSTER) && !INFO_FLAG(GetItemZAndStuff(&ref), 8))
-			SendNPCToLunch(NPCRef(ref));
+			|| IS_CLASS(ref, TYPE_CLASS_MONSTER) && !IsTemporary(&ref))
+			SendNPCToLunch(ref);
 		else
 			Item_delete(&ref);
 	}
@@ -245,7 +233,7 @@ void UC_GetNpcNumber(Value *args, Value *ret)
 
 	if (ref == AvatarRef)
 		ret->appendInt(UC_AVATAR);
-	else if ((int8_t)ref.valid())
+	else if (ref.valid())
 		ret->appendInt(-Item_getNpcNumber(&ref));
 	else
 		ret->appendInt(0);

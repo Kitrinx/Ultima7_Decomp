@@ -2,8 +2,21 @@
 #define GUMPMGR_H
 
 #include "gumps.h"
+#include "vstring.h"
+#include "systimer.h"
 
-struct Caption;
+/* Floating text over the world or a dialog. */
+struct Caption : Control {
+	int16_t x, y;
+	String message;
+	Timer delay;
+	Caption();
+	Caption(int16_t, int16_t, char *);
+	uint8_t showing() { return x != -1 && !Timer_hasFinished(&delay); }
+	void draw(View *);
+	void moveTo(int16_t, int16_t);
+	uint8_t handle(MouseState *);
+};
 struct GumpFile;
 struct GumpList;
 struct GumpMgr;

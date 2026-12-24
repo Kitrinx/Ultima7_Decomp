@@ -23,30 +23,22 @@
 #include "monsters.h"
 #include "text.h"
 #include "combmode.h"
+#include "u7sound.h"
+#include "legalmov.h"
+#include "typelist.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) NPC(p)->schedules[NPC(p)->currentSchedule]
 inline uint8_t IsProtecting(objref *p) { return Item_getQuality(p) == ATTACK_PROTECT; }
 inline uint8_t IsInGroup(objref *p) { return CombatGroups.leaders[GetAlignment(p)] != -1; }
 
-const int16_t SummonTypes[8] = {528, 514, 532, 337, 501, 530, 517, 661};
+const int16_t SummonTypes[8] = {TYPE_SKELETON, TYPE_HEADLESS, TYPE_HARPIE, TYPE_GHOST, TYPE_CYCLOPS,
+	TYPE_SNAKE, TYPE_INSECTS, TYPE_MONGBAT};
 const uint8_t SummonCounts[8] = {4, 4, 2, 1, 1, 4, 8, 3};
 const uint8_t SummonOdds[8] = {50, 65, 69, 73, 77, 89, 95, 100};
-extern "C" void PlaySfx(uint8_t number, uint16_t volume, int16_t pan);
-extern uint8_t CanItemMoveTo(CellCoord, CellCoord, int16_t, ItemId);
 /* damage type 1 is fire */
 inline uint8_t IsImmuneToFire(int16_t type)
 {
 	return (MonsterRecords.get(type)->immune >> 1) & 1;
 }
-
-struct MonsterRef {
-	int16_t index;
-	MonsterRef() {}
-	MonsterRef(int16_t n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	uint8_t none() { return index == 0; }
-};
 
 uint8_t IsTargeting(objref *actor, objref other)
 {
@@ -149,10 +141,10 @@ int8_t SummonMonsters(objref *actor)
 	objref target;
 	GetNpcIbo(&target, GetCombatTarget(actor));
 	/* skeletons rise from the ground */
-	if (CombatGroups.spawnGroup(SummonTypes[index], side == 0 ? 3 : side, count, 0, 10,
-		0, 0, SummonTypes[index] == 528 ? (int8_t)1 : (int8_t)0, target, 0)) {
+	if (CombatGroups.spawnGroup(SummonTypes[index], side == ALIGNMENT_NEUTRAL ? ALIGNMENT_CHAOTIC : side, count, 0, 10,
+		0, 0, SummonTypes[index] == TYPE_SKELETON ? (int8_t)1 : (int8_t)0, target, 0)) {
 		SpriteManager_playSpriteForItem(&gSpriteManager, *actor, 0, 0, 0, 0, 1037, 0, -1, 5);
-		if (SummonTypes[index] == 528)
+		if (SummonTypes[index] == TYPE_SKELETON)
 			PlaySfx(39, 255, 64);
 		else
 			PlaySfx(130, 255, 64);
@@ -175,7 +167,7 @@ void SetAttackMode(NPCRef &actor, int8_t mode)
 		NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
 		if (RollChance(3)) {
 			switch (actor.type()) {
-			case 354: case 478: case 691: case 725: case 744:
+			case TYPE_GOBLIN_KING: case TYPE_IL_GOBLIN: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 				SpriteManager_barkOnItem(&gSpriteManager, actor, GetGameText(1, 211), 5, 15, 0);
 				break;
 			default:
@@ -187,7 +179,7 @@ void SetAttackMode(NPCRef &actor, int8_t mode)
 		}
 	} else if (mode == ATTACK_FLEE && !Npc_hasTournamentFlag(&actor)) {
 		switch (actor.type()) {
-		case 354: case 478: case 691: case 725: case 744:
+		case TYPE_GOBLIN_KING: case TYPE_IL_GOBLIN: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 			SpriteManager_barkOnItem(&gSpriteManager, actor, GetGameText(1, 212), 5, 15, 0);
 			break;
 		default:

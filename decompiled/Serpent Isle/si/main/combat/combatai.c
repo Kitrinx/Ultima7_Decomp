@@ -50,8 +50,7 @@
 #include "wihh.h"
 #include "actqueue.h"
 #include "script.h"
-
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
+#include "typelist.h"
 
 /* a weapon number, -1 for none */
 unsigned char PartyMissileFlags[8];
@@ -193,8 +192,8 @@ extern "C" void far HandleNpcHit(objref attacker, objref victim, char hp)
 	alive = !IsDying(hp);
 	side = ALIGNMENT(NPC(&victim));
 	if (RollChance(3) && Item_getHitPoints(&victim) != hp) {
-		switch (TYPE(ITEM(victim.off))) {
-		case 478: case 354: case 691: case 725: case 744:
+		switch (victim.type()) {
+		case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 			SpriteManager_barkOnItem(&gSpriteManager, victim, GetGameText(1, 204), 1, 15, 0);
 			break;
 		default:
@@ -254,7 +253,7 @@ unsigned far GetAttackRange(NPCRef *npc)
 	unsigned result;
 
 	item = GetItemInSlot(*npc, 1);
-	if (item.valid() && TYPE(ITEM(item.off)) == 761 /* spellbook */ && Item_isAvatar(npc))
+	if (item.valid() && item.type() == TYPE_SPELLBOOK && Item_isAvatar(npc))
 		result = 9;
 	else
 		result = GetWeaponRange(*npc, GetNpcWeapon(npc));
@@ -324,7 +323,7 @@ void far Npc_setTarget(NPCRef *npc, int target, char primary)
 		NPC(npc)->secondaryTarget = target;
 	if (CombatGroups.isProtectee(target)) {
 		GetNpcIbo(&attacker, FindNearestNpc(npc, Item_getX(*npc), Item_getY(*npc),
-			ALIGNMENT(NPC(&victim)), 4, 0));
+			ALIGNMENT(NPC(&victim)), ATTACK_PROTECT, 0));
 		if (attacker.valid() && NPC(&attacker)->workType == WORK_COMBAT) {
 			Npc_setTarget(&attacker, NPCNUM(npc), 1);
 			NPC(&attacker)->typeFlagsHigh = NPC(&attacker)->typeFlagsHigh | 1;
@@ -353,7 +352,7 @@ unsigned char far PrepareAttack(NPCRef *npc)
 	partyMember = IN_PARTY(NPC(npc));
 	item = GetItemInSlot(*npc, 1);
 	GetNpcIbo(&target, GetCombatTarget(npc));
-	if (Item_isAvatar(npc) && item.valid() && TYPE(ITEM(item.off)) == 761 /* spellbook */) {
+	if (Item_isAvatar(npc) && item.valid() && item.type() == TYPE_SPELLBOOK) {
 		if (CanCastSpell(*npc, (unsigned char)GetSpellbookBookmark(&NPCRef(item.off)), 1, 1)) {
 			casting = 1;
 			range = 9;
@@ -416,8 +415,8 @@ unsigned char far FindSpotNextToItem(objref *self, objref item, Coord *outX, Coo
 	int x, y;
 	char zOffsets[5] = { 0, 1, -1, 2, -2 };
 
-	spanX = GetFootprintX(ITEM(item.off)->asTypeFrame()) + 1;
-	spanY = GetFootprintY(ITEM(item.off)->asTypeFrame()) + 1;
+	spanX = GetFootprintX(item.ptr()->getTypeFrame()) + 1;
+	spanY = GetFootprintY(item.ptr()->getTypeFrame()) + 1;
 	baseX = Item_getX(item);
 	baseY = Item_getY(item);
 	baseZ = Item_getZ(&item);
@@ -455,7 +454,7 @@ unsigned char far StepToward(objref *npc, Coord targetX, Coord targetY, int targ
 	x = Item_getX(*npc);
 	y = Item_getY(*npc);
 	z = Item_getZ(npc);
-	typeFrame = ITEM(npc->off)->typeFrame;
+	typeFrame = npc->ptr()->typeFrame;
 	movement = NPC(npc)->typeFlags;
 	dx = GetDelta(targetX, x);
 	dy = GetDelta(targetY, y);
@@ -605,11 +604,11 @@ char far IsRangedAttack(objref *npc, int weaponNumber, objref target)
 	return weapon->range < dist;
 }
 
-int InvisibleTypes[] = { 981, 511, -1 };
+int InvisibleTypes[] = { TYPE_ARAM_DOL, TYPE_GAZER, -1 };
 
 char far CanTurnInvisible(objref *p)
 {
-	int type = TYPE(ITEM(p->off));
+	int type = p->type();
 	int i;
 
 	for (i = 0; InvisibleTypes[i] != -1; i++)
@@ -625,7 +624,7 @@ int TeleportingTypes[] = { -1 };
 
 char far CanTeleport(objref *p)
 {
-	int type = TYPE(ITEM(p->off));
+	int type = p->type();
 	int i;
 
 	for (i = 0; TeleportingTypes[i] != -1; i++)
@@ -638,7 +637,7 @@ int SummoningTypes[] = { -1 };
 
 char far CanSummon(objref *p)
 {
-	int type = TYPE(ITEM(p->off));
+	int type = p->type();
 	int i;
 
 	for (i = 0; SummoningTypes[i] != -1; i++)
@@ -671,7 +670,7 @@ void far TakeCombatTurn(NPCRef *npc)
 		return;
 	}
 	item = GetItemInSlot(*npc, 1);
-	if (item.valid() && TYPE(ITEM(item.off)) == 761 /* spellbook */ && Item_isAvatar(npc)) {
+	if (item.valid() && item.type() == TYPE_SPELLBOOK && Item_isAvatar(npc)) {
 		casting = 1;
 	} else {
 		ammoCount = CountWeaponAmmo(*npc, weapon);
@@ -720,8 +719,8 @@ void far TakeCombatTurn(NPCRef *npc)
 		if (RollChance(3))
 			dz = RollChance(2) ? 1 : -1;
 		else {
-			height = gItemTypeInfo[TYPE(ITEM(npc->off))].height;
-			targetMiddle = Item_getZ(&target) + gItemTypeInfo[TYPE(ITEM(target.off))].height - height / 2;
+			height = gItemTypeInfo[npc->type()].height;
+			targetMiddle = Item_getZ(&target) + gItemTypeInfo[target.type()].height - height / 2;
 			if (z < targetMiddle)
 				dz = 1;
 			else
@@ -729,7 +728,7 @@ void far TakeCombatTurn(NPCRef *npc)
 		}
 		newZ = z + dz;
 		if (newZ + height <= 15 && newZ >= 0) { /* Borland: height unset on random-dz path, stale stack */
-			if (CanFlyAt(Item_getX(*npc), Item_getY(*npc), newZ, TYPE(ITEM(npc->off)))) {
+			if (CanFlyAt(Item_getX(*npc), Item_getY(*npc), newZ, npc->type())) {
 				StepItem(*npc, 8, dz, 1);
 				SpendAttackPoints(npc);
 				CombatGroups.someoneActed = 1;
@@ -756,7 +755,7 @@ void far TakeCombatTurn(NPCRef *npc)
 				if (NPC(&target)->workType == WORK_SLEEP)
 					WakeUpNpc(&target);
 				if (ALIGNMENT(NPC(&target)) != ALIGNMENT(NPC(npc))) { /* Borland: target's buffer read before npc's (miss rolls random) */
-					if (NPC(&target)->workType != WORK_COMBAT && ALIGNMENT(NPC(&target)) == 0
+					if (NPC(&target)->workType != WORK_COMBAT && ALIGNMENT(NPC(&target)) == ALIGNMENT_NEUTRAL
 						&& NPCNUM(&target) < 256 && IN_PARTY(NPC(npc)))
 {
 							unsigned char script[128];
@@ -780,8 +779,8 @@ void far TakeCombatTurn(NPCRef *npc)
 	} else
 		AttackItemWithWeapon(*npc, target, weapon);
 	if (RollChance(15)) {
-		switch (TYPE(ITEM(npc->off))) {
-		case 478: case 354: case 691: case 725: case 744:
+		switch (npc->type()) {
+		case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 			SpriteManager_barkOnItem(&gSpriteManager, *npc,
 				GetGameText(1, GenerateRandomIntegerInRange(2) + 205), 0, 15, 0);
 			break;
@@ -822,14 +821,14 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 	health = Item_getHitPoints(&self);
 	targetAlign = ALIGNMENT(NPC(&target));
 	down = IsNpcUnconscious(&self);
-	type = TYPE(ITEM(self.off));
+	type = self.type();
 	partyIndex = GetPartyIndex(self);
 	if (IN_PARTY(NPC(&self)) && PartyMissileFlags[partyIndex])
 		PartyMissileFlags[partyIndex] = 0;
 	if (down && Item_isAvatar(&self) && NPC(&self)->workType)
 		BeginCombat();
 	if (attacker != -1) {
-		if (IN_PARTY(NPC(&target)) && (align == 2 || align == 3) && !CombatGroups.partyAttacked) {
+		if (IN_PARTY(NPC(&target)) && (align == ALIGNMENT_EVIL || align == ALIGNMENT_CHAOTIC) && !CombatGroups.partyAttacked) {
 			CombatGroups.partyAttacked = 1;
 			CombatGroups.partyHealth = CombatGroups.sumGroupHealth(1);
 			CombatGroups.enemyHealth = CombatGroups.sumGroupHealth(2) + CombatGroups.sumGroupHealth(3) + (hp - health);
@@ -838,8 +837,8 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 			if (IN_PARTY(NPC(&self)))
 				return result;
 			if (RollChance(3)) {
-				switch (TYPE(ITEM(self.off))) {
-				case 478: case 354: case 691: case 725: case 744:
+				switch (self.type()) {
+				case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 					SpriteManager_barkOnItem(&gSpriteManager, self, GetGameText(1, 207), 2, 15, 0);
 					break;
 				default:
@@ -854,7 +853,7 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 				SetAttackMode(self, ATTACK_NEAREST);
 				result = 1;
 			}
-			if (align == 0 && NPCNUM(&self) < 256 && IN_PARTY(NPC(&target)))
+			if (align == ALIGNMENT_NEUTRAL && NPCNUM(&self) < 256 && IN_PARTY(NPC(&target)))
 {
 				unsigned char script[128];
 				script[0] = 1;
@@ -879,8 +878,9 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 				if (GetAttackRange(&target) >= dist && GetAttackRange(&self) < dist) {
 					if (RollChance(4)) {
 						mode = ATTACK_BERSERK;
-						switch (TYPE(ITEM(self.off))) {
-						case 478: case 354: case 691: case 725: case 744:
+						switch (self.type()) {
+						case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN:
+						case TYPE_F_GOBLIN:
 							SpriteManager_barkOnItem(&gSpriteManager, self, GetGameText(1, 208), 3, 15, 0);
 							break;
 						default:
@@ -894,8 +894,9 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 						}
 					} else {
 						mode = ATTACK_NEAREST;
-						switch (TYPE(ITEM(self.off))) {
-						case 478: case 354: case 691: case 725: case 744:
+						switch (self.type()) {
+						case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN:
+						case TYPE_F_GOBLIN:
 							SpriteManager_barkOnItem(&gSpriteManager, self, GetGameText(1, 209), 3, 15, 0);
 							break;
 						default:
@@ -927,9 +928,9 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 		return result;
 	if (!IN_PARTY(NPC(&self)) && !InDungeon && RollChance(3)) {
 		if (NPCNUM(&self) < 256) {
-			if (ALIGNMENT(NPC(&self)) == 0) {
-				switch (TYPE(ITEM(self.off))) {
-				case 478: case 354: case 691: case 725: case 744:
+			if (ALIGNMENT(NPC(&self)) == ALIGNMENT_NEUTRAL) {
+				switch (self.type()) {
+				case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 					SpriteManager_barkOnItem(&gSpriteManager, self,
 						GetGameText(1, GenerateRandomIntegerInRange(2) + 198), 3, 15, 0);
 					break;
@@ -945,7 +946,7 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 						if (NPC(&other)->workType == WORK_COMBAT
 							&& CUR_SCHED(&other).kind == '0')
 							calm = 0;
-						if (i < 256 && ALIGNMENT(NPC(&other)) == 0 && other != self) {
+						if (i < 256 && ALIGNMENT(NPC(&other)) == ALIGNMENT_NEUTRAL && other != self) {
 							ally = 1;
 							/* one townsperson is enough; only guards matter now */
 							if (i < 255)
@@ -956,8 +957,8 @@ unsigned char far RespondToAttack(NPCRef &self, int attacker, char hp)
 				if (ally)
 					CombatGroups.callGuards(calm);
 			}
-		} else if ((TYPE(ITEM(self.off)) == 228 || TYPE(ITEM(self.off)) == 259 ||
-			TYPE(ITEM(self.off)) == 461 || TYPE(ITEM(self.off)) == 381) && RollChance(3)) {
+		} else if ((self.type() == TYPE_PIKEMAN || self.type() == TYPE_M_RANGER ||
+			self.type() == TYPE_F_RANGER || self.type() == TYPE_FAWN_GUARD) && RollChance(3)) {
 			if (!(monster->extraFlags & 0x20))
 				SpriteManager_barkOnItem(&gSpriteManager, self,
 					GetGameText(1, GenerateRandomIntegerInRange(5) + 105), 3, 15, 0);
@@ -1015,7 +1016,7 @@ unsigned char far FleeStep(objref *npc, char panic, char spend, char mayTeleport
 	for (i = 0; i < 3; i++) {
 		step = FleeDirections[dir][first + i];
 		collision = CheckMove(Item_getX(*npc), Item_getY(*npc), Item_getZ(npc),
-			ITEM(npc->off)->typeFrame, step, stride, NPC(npc)->typeFlags);
+			npc->ptr()->typeFrame, step, stride, NPC(npc)->typeFlags);
 		if (STEPPED(collision)
 			&& (panic || CheckPath(target, Coord(Item_getX(*npc) + DirDeltaX[step]),
 				Coord(Item_getY(*npc) + DirDeltaY[step]), Item_getZ(npc) + (char) collision))) {
@@ -1027,13 +1028,13 @@ unsigned char far FleeStep(objref *npc, char panic, char spend, char mayTeleport
 				/* a bleeding NPC in a panic leaves blood and drops things */
 				if (panic && (unsigned char) (NPC(npc)->typeFlagsHigh & 4)) {
 					if (RollChance(20)) {
-						MakeItemRef(&blood, 912 /* blood */, Item_getX(*npc), Item_getY(*npc),
+						MakeItemRef(&blood, TYPE_BLOOD_TRAILS, Item_getX(*npc), Item_getY(*npc),
 							Item_getZ(npc));
 						if (blood.valid()) {
 							Item_setFrame(&blood, GenerateRandomIntegerInRange(4));
 							Item_setTemporary(&blood);
 							if (RollChance(2))
-								ITEM(blood.off)->typeFrame |= 0x8000;
+								blood.ptr()->typeFrame |= 0x8000;
 						}
 					}
 					if (RollChance(25) && !Npc_hasTournamentFlag(npc)) {
@@ -1041,7 +1042,7 @@ unsigned char far FleeStep(objref *npc, char panic, char spend, char mayTeleport
 						if (IN_PARTY(NPC(npc)) == 0) {
 							FindItemInContainer(&inventory, *npc, 0, -1, 0xff, 0xff);
 							while (inventory.current.valid()
-								&& TYPE(ITEM(inventory.current.off)) == 377 /* food item */)
+								&& inventory.current.type() == TYPE_FOOD)
 								FindItem(&inventory);
 							item = objref(inventory.current.off);
 						}
@@ -1049,8 +1050,8 @@ unsigned char far FleeStep(objref *npc, char panic, char spend, char mayTeleport
 						if (item.valid()
 							&& CanPlace(Coord(Item_getX(*npc) + DirDeltaX[dir]),
 							Coord(Item_getY(*npc) + DirDeltaY[dir]), Item_getZ(npc),
-							ITEM(item.off)->typeFrame)) {
-							if ((unsigned char) ReadyRecords.get(ReadyLookup.get(TYPE(ITEM(item.off))))->spell)
+							item.ptr()->typeFrame)) {
+							if ((unsigned char) ReadyRecords.get(ReadyLookup.get(item.type()))->spell)
 								Item_delete(&item);
 							else {
 								Item_move(&item, Coord(Item_getX(*npc) + DirDeltaX[dir]),
@@ -1060,7 +1061,7 @@ unsigned char far FleeStep(objref *npc, char panic, char spend, char mayTeleport
 								while (contents.current.valid()) {
 									Item_setOkayToTake(&contents.current);
 									if ((unsigned char) ReadyRecords.get(
-										ReadyLookup.get(TYPE(ITEM(contents.current.off))))->spell) {
+										ReadyLookup.get(contents.current.type()))->spell) {
 										next = contents.current;
 										FindItem(&contents);
 										Item_delete(&next);
@@ -1090,12 +1091,12 @@ unsigned char far CanMove(objref *p)
 
 inline unsigned char IsMultipart(objref *p)
 {
-	return gItemTypeInfo[TYPE(ITEM(p->off))].strangeMovement;
+	return gItemTypeInfo[p->type()].multipart;
 }
 
 int far GetMoveStride(objref *p)
 {
-	if (IsMultipart(p) && HasEvenCellPlacement(TYPE(ITEM(p->off))))
+	if (IsMultipart(p) && HasEvenCellPlacement(p->type()))
 		return 2;
 	return 1;
 }

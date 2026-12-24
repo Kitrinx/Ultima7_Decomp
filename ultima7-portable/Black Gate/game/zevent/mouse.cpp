@@ -23,8 +23,6 @@ static int16_t MouseXMin = 0, MouseXMax = 639;
 static int16_t MouseYMin = 0, MouseYMax = 199;
 static uint8_t MouseDispatching = 0;
 
-#define MOUSE_ERROR(line)   AssertFail(__FILE__, line)
-
 /* The driver counts two columns per pixel, so (320, 100) is the middle of the screen. */
 Mouse::Mouse()
 {
@@ -107,16 +105,13 @@ void PinMouseHere(void)
 	uint16_t buttons;
 
 	plat_mouse_state(&x, &y, &buttons);
-	PinMouseAt(Clamp(x, MouseXMin, MouseXMax) >> 1, Clamp(y, MouseYMin, MouseYMax));
+	PinMouseAt(Clamp(x, MouseXMin, MouseXMax), Clamp(y, MouseYMin, MouseYMax));
 }
 
-/* Pins the pointer at (x, y); the driver counts two columns per pixel. */
+/* Pins the pointer at the driver's (x, y). As in DOS, MouseX and MouseY keep their values until the
+ * next mouse event: a change here would read as a drag. */
 void PinMouseAt(int16_t x, int16_t y)
 {
-	x <<= 1;
-	/* Held in the game only: moving the host pointer here and back made it jump on release. */
-	MouseX = x;
-	MouseY = y;
 	SetMouseXRange(x, x);
 	SetMouseYRange(y, y);
 }
@@ -166,7 +161,7 @@ MouseHandler::MouseHandler()
 void MouseHandler::attach(MouseFunc fn, int16_t mask)
 {
 	if (MouseHandlerCount >= MOUSE_HANDLER_SLOTS)
-		MOUSE_ERROR(331);
+		AssertFail(__FILE__, 331);
 	slot = MouseHandlerCount;
 	MouseHandlers[MouseHandlerCount] = fn;
 	MouseHandlerMasks[MouseHandlerCount] = mask;

@@ -14,15 +14,9 @@
 #include "damage.h"
 #include "actqueue.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
 #define IS_NPC(rec) ((int8_t) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
-
-extern int16_t IsActionQueueRoom();
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* the text of element i of the usecode value at v */
 #define TEXT(v, i)  (GetListNode(v, i)->text.str)
@@ -92,7 +86,7 @@ void UC_Post(Value *args, Value *ret)
 	if (!ended)
 		ActionQueue.remove(obj, 1, 0);
 	r = obj;
-	if (IS_NPC(ITEM((int16_t) r)) || (int8_t)IsActionQueueRoom())
+	if (IS_NPC(r) || IsActionQueueRoom())
 		result = ActionQueue.add(obj, (char *)buf);
 	ret->appendInt(result);
 }
@@ -140,7 +134,7 @@ void UC_PostInFuture(Value *args, Value *ret)
 	if (!ended)
 		ActionQueue.remove(obj, 1, 0);
 	r = obj;
-	if (IS_NPC(ITEM((int16_t) r)) || (int8_t)IsActionQueueRoom())
+	if (IS_NPC(r) || IsActionQueueRoom())
 		result = ActionQueue.add(delay, obj, (char *)buf);
 	ret->appendInt(result);
 }

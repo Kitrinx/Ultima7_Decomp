@@ -3,6 +3,7 @@
  */
 
 #include "u7port.h"
+#include "action.h"
 #include "activity.h"
 #include "iteminfo.h"
 #include "u7npc.h"
@@ -26,19 +27,13 @@
 #include "actqueue.h"
 #include "legalmov.h"
 #include "mapview.h"
-
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
+#include "crime.h"
 
 uint8_t SchedulePeriod;
 uint8_t AvatarStepRequested, AutorouteActive;
-/* Declared char where it is defined; this module reads it unsigned. */
-extern uint8_t KillNpcMode;
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define NPC_FLAG(n, bit) ((uint8_t) (((n)->status & (bit)) != 0))
 #define ALIGNMENT(n) ((int8_t) (((n)->status & 0x18) >> 3))
-#define IS_ATTACK_MODE(r, m) ((uint8_t) ((uint8_t)Item_getQuality(r) == (m)))
+#define IS_ATTACK_MODE(r, m) ((uint8_t) (Item_getQuality(r) == (m)))
 #define HAS_PRIMARY(n) ((uint8_t) ((n)->primaryTarget != -1))
 #define HAS_SECONDARY(n) ((uint8_t) ((n)->secondaryTarget != -1))
 #define HAS_OPPRESSOR(n) ((uint8_t) ((n)->oppressor != -1))
@@ -96,7 +91,7 @@ void KeepNearAvatar(objref *npc)
 	if (wasReady) {
 		if (moved)
 			CombatGroups.someoneActed = 1;
-		else if (FRAME(ITEM(npc->off)) != 0 && FRAME(ITEM(npc->off)) != 16
+		else if (npc->frame() != 0 && npc->frame() != 16
 			&& !(Item_getQualityFlags(npc) & QUALITY_BUSY))
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 	}
@@ -124,10 +119,15 @@ void UpdateCombatNPCs()
 	NPCRef target, pursuer;
 	objref oppressor;
 	uint8_t chosen, stayNear, otherSide, steep, fleeing;
-	int16_t targetNum;
+	int16_t targetNum = 0x3a39;     /* unset in the modes that choose no target; DOS mostly found this, no NPC */
 	int16_t k, dy;
 	int8_t firstAlign;
 
+	/* unset for a flanker whose group is one cell from the enemy; DOS found these */
+	nearAX.value = -96;
+	nearAY.value = 294;
+	nearBX.value = StraySpotX;
+	nearBY.value = StraySpotY;
 	otherSide = 0;
 	CombatGroups.addMovePoints();
 	CombatGroups.clearMarks();
@@ -143,7 +143,7 @@ void UpdateCombatNPCs()
 				continue;
 			if (NPC_FLAG(NPC(&actor), NPC_PARALYZED))
 				continue;
-			if ((uint8_t) ((int8_t)Item_getHitPoints(&actor) <= 0))
+			if ((uint8_t) (Item_getHitPoints(&actor) <= 0))
 				continue;
 			if (NPC_FLAG(NPC(&actor), NPC_DEAD))
 				continue;
@@ -151,16 +151,16 @@ void UpdateCombatNPCs()
 				continue;
 			if (DoScheduleNpc != -1 && DoScheduleNpc != i && i != 0)
 				continue;
-			if ((uint8_t)Item_isAvatar(&actor)) {
+			if (Item_isAvatar(&actor)) {
 				if (!AutorouteActive && !AvatarStepRequested) {
 					if (IsInCombat(&actor)) {
-						if ((uint8_t) ((uint8_t)Item_getQuality(&actor) != ATTACK_MANUAL)) {
+						if ((uint8_t) (Item_getQuality(&actor) != ATTACK_MANUAL)) {
 							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
 							GetNpcIbo(&target, NPC(&actor)->primaryTarget);
 							if (!HAS_PRIMARY(NPC(&actor))) {
-								mode = (uint8_t)Item_getQuality(&actor);
+								mode = Item_getQuality(&actor);
 								if (mode == ATTACK_DEFEND) {
-									if ((int8_t)Item_getHitPoints(&actor) <= NPC(&actor)->strength / 2)
+									if (Item_getHitPoints(&actor) <= NPC(&actor)->strength / 2)
 										mode = ATTACK_WEAKEST;
 									else
 										mode = ATTACK_NEAREST;
@@ -248,7 +248,7 @@ void UpdateCombatNPCs()
 						}
 					} else {
 						NPC(&actor)->face++;
-						fleeing = (uint8_t)Item_getQuality(&actor) == ATTACK_FLEE;
+						fleeing = Item_getQuality(&actor) == ATTACK_FLEE;
 						if (NPC(&actor)->face == (fleeing ? 100 : 30)) {
 							NPC(&actor)->face = 0;
 							GetNpcIbo(&oppressor, NPC(&actor)->oppressor);
@@ -275,7 +275,7 @@ void UpdateCombatNPCs()
 							if (PrepareAttack(&actor)
 								&& (!(Item_getQualityFlags(&pursuer) & QUALITY_INVISIBLE) || dist <= 3))
 								TakeCombatTurn(&actor);
-							else if (FRAME(ITEM(actor.off)) != 0 && FRAME(ITEM(actor.off)) != 16
+							else if (actor.frame() != 0 && actor.frame() != 16
 								&& !(Item_getQualityFlags(&actor) & QUALITY_BUSY))
 								ActionQueue.add(actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 						}
@@ -332,7 +332,7 @@ void UpdateCombatNPCs()
 							farAX = lineX + k;
 							farAY = (int16_t)(dx * farAX) / dy + intercept;
 						}
-						if (CanTypeMoveTo(farAX, farAY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(farAX, farAY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					for (k = reach; k >= 1; k--) {
@@ -343,7 +343,7 @@ void UpdateCombatNPCs()
 							farBX = lineX - k;
 							farBY = (int16_t)(dx * farBX) / dy + intercept;
 						}
-						if (CanTypeMoveTo(farBX, farBY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(farBX, farBY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					lineX = ownX;
@@ -358,7 +358,7 @@ void UpdateCombatNPCs()
 							nearAX = lineX + k;
 							nearAY = (int16_t)(dx * nearAX) / dy + intercept;
 						}
-						if (CanTypeMoveTo(nearAX, nearAY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(nearAX, nearAY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					for (k = reach; k >= 1; k--) {
@@ -369,7 +369,7 @@ void UpdateCombatNPCs()
 							nearBX = lineX - k;
 							nearBY = (int16_t)(dx * nearBX) / dy + intercept;
 						}
-						if (CanTypeMoveTo(nearBX, nearBY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(nearBX, nearBY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					for (n = 0; n < NPC_COUNT; n++) {
@@ -434,7 +434,7 @@ void UpdateCombatNPCs()
 								} else if (RollChance(10))
 									SetAttackMode(actor, ATTACK_NEAREST);
 							}
-						} else if (FRAME(ITEM(actor.off)) != 0 && FRAME(ITEM(actor.off)) != 16)
+						} else if (actor.frame() != 0 && actor.frame() != 16)
 							PostScheduleScript(&actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 					} else {
 						SetAttackMode(actor, ATTACK_NEAREST);

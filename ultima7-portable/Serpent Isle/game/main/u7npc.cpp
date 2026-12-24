@@ -37,25 +37,10 @@
 #include "worldpal.h"
 #include "init.h"
 #include "gtimer.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define IS_VALID(r) ((int8_t) ((r).off != 0))
+#include "typelist.h"
 #define NPC_COUNT 356
 
 /* The U7NBUF.DAT file in a saved game: every NPC buffer and equip list. */
-struct NpcSaver : DataNode {
-	int16_t unused;
-	char *name();
-	void load(char *dir);
-	void save(char *dir);
-	void refresh(char *dir);
-};
-
-extern int16_t NpcItemRefs[];
-
-
 char *NpcSaver::name()
 {
 	return U7NBufFileName;
@@ -109,29 +94,29 @@ uint8_t FindAvatarNpc(void)
 	for (i = 0; i < NpcRecordCount; i++) {
 		GetNpcIbo(&handle, i);
 		if (handle.valid()) {
-			if (TYPE(ITEM(handle.off)) == 721 || TYPE(ITEM(handle.off)) == 989) { /* Avatar */
+			if (handle.type() == TYPE_M_AVATAR || handle.type() == TYPE_F_AVATAR) {
 				AvatarRef = handle;
 				found = 1;
 				if (Npc_hasPolymorphFlag(&AvatarRef))
 					break;
 				if (!Npc_isMale(&AvatarRef)) {
 					switch (Npc_getSkinColor(&handle)) {
-					case 0: RemapShapeRecord(721, 989); break;
-					case 1: RemapShapeRecord(721, 1027); break;
-					case 2: RemapShapeRecord(721, 1025); break;
+					case 0: RemapShapeRecord(TYPE_M_AVATAR, TYPE_F_AVATAR); break;
+					case 1: RemapShapeRecord(TYPE_M_AVATAR, 1027); break;
+					case 2: RemapShapeRecord(TYPE_M_AVATAR, 1025); break;
 					case 3: FatalError("Not supported yet!", __FILE__, 169); break;
 					default: FatalError("Unknown skin color!", __FILE__, 172); break;
 					}
-					CopyWihhEntry(721, 989);
+					CopyWihhEntry(TYPE_M_AVATAR, TYPE_F_AVATAR);
 				} else {
 					switch (Npc_getSkinColor(&handle)) {
-					case 0: RemapShapeRecord(721, 721); break;
-					case 1: RemapShapeRecord(721, 1026); break;
-					case 2: RemapShapeRecord(721, 1024); break;
+					case 0: RemapShapeRecord(TYPE_M_AVATAR, TYPE_M_AVATAR); break;
+					case 1: RemapShapeRecord(TYPE_M_AVATAR, 1026); break;
+					case 2: RemapShapeRecord(TYPE_M_AVATAR, 1024); break;
 					case 3: FatalError("Not supported yet!", __FILE__, 198); break;
 					default: FatalError("Unknown skin color!", __FILE__, 201); break;
 					}
-					CopyWihhEntry(721, 721);
+					CopyWihhEntry(TYPE_M_AVATAR, TYPE_M_AVATAR);
 				}
 				break;
 			}
@@ -149,7 +134,7 @@ void ResetNpcSchedules(void)
 
 	for (npcNum = 0; npcNum < NPC_COUNT; npcNum++) {
 		GetNpcIbo(&npc, npcNum);
-		if (IS_VALID(npc)) {
+		if (npc.valid()) {
 			previous = NPC(&npc)->workType;
 			if (npcNum < 256 && NPC(&npc)->workType != WORK_WAIT) {
 				workType = Schedule_getWorkType(&ScheduleTable, npcNum, GameTime.getHour() / 3);

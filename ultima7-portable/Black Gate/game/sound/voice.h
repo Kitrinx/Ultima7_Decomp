@@ -16,7 +16,7 @@ struct Speech {
 	void stop();
 	void playFile(char *, int16_t);
 	void play(char *, int16_t);
-	int16_t selectTrack(int16_t);
+	uint8_t selectTrack(int16_t);
 	void continuePlaying();
 };
 

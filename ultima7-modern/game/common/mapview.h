@@ -1,6 +1,8 @@
 #ifndef MAPVIEW_H
 #define MAPVIEW_H
 
+#include "arena.h"
+#include "dosio.h"
 #include "chunk.h"
 #include "coord.h"
 #include "objref.h"
@@ -38,7 +40,7 @@ struct WorldView {
 	void paintTerrain(int16_t x0, int16_t y0, int16_t x1, int16_t y1);
 	void paintItem(int16_t handle);
 	void repaintItem(int16_t handle);
-	void paint();
+	void paint(uint8_t still = 0);
 	void updateCells();
 	void setCenter(Coord x, Coord y);
 	void centerAndPaint(Coord x, Coord y);
@@ -90,7 +92,13 @@ int16_t IsLive(objref *ref);
 
 extern uint16_t PaintTick;
 extern uint16_t *CellBuffer;
-inline uint16_t &TerrainCell(int16_t row, int16_t column) { return CellBuffer[row * ResidentWidth + column]; }
+inline uint16_t &TerrainCell(int16_t row, int16_t column)
+{
+	uint32_t base = PointerToLinear(CellBuffer);
+	uint16_t offset = (uint16_t)((base & 0xf)
+		+ ((uint16_t)row * (uint16_t)ResidentWidth + (uint16_t)column) * sizeof(uint16_t));
+	return *(uint16_t *)LINEAR((int32_t)((base & ~UINT32_C(0xf)) + offset));
+}
 extern ItemRecord *PaintItemRecord;
 extern ItemSnapshot *PaintItemCopy;
 extern int16_t PaintFrameCount;

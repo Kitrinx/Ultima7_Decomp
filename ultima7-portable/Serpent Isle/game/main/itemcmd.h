@@ -17,7 +17,7 @@ extern const int16_t FallbackFrames[];
 extern BitArray SteppedNPCs;
 extern BitArray HaltedNPCs;
 void InitNPCSets();
-int16_t HasNPCStepped(int16_t npcNum);
+uint8_t HasNPCStepped(int16_t npcNum);
 void ClearSteppedNPCs();
 uint8_t Item_isFree(ItemId *object);
 uint8_t Item_hasNoType(ItemId *object);

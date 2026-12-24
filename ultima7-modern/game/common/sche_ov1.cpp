@@ -12,9 +12,6 @@
 #include "memapi.h"
 #include "sche_ov1.h"
 
-#define MAX_SCHEDULE_ENTRIES 1000
-
-
 /* Resizes the index for n NPCs, new NPCs getting no entries. */
 uint8_t Schedule_resize(Schedules *s, uint16_t n)
 {

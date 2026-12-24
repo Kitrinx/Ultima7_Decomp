@@ -11,20 +11,11 @@
 #include "ucvalue.h"
 #include "uclist.h"
 #include "memapi.h"
+#include "convmgr.h"
 #include "farstr.h"
 
-extern void WaitForTextClick();
-extern void AddConversationText(char *);
-extern int16_t GetTextCharWidth(int8_t);
-extern void GetTextBoxSize(int16_t *, int16_t *);
-extern void ClearSpeakerText();
-extern uint8_t IsOnLeftPage();
-extern void AdvanceTextBox();
-extern int16_t ConversationMode;
-extern int16_t SpeakerLineCount;
-
-/* the text's room, with its terminating zero */
-#define FAR_STRING_SIZE     1000
+/* the text's room, with its terminating zero; Serpent Isle's longest book takes 1816 */
+#define FAR_STRING_SIZE     2000
 
 /* the conversation's gumps: faces and text boxes, a scroll, or a book's two pages */
 #define CONVERSATION_TALK   1
@@ -78,7 +69,7 @@ void FarString::append(int16_t number)
 	char buffer[8];
 
 	itoa(number, buffer, 10);
-	_fstrncat(text, buffer, FAR_STRING_SIZE - 1 - _fstrlen(buffer));
+	_fstrncat(text, buffer, FAR_STRING_SIZE - 1 - _fstrlen(text));
 }
 
 void FarString::append(int8_t c)
@@ -87,7 +78,7 @@ void FarString::append(int8_t c)
 
 	buffer[0] = c;
 	buffer[1] = 0;
-	_fstrncat(text, buffer, FAR_STRING_SIZE - 1);
+	_fstrncat(text, buffer, FAR_STRING_SIZE - 1 - _fstrlen(text));
 }
 
 void FarString::append(Value *values)
@@ -117,7 +108,10 @@ void FarString::appendMemory(uint32_t address)
 	int16_t length = _fstrlen(text);
 	int16_t remaining = FAR_STRING_SIZE - 1 - length;
 
+	if (remaining <= 0)
+		return;
 	CopyLinearStringOut(text + length, address, remaining);
+	text[length + remaining] = 0;   /* a copy cut short gets no terminator */
 }
 
 void FarString::append(char *string)

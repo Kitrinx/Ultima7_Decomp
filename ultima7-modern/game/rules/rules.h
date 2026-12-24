@@ -2,6 +2,7 @@
 #define RULES_H
 
 #include "gametype.h"
+#include "typelist.h"
 
 /* Whether type is a game's shape n, whichever game is played. */
 static inline uint8_t IsGameShape(int16_t type, enum GameType game, int16_t n)
@@ -45,7 +46,6 @@ static inline uint8_t RepairsSavedShapes(void) { return !PlayingBlackGate(); }
 static inline uint8_t TalkersLoiterAndCallOut(void) { return PlayingBlackGate(); }
 /* Guards stationed by region come when called; Black Gate spawns new ones of its guard shape. */
 static inline uint8_t HasRegionalGuards(void) { return !PlayingBlackGate(); }
-#define BG_GUARD_SHAPE 946
 /* Goblins attack on sight around their camp. */
 static inline uint8_t HasGoblinCamp(void) { return !PlayingBlackGate(); }
 /* Avatar bodies by skin colour (shapes 1024-1027). */
@@ -72,7 +72,7 @@ static inline uint8_t HasBgSwampRules(void) { return PlayingBlackGate(); }
  * Isle's boots in frame 6. */
 static inline uint8_t IsSwampBoots(int16_t type, uint16_t frame)
 {
-	return ShapeGame((uint16_t)type) == GAME_BG ? (type & 0x3ff) == 588 : frame == 6;
+	return ShapeGame((uint16_t)type) == GAME_BG ? (type & 0x3ff) == TYPE_SWAMP_BOOTS : frame == 6;
 }
 /* Serpent Isle's ring of reagents (ring 296 in frame 3): its wearer casts without reagents. */
 static inline uint8_t IsReagentRing(int16_t type, uint16_t frame)
@@ -81,8 +81,6 @@ static inline uint8_t IsReagentRing(int16_t type, uint16_t frame)
 }
 /* Black Gate takes Serpent Isle's backpack (holds 220, not 150) and bag (0.2 stone, not 1.5). */
 static inline uint8_t HasRoomierPacks(void) { return PlayingBlackGate(); }
-#define BACKPACK_TYPE 801
-#define BAG_TYPE 802
 /* The jawbone (555) key; in Black Gate that shape is a hawk. */
 static inline uint8_t HasJawbone(void) { return !PlayingBlackGate(); }
 /* Serpent Isle's key ring, in either game. */
@@ -131,17 +129,17 @@ static inline uint8_t GuardianTauntsDeaths(void) { return PlayingBlackGate(); }
 /* Body 414's frame that may raise NPC 1: Iolo's in Black Gate, Dupre's in Serpent Isle. */
 static inline int16_t Npc1BodyFrame(void) { return PlayingBlackGate() ? 18 : 20; }
 /* Black Gate's cannon: its shots count as the Avatar's, and no NPC wields it. */
-static inline uint8_t IsCannon(int16_t type) { return PlayingBlackGate() && type == 702; }
+static inline uint8_t IsCannon(int16_t type) { return PlayingBlackGate() && type == TYPE_CANNON; }
 /* Black Gate's triple crossbow, whose missile is 948, needs and spends three bolts a shot. */
 static inline uint8_t FiresThreeBolts(int16_t missile) { return IsGameShape(missile, GAME_BG, 948); }
 /* Black Gate's flaming oil and starburst have no range of their own, so the last one is thrown
  * at the usual range. */
 static inline uint8_t ThrownAtUsualRange(int16_t type)
 {
-	return PlayingBlackGate() && (type == 782 || type == 565);
+	return PlayingBlackGate() && (type == TYPE_FLAMING_OIL || type == TYPE_STARBURST);
 }
 /* Black Gate's sea serpent moves four tiles a step. */
-static inline uint8_t MovesFourTiles(int16_t type) { return PlayingBlackGate() && type == 525; }
+static inline uint8_t MovesFourTiles(int16_t type) { return PlayingBlackGate() && type == TYPE_SEA_SERPENT; }
 /* Penumbra (Black Gate's NPC 150) sleeps through attacks. */
 static inline uint8_t SleepsThroughAttacks(int16_t npc) { return PlayingBlackGate() && npc == 150; }
 /* Guards who call more guards when hit. Serpent Isle counts any NPC on a fighting schedule as a
@@ -149,14 +147,14 @@ static inline uint8_t SleepsThroughAttacks(int16_t npc) { return PlayingBlackGat
 static inline uint8_t IsGuardShape(int16_t type)
 {
 	if (PlayingBlackGate())
-		return type == BG_GUARD_SHAPE;
-	return type == 228 || type == 259 || type == 461 || type == 381;
+		return type == TYPE_GUARD_RED_NEUTRAL;
+	return type == TYPE_PIKEMAN || type == TYPE_M_RANGER || type == TYPE_F_RANGER || type == TYPE_FAWN_GUARD;
 }
 static inline uint8_t OnlyGuardsCountAsFighting(void) { return PlayingBlackGate(); }
 /* Black Gate's ghosts and the liche never call for help. */
 static inline uint8_t NeverCallsForHelp(int16_t type)
 {
-	return PlayingBlackGate() && (type == 299 || type == 317 || type == 519);
+	return PlayingBlackGate() && (type == TYPE_F_GHOST || type == TYPE_M_GHOST || type == TYPE_LICHE);
 }
 /* Serpent Isle's goblins bark their own lines. In Black Gate these shapes are the liche, Sherry
  * the Mouse, a lyre, a roulette wheel and a telescope. */
@@ -182,8 +180,8 @@ static inline uint8_t HasRunicSigns(void) { return !PlayingBlackGate(); }
 /* Signs spelled out in capitals, which every sign font draws as plain letters: always while the
  * avatar's read flag is set, otherwise as the runes setting says. */
 uint8_t TranslatesSigns(uint8_t readFlag);
-/* Shapes animate on every other world draw, near the five a second their art was made for. */
-uint8_t AnimatesEveryOtherDraw(void);
+/* Shapes animate about five times a second, as their art was made for, not on every world draw. */
+uint8_t LimitsAnimationRate(void);
 /* Light changes switch at once and twilight takes the original hour steps. */
 uint8_t KeepsOriginalLighting(void);
 /* Lines on a book page. */
@@ -199,7 +197,8 @@ static inline uint8_t ReportsTakingAfterTheftOnly(void) { return PlayingBlackGat
  * 948 is bolts. */
 static inline uint8_t HasSiMoney(void) { return !PlayingBlackGate(); }
 /* Black Gate's cyclops shake the screen as they walk. */
-static inline uint8_t StepShakesScreen(int16_t type) { return PlayingBlackGate() && (type == 501 || type == 380); }
+static inline uint8_t StepShakesScreen(int16_t type) { return PlayingBlackGate() && (type == TYPE_CYCLOPS
+	|| type == TYPE_CYCLOPS_NPC); }
 /* Party inventories that open: Black Gate never opens NPC 6's, nor any past NPC 10. */
 static inline uint8_t PartyInventoryOpens(int16_t npc) { return !PlayingBlackGate() || (npc != 6 && npc <= 10); }
 /* The ring of invisibility frame that wears off: any in Black Gate (255), frame 0 in Serpent Isle. */
@@ -219,8 +218,6 @@ uint8_t CorpseRefusesItems(int16_t type);
 uint8_t IsShieldShape(int16_t type);
 /* Lit items that light their surroundings as a torch does. */
 uint8_t GlowsLikeTorch(int16_t type);
-#define BG_LIGHTNING_TYPE 179
-#define BG_UNSEALED_BOX_TYPE 799
 
 /* Text numbered differently in each game. */
 enum GameText {
@@ -310,7 +307,7 @@ static inline uint8_t BedFramesSearched(void) { return PlayingBlackGate() ? 3 : 
 /* Black Gate's ghosts (299, 317) and liche (519) sleep for good and never witness a crime. */
 static inline uint8_t IsDeepSleepingSpirit(int16_t type)
 {
-	return PlayingBlackGate() && (type == 299 || type == 317 || type == 519);
+	return PlayingBlackGate() && (type == TYPE_F_GHOST || type == TYPE_M_GHOST || type == TYPE_LICHE);
 }
 /* Penumbra (Black Gate's NPC 150) is never woken. */
 static inline uint8_t NeverWoken(int16_t npc) { return PlayingBlackGate() && npc == 150; }

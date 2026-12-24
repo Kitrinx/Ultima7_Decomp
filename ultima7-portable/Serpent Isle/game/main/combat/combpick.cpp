@@ -21,16 +21,7 @@
 #include "combmode.h"
 #include "mapview.h"
 #include "combpick.h"
-
-struct MonsterRef {
-	int16_t index;
-	MonsterRef() {}
-	MonsterRef(int16_t n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	uint8_t none() { return index == 0; }
-};
-
-#define NPC(p) GetNpcBufferForIbo(p)
+#include "typelist.h"
 
 /* Whether self, a monster of the given type, may attack other within distance. */
 #define CAN_ATTACK(self, other, allowTargeted, allowHelpless, type, distance) \
@@ -47,16 +38,16 @@ uint8_t AreEnemies(objref *self, objref other)
 	int16_t theirs = GetAlignment(&other);
 
 	switch (GetAlignment(self)) {
-	case 1:
-		if (theirs == 3 || theirs == 2)
+	case ALIGNMENT_GOOD:
+		if (theirs == ALIGNMENT_CHAOTIC || theirs == ALIGNMENT_EVIL)
 			return 1;
 		break;
-	case 2:
-		if (theirs == 3 || theirs == 1)
+	case ALIGNMENT_EVIL:
+		if (theirs == ALIGNMENT_CHAOTIC || theirs == ALIGNMENT_GOOD)
 			return 1;
 		break;
-	case 3:
-		if (theirs == 2 || theirs == 1)
+	case ALIGNMENT_CHAOTIC:
+		if (theirs == ALIGNMENT_EVIL || theirs == ALIGNMENT_GOOD)
 			return 1;
 		break;
 	}
@@ -78,7 +69,7 @@ void RallyProtectors(NPCRef &self)
 			(npcAlignment = GetAlignment(&npc), npcAlignment == GetAlignment(&self)) && IsSentient(npc) &&
 			!IsInMode(&npc, ATTACK_FLEE) && !IsInMode(&npc, ATTACK_BERSERK) &&
 			(selfAlignment = GetAlignment(&self), ProtectChance[selfAlignment] > GenerateRandomIntegerInRange(100)) &&
-			!(uint8_t)Item_isAvatar(&npc) && (!IsInParty(&npc) || IsAvatarInCombat()) &&
+			!Item_isAvatar(&npc) && (!IsInParty(&npc) || IsAvatarInCombat()) &&
 			(HasLineOfFire(self, npc) || Item_greatestDeltaToItem(self, npc) <= 25)) {
 			SetAttackMode(npc, ATTACK_PROTECT);
 			count++;
@@ -88,11 +79,11 @@ void RallyProtectors(NPCRef &self)
 		CombatGroups.setLeader(Item_getNpcNumber(&self));
 		MonsterRef monster = GetMonsterNumber(self);
 		switch (self.type()) {
-		case 354:
-		case 478:
-		case 691:
-		case 725:
-		case 744:
+		case TYPE_GOBLIN_KING:
+		case TYPE_IL_GOBLIN:
+		case TYPE_GOBLIN:
+		case TYPE_M_GOBLIN:
+		case TYPE_F_GOBLIN:
 			SpriteManager_barkOnItem(&gSpriteManager, self, GetGameText(1, 210), 1, 15, 0);
 			break;
 		default:
@@ -211,19 +202,19 @@ int16_t ChooseWeakestTarget(objref *self, int8_t allowTargeted, int8_t allowHelp
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&other, i);
 		if (CAN_ATTACK(self, other, allowTargeted, allowHelpless, type, distance)) {
-			if ((int8_t)Item_getHitPoints(&other) < health || weakest == 0 && IsNpcUnconscious(&AvatarRef)) {
-				health = (int8_t)Item_getHitPoints(&other);
+			if (Item_getHitPoints(&other) < health || weakest == 0 && IsNpcUnconscious(&AvatarRef)) {
+				health = Item_getHitPoints(&other);
 				weakest = i;
 			} else {
 				GetNpcIbo(&current, weakest);
-				if ((int8_t)Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
+				if (Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
 					!IsTargeting(self, current)) {
-					health = (int8_t)Item_getHitPoints(&other);
+					health = Item_getHitPoints(&other);
 					weakest = i;
-				} else if ((int8_t)Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
+				} else if (Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
 					IsTargeting(self, current) &&
 					Item_getNpcNumber(&other) == NPC(self)->primaryTarget) {
-					health = (int8_t)Item_getHitPoints(&other);
+					health = Item_getHitPoints(&other);
 					weakest = i;
 				}
 			}
@@ -243,19 +234,19 @@ int16_t ChooseStrongestTarget(objref *self, int8_t allowTargeted, int8_t allowHe
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&other, i);
 		if (CAN_ATTACK(self, other, allowTargeted, allowHelpless, type, distance)) {
-			if ((int8_t)Item_getHitPoints(&other) > health || strongest == 0 && IsNpcUnconscious(&AvatarRef)) {
-				health = (int8_t)Item_getHitPoints(&other);
+			if (Item_getHitPoints(&other) > health || strongest == 0 && IsNpcUnconscious(&AvatarRef)) {
+				health = Item_getHitPoints(&other);
 				strongest = i;
 			} else {
 				GetNpcIbo(&current, strongest);
-				if ((int8_t)Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
+				if (Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
 					!IsTargeting(self, current)) {
-					health = (int8_t)Item_getHitPoints(&other);
+					health = Item_getHitPoints(&other);
 					strongest = i;
-				} else if ((int8_t)Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
+				} else if (Item_getHitPoints(&other) == health && allowTargeted && IsTargeting(self, other) &&
 					IsTargeting(self, current) &&
 					Item_getNpcNumber(&other) == NPC(self)->primaryTarget) {
-					health = (int8_t)Item_getHitPoints(&other);
+					health = Item_getHitPoints(&other);
 					strongest = i;
 				}
 			}
@@ -313,7 +304,7 @@ int16_t FindNearestNpc(objref *self, int16_t x, int16_t y, uint8_t alignments, i
 		GetNpcIbo(&other, i);
 		if (other.valid() && CanVisit(&other) && !IsDead(&other) &&
 			(alignments & (1 << GetAlignment(&other))) &&
-			(modes & (1 << (uint8_t)Item_getQuality(&other))) &&
+			(modes & (1 << Item_getQuality(&other))) &&
 			(targeted || !HasTarget(&other))) {
 			distance = Item_greatestDeltaToCoords(other, x, y, 0);
 			if (distance < best) {
@@ -332,11 +323,11 @@ uint8_t ChooseTarget(NPCRef &self, int16_t distance)
 
 	if (!WantsPrimary(&self))
 		mode = ATTACK_NEAREST;
-	else if ((uint8_t)Item_getQuality(&self) == ATTACK_DEFEND
-		&& (int8_t)Item_getHitPoints(&self) <= (uint8_t)(NPC(&self)->strength & 0x1f) / 2)
+	else if (Item_getQuality(&self) == ATTACK_DEFEND
+		&& Item_getHitPoints(&self) <= (uint8_t)(NPC(&self)->strength & 0x1f) / 2)
 		mode = ATTACK_WEAKEST;
 	else
-		mode = (uint8_t)Item_getQuality(&self);
+		mode = Item_getQuality(&self);
 	switch (mode) {
 	case ATTACK_NEAREST:
 		target = ChooseNearestTarget(&self, 0, 1, distance);

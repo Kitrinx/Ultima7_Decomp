@@ -19,8 +19,6 @@
 #include "monsters.h"
 #include "type.h"
 #include "npcref.h"
-#include "midiplay.h"
-#include "item.h"
 #include "itemrec.h"
 #include "u7ibuf.h"
 #include "target.h"
@@ -92,21 +90,10 @@ inline void ChangeActivity(NPCRef &&npc, int8_t activity) { ChangeActivity(npc, 
 inline void SetMovement(NPCRef &&npc, uint8_t bits) { SetMovement(npc, bits); }
 inline void ClearMovement(NPCRef &&npc, uint8_t bits) { ClearMovement(npc, bits); }
 
-struct MonsterRef {
-	int16_t index;
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-};
-
 extern int16_t ActiveSailor;
-extern int16_t ActiveBarge;
 extern uint8_t PendingSteps;
 
 int16_t GetClothingWarmth(objref npc);
-
-#define NPC_FLAG(r, bits) ((uint8_t)((NPCRef(r).buffer()->status & (bits)) != 0))
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -128,31 +115,31 @@ void UC_GetItemFlag(Value *args, Value *ret)
 		result = (uint8_t)(Item_getQualityFlags(&ref) & QUALITY_INVISIBLE);
 		break;
 	case ITEM_FLAG_ASLEEP:
-		result = NPC_FLAG(ref, NPC_ASLEEP);
+		result = NPCRef(ref).flag(NPC_ASLEEP);
 		break;
 	case ITEM_FLAG_CHARMED:
-		result = NPC_FLAG(ref, NPC_CHARMED);
+		result = NPCRef(ref).flag(NPC_CHARMED);
 		break;
 	case ITEM_FLAG_CURSED:
-		result = NPC_FLAG(ref, NPC_CURSED);
+		result = NPCRef(ref).flag(NPC_CURSED);
 		break;
 	case ITEM_FLAG_DEAD:
-		result = NPC_FLAG(ref, NPC_DEAD);
+		result = NPCRef(ref).flag(NPC_DEAD);
 		break;
 	case 5:
-		result = NPC_FLAG(ref, 0x400);
+		result = NPCRef(ref).flag(0x400);
 		break;
 	case ITEM_FLAG_IN_PARTY:
-		result = NPC_FLAG(ref, NPC_IN_PARTY);
+		result = NPCRef(ref).flag(NPC_IN_PARTY);
 		break;
 	case ITEM_FLAG_PARALYZED:
-		result = NPC_FLAG(ref, NPC_PARALYZED);
+		result = NPCRef(ref).flag(NPC_PARALYZED);
 		break;
 	case ITEM_FLAG_POISONED:
-		result = NPC_FLAG(ref, NPC_POISONED);
+		result = NPCRef(ref).flag(NPC_POISONED);
 		break;
 	case ITEM_FLAG_PROTECTED:
-		result = NPC_FLAG(ref, NPC_PROTECTED);
+		result = NPCRef(ref).flag(NPC_PROTECTED);
 		break;
 	case ITEM_FLAG_ON_MOVING_BARGE:
 		result = CurrentVehicle;
@@ -190,7 +177,7 @@ void UC_GetItemFlag(Value *args, Value *ret)
 		result = InDungeon;
 		break;
 	case ITEM_FLAG_SOLID:
-		result = (uint8_t)ShapeInfo(Item_shape(ref))->solid;
+		result = (uint8_t)ShapeInfo(ref.type())->solid;
 		break;
 	case ITEM_FLAG_OINK_MODE:
 		result = OinkMode;
@@ -202,37 +189,37 @@ void UC_GetItemFlag(Value *args, Value *ret)
 		result = FreeNpcNumbers;
 		break;
 	case ITEM_FLAG_MET:
-		result = Npc_hasMetFlag(&NPCRef(ref));
+		result = NPCRef(ref).hasMetFlag();
 		break;
 	case ITEM_FLAG_TOURNAMENT:
-		result = Npc_hasTournamentFlag(&NPCRef(ref));
+		result = NPCRef(ref).hasTournamentFlag();
 		break;
 	case ITEM_FLAG_ZOMBIE:
-		result = Npc_hasZombieFlag(&NPCRef(ref));
+		result = NPCRef(ref).hasZombieFlag();
 		break;
 	case ITEM_FLAG_NO_SPELL_CASTING:
-		result = Npc_hasNoCastFlag(&NPCRef(ref));
+		result = NPCRef(ref).hasNoCastFlag();
 		break;
 	case ITEM_FLAG_POLYMORPH:
-		result = Npc_hasPolymorphFlag(&NPCRef(ref));
+		result = NPCRef(ref).hasPolymorphFlag();
 		break;
 	case ITEM_FLAG_TATTOOED:
-		result = Npc_hasCombatLowFlag(&NPCRef(ref));
+		result = NPCRef(ref).hasCombatLowFlag();
 		break;
 	case ITEM_FLAG_READ:
 		if (NPCRef(ref).isAvatar())
-			result = Npc_hasReadFlag(&NPCRef(ref));
+			result = NPCRef(ref).hasReadFlag();
 		break;
 	case ITEM_FLAG_PETRA:
 		if (NPCRef(ref).isAvatar())
-			result = Npc_hasPetraFlag(&NPCRef(ref));
+			result = NPCRef(ref).hasPetraFlag();
 		break;
 	case ITEM_FLAG_FLY:
 		result = (uint8_t)(NPCRef(ref).buffer()->typeFlags & NPC_FLY);
 		break;
 	case ITEM_FLAG_FREEZE:
 		if (NPCRef(ref).isAvatar())
-			result = Npc_hasFreezeFlag(&NPCRef(ref));
+			result = NPCRef(ref).hasFreezeFlag();
 		break;
 	}
 	ret->appendInt(result);
@@ -255,16 +242,16 @@ void UC_SetItemFlag(Value *args, Value *)
 		PutToSleep(ref);
 		break;
 	case ITEM_FLAG_CHARMED:
-		CharmNpc(&NPCRef(ref), 1);
+		NPCRef(ref).charm(1);
 		break;
 	case ITEM_FLAG_CURSED:
 		ApplyCurse(ref);
 		break;
 	case ITEM_FLAG_DEAD:
-		NPCRef(ref).buffer()->changeFlags(0, NPC_DEAD);
+		NPCRef(ref).changeFlags(0, NPC_DEAD);
 		break;
 	case 5:
-		NPCRef(ref).buffer()->changeFlags(0, 0x400);
+		NPCRef(ref).changeFlags(0, 0x400);
 		break;
 	case ITEM_FLAG_PARALYZED:
 		ApplyParalysis(ref);
@@ -273,7 +260,7 @@ void UC_SetItemFlag(Value *args, Value *)
 		ApplyPoison(ref);
 		break;
 	case ITEM_FLAG_PROTECTED:
-		NPCRef(ref).buffer()->changeFlags(0, NPC_PROTECTED);
+		NPCRef(ref).changeFlags(0, NPC_PROTECTED);
 		break;
 	case ITEM_FLAG_ON_MOVING_BARGE:
 		CurrentVehicle = object;
@@ -313,44 +300,44 @@ void UC_SetItemFlag(Value *args, Value *)
 	case ITEM_FLAG_MET:
 		if (NPCRef(ref).isAvatar())
 			break;
-		Npc_setMetFlag(&NPCRef(ref));
+		NPCRef(ref).setMetFlag();
 		break;
 	case ITEM_FLAG_TOURNAMENT:
-		Npc_setTournamentFlag(&NPCRef(ref));
+		NPCRef(ref).setTournamentFlag();
 		break;
 	case ITEM_FLAG_ZOMBIE:
 		if (NPCRef(ref).isAvatar())
 			break;
-		Npc_setZombieFlag(&NPCRef(ref));
+		NPCRef(ref).setZombieFlag();
 		break;
 	case ITEM_FLAG_NO_SPELL_CASTING:
 		if (NPCRef(ref).isAvatar())
 			break;
-		Npc_setNoCastFlag(&NPCRef(ref));
+		NPCRef(ref).setNoCastFlag();
 		break;
 	case ITEM_FLAG_POLYMORPH:
-		Npc_setPolymorphFlag(&NPCRef(ref));
+		NPCRef(ref).setPolymorphFlag();
 		break;
 	case ITEM_FLAG_TATTOOED:
 		if (!NPCRef(ref).isAvatar())
 			break;
-		Npc_setCombatLowFlag(&NPCRef(ref));
+		NPCRef(ref).setCombatLowFlag();
 		break;
 	case ITEM_FLAG_READ:
 		if (!NPCRef(ref).isAvatar())
 			break;
 		if (NPCRef(ref).isAvatar())
-			Npc_setReadFlag(&NPCRef(ref));
+			NPCRef(ref).setReadFlag();
 		break;
 	case ITEM_FLAG_PETRA:
 		if (NPCRef(ref).isAvatar())
-			Npc_setPetraFlag(&NPCRef(ref));
+			NPCRef(ref).setPetraFlag();
 		break;
 	case ITEM_FLAG_FLY:
 		SetMovement(NPCRef(ref), NPC_FLY);
 		break;
 	case ITEM_FLAG_FREEZE:
-		Npc_setFreezeFlag(&NPCRef(ref));
+		NPCRef(ref).setFreezeFlag();
 		break;
 	}
 }
@@ -371,19 +358,19 @@ void UC_ClearItemFlag(Value *args, Value *)
 	case ITEM_FLAG_ASLEEP:
 		if (NPCRef(ref).buffer()->workType == WORK_SLEEP)
 			ChangeActivity(NPCRef(ref), WORK_LOITER);
-		WakeUpNpc(&NPCRef(ref));
+		NPCRef(ref).wakeUp();
 		break;
 	case ITEM_FLAG_CHARMED:
-		UncharmNpc(&NPCRef(ref));
+		NPCRef(ref).uncharm();
 		break;
 	case ITEM_FLAG_CURSED:
 		EndCurse(ref);
 		break;
 	case ITEM_FLAG_DEAD:
-		NPCRef(ref).buffer()->changeFlags(NPC_DEAD, 0);
+		NPCRef(ref).changeFlags(NPC_DEAD, 0);
 		break;
 	case 5:
-		NPCRef(ref).buffer()->changeFlags(0x400, 0);
+		NPCRef(ref).changeFlags(0x400, 0);
 		break;
 	case ITEM_FLAG_PARALYZED:
 		EndParalysis(ref);
@@ -392,7 +379,7 @@ void UC_ClearItemFlag(Value *args, Value *)
 		EndPoison(ref);
 		break;
 	case ITEM_FLAG_PROTECTED:
-		NPCRef(ref).buffer()->changeFlags(NPC_PROTECTED, 0);
+		NPCRef(ref).changeFlags(NPC_PROTECTED, 0);
 		break;
 	case ITEM_FLAG_ON_MOVING_BARGE:
 		CurrentVehicle = 0;
@@ -429,41 +416,41 @@ void UC_ClearItemFlag(Value *args, Value *)
 		break;
 	case ITEM_FLAG_MET:
 		if (NPCRef(ref).valid())
-			Npc_clearMetFlag(&NPCRef(ref));
+			NPCRef(ref).clearMetFlag();
 		break;
 	case ITEM_FLAG_TOURNAMENT:
 		if (NPCRef(ref).valid())
-			Npc_clearTournamentFlag(&NPCRef(ref));
+			NPCRef(ref).clearTournamentFlag();
 		break;
 	case ITEM_FLAG_ZOMBIE:
 		if (NPCRef(ref).valid())
-			Npc_clearZombieFlag(&NPCRef(ref));
+			NPCRef(ref).clearZombieFlag();
 		break;
 	case ITEM_FLAG_NO_SPELL_CASTING:
 		if (NPCRef(ref).valid())
-			Npc_clearNoCastFlag(&NPCRef(ref));
+			NPCRef(ref).clearNoCastFlag();
 		break;
 	case ITEM_FLAG_POLYMORPH:
 		if (NPCRef(ref).valid())
-			Npc_clearPolymorphFlag(&NPCRef(ref));
+			NPCRef(ref).clearPolymorphFlag();
 		break;
 	case ITEM_FLAG_TATTOOED:
 		if (NPCRef(ref).valid())
-			Npc_clearCombatLowFlag(&NPCRef(ref));
+			NPCRef(ref).clearCombatLowFlag();
 		break;
 	case ITEM_FLAG_READ:
 		if (NPCRef(ref).isAvatar())
-			Npc_clearReadFlag(&NPCRef(ref));
+			NPCRef(ref).clearReadFlag();
 		break;
 	case ITEM_FLAG_PETRA:
 		if (NPCRef(ref).isAvatar())
-			Npc_clearPetraFlag(&NPCRef(ref));
+			NPCRef(ref).clearPetraFlag();
 		break;
 	case ITEM_FLAG_FLY:
 		ClearMovement(NPCRef(ref), NPC_FLY);
 		break;
 	case ITEM_FLAG_FREEZE:
-		Npc_clearFreezeFlag(&NPCRef(ref));
+		NPCRef(ref).clearFreezeFlag();
 		break;
 	}
 }
@@ -543,7 +530,7 @@ void UC_SetNPCID(Value *args, Value *)
 	objref ref = object;
 	uint8_t id = ARG(args - 2, 1);
 
-	if ((int8_t)Item_isAvatar(&ref))
+	if (Item_isAvatar(&ref))
 		return;
 	if (ref.valid())
 		Npc_setId(&ref, id);

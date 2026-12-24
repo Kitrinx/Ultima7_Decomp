@@ -65,11 +65,9 @@ void InitRolandVoices(void)
 		VoiceSlots[i].number = first++;
 		VoiceSlots[i].voice = RolandVoiceNumbers[i] - 1;
 		VoiceSlots[i].sound = -1;
-		VoiceSlots[i].next = &VoiceSlots[i + 1];
-		VoiceSlots[i].previous = &VoiceSlots[i - 1];
+		VoiceSlots[i].next = &VoiceSlots[(i + 1) & 31];
+		VoiceSlots[i].previous = &VoiceSlots[(i - 1) & 31];
 	}
-	VoiceSlots[0].previous = &VoiceSlots[31];
-	VoiceSlots[31].next = &VoiceSlots[0];
 	VoiceSlotHead = VoiceSlots;
 }
 

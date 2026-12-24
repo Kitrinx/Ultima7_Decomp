@@ -17,9 +17,8 @@
 #include "sprite.h"
 #include "mapview.h"
 #include "weather.h"
+#include "npcref.h"
 #include "rules.h"
-
-extern objref AvatarRef;
 
 /* The WEATHER.DAT file in a saved game. */
 struct WeatherSaver : DataNode {
@@ -193,7 +192,7 @@ void Weather_update(Weather *p, uint8_t type, uint8_t advance)
 		break;
 	}
 	if (p->delay != 0) {
-		if ((uint8_t)(GenerateRandomIntegerInRange(chance) == 0)) {
+		if (RollChance(chance)) {
 			/* Borland evaluated arguments right to left. */
 			int16_t edgeFrame = GenerateRandomIntegerInRange(3);
 			SpriteManager_playEdgeSprite(&gSpriteManager, p->direction, RollRandom(3) + 1, 1026,
@@ -221,6 +220,25 @@ void Weather_start(Weather *p, int16_t storm, int16_t maximum, uint8_t speed, in
 	p->firstSplashFrame = firstSplashFrame;
 	p->splashFrames = splashFrames;
 	p->phase = storm ? 1 : 2;
+}
+
+/* Draws the rain or snow where it is, without moving it on. */
+void DrawWeatherStill(void)
+{
+	if (!CurrentWeather.type)
+		return;
+	for (int16_t i = 0; i < WEATHER_PARTICLES; i++) {
+		Particle *p = &CurrentWeather.particles[i];
+
+		if (p->endY == 0)
+			continue;
+		if (Particle_isFalling(p))
+			Particle_draw(p, CurrentWeather.type, 1);
+		else if (CurrentWeather.splashes != 0 && p->splash != 0) {
+			Particle_drawSplash(p, CurrentWeather.type);
+			p->splash++;    /* drawing counted it down */
+		}
+	}
 }
 
 void UpdateWeather(WeatherSet *p, uint8_t advance)

@@ -2,7 +2,6 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
-#include <dos.h>
 #include "iteminfo.h"
 #include "itemrec.h"
 #include "u7npc.h"
@@ -19,11 +18,10 @@
 #include "combatai.h"
 #include "item.h"
 
-#define TYPE(off) (ITEM(off)->typeFrame & 0x3ff)
-#define TYPE_CLASS(off) (gItemTypeInfo[TYPE(off)].typeClass)
-#define IS_CLASS(off, f) ((unsigned char) (TYPE_CLASS(off) == (f)))
-#define HAS_TYPE_CLASS(off) ((unsigned char) !IS_CLASS(off, TYPE_CLASS_NONE))
-#define IS_NPC(off) ((unsigned char) ((ItemTypeClassFlags[TYPE_CLASS(off)] & CLASS_NPC) != 0))
+#define TYPE_CLASS(r) (gItemTypeInfo[(r).type()].typeClass)
+#define IS_CLASS(r, f) ((unsigned char) (TYPE_CLASS(r) == (f)))
+#define HAS_TYPE_CLASS(r) ((unsigned char) !IS_CLASS(r, TYPE_CLASS_NONE))
+#define IS_NPC(r) ((unsigned char) ((ItemTypeClassFlags[TYPE_CLASS(r)] & CLASS_NPC) != 0))
 #define NPC_FLAG(n, bit) ((unsigned char) (((n)->status & (bit)) != 0))
 #define INFO_FLAG(v, bit) ((unsigned char) ((v).flags & (bit)))
 
@@ -31,13 +29,13 @@ void far DetachItem(int item)
 {
 	objref r = item;
 
-	if (HAS_TYPE_CLASS(r.off) && !IS_CLASS(r.off, TYPE_CLASS_BUILDING)) {
+	if (HAS_TYPE_CLASS(r) && !IS_CLASS(r, TYPE_CLASS_BUILDING)) {
 		ActionQueue.remove(item, 0, 1);
 		if (ItemSpritesChanged)
 			SpriteManager_stopItemSprites(&gSpriteManager, item, 0);
 		if (ActiveMissiles)
 			CheckMissilesForItem(r);
-		if (IS_NPC(r.off) && !NPC_FLAG(GetNpcBufferForIbo(&NPCRef(r.off)), NPC_DEAD))
+		if (IS_NPC(r) && !NPC_FLAG(GetNpcBufferForIbo(&NPCRef(r.off)), NPC_DEAD))
 			RemoveFromCombat(NPCRef(r.off));
 	}
 }
@@ -47,7 +45,7 @@ void far SendNPCToLunch(NPCRef npc)
 	Coord x, y;
 	ItemInfo info;
 
-	if (!IS_NPC(npc.off)) {
+	if (!IS_NPC(npc)) {
 		CheatPrintfWait("ERROR: lunch non-sentient");
 		return;
 	}

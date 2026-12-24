@@ -26,26 +26,22 @@
 #include "mapview.h"
 #include "search.h"
 #include "collide.h"
+#include "colbuf.h"
 #include "rules.h"
+#include "typelist.h"
 
-#define ITEM(ref) ((ItemRecord *)ItemAt((ref).off))
-#define TYPE(s) (s).type()
-#define FRAME(s) (s).frame()
-#define TYPE_CLASS(s) (ShapeInfo(TYPE(s))->typeClass)
+#define TYPE_CLASS(s) (ShapeInfo((s).type())->typeClass)
 #define IS_CLASS(s, n) ((uint8_t)(TYPE_CLASS(s) == (n)))
 #define IS_NPC(s) ((uint8_t)((ItemTypeClassFlags[TYPE_CLASS(s)] & CLASS_NPC) != 0))
 #define IS_SET(f, mask) ((int8_t)(((f) & (mask)) != 0))
-#define IS_VALID(r) ((int8_t)((r) != 0))
-#define IS_SOLID(s) ((int8_t) ShapeInfo(TYPE(s))->solid)
-#define IS_CONTACT(s) ((int8_t) ShapeInfo(TYPE(s))->field)
-#define IS_DOOR(s) ((int8_t) ShapeInfo(TYPE(s))->door)
+#define IS_SOLID(s) ((int8_t) ShapeInfo((s).type())->solid)
+#define IS_CONTACT(s) ((int8_t) ShapeInfo((s).type())->hazard)
+#define IS_DOOR(s) ((int8_t) ShapeInfo((s).type())->door)
 
 /* the collision grid covers the resident area: this many rows of ResidentWidth cells */
 #define COLLISION_CELLS 80
 
 inline void ChangeNpcFlags(objref &npc, uint16_t clear, uint16_t set) { NPCRef(npc).changeFlags(clear, set); }
-
-extern int32_t CollisionGrid;
 
 uint8_t BlockedByDoor = 0;
 uint8_t InDungeon = 0;
@@ -81,7 +77,7 @@ uint8_t IsTypeBlockedAt(CellCoord x, CellCoord y, int16_t z, TypeFrame typeFrame
 		h = GetFootprintY(typeFrame);
 		if (w > dx || h > dy)
 			return 1;
-		mask = HeightMasks[ShapeInfo(TYPE(typeFrame))->height] << (z * 2);
+		mask = z < 16 ? HeightMasks[ShapeInfo(typeFrame.type())->height] << (z * 2) : 0;
 		mask |= mask << 1;
 		hits = OrCollisionBlock(dy, dx, h, w) & mask;
 		if (hits & INT32_C(0xaaaaaaaa))
@@ -120,6 +116,8 @@ uint8_t IsTypeSupportedAt(CellCoord x, CellCoord y, int16_t z, TypeFrame typeFra
 	if (WorldToCollisionCell(x, y, &dx, &dy, 0)) {
 		if (z == 0)
 			return 1;
+		if (z > 16)
+			return 0;
 		w = GetFootprintX(typeFrame);
 		h = GetFootprintY(typeFrame);
 		bit = INT32_C(1) << ((z - 1) * 2);
@@ -149,7 +147,7 @@ void AddTypeToCollision(CellCoord x, CellCoord y, int16_t z, TypeFrame typeFrame
 			h -= dy - (COLLISION_CELLS - 1);
 			dy = COLLISION_CELLS - 1;
 		}
-		mask = HeightMasks[ShapeInfo(TYPE(typeFrame))->height] << (z * 2);
+		mask = HeightMasks[ShapeInfo(typeFrame.type())->height] << (z * 2);
 		if (IS_DOOR(typeFrame))
 			mask <<= 1;
 		for (; dy >= 0 && h >= 0; dy--, h--) {
@@ -185,7 +183,7 @@ void RemoveTypeFromCollision(CellCoord x, CellCoord y, int16_t z, TypeFrame type
 			h -= dy - (COLLISION_CELLS - 1);
 			dy = COLLISION_CELLS - 1;
 		}
-		mask = HeightMasks[ShapeInfo(TYPE(typeFrame))->height] << (z * 2);
+		mask = HeightMasks[ShapeInfo(typeFrame.type())->height] << (z * 2);
 		if (IS_DOOR(typeFrame))
 			mask <<= 1;
 		mask = ~mask;
@@ -246,7 +244,7 @@ void UpdateCeiling(ItemId id)
 		for (; dy >= 0 && h >= 0; dy--, h--)
 			for (; dx >= 0 && w >= 0; dx--, w--)
 				mask |= GetCollisionCell(dy, dx);
-		mask &= ~HeightMasks[ShapeInfo(TYPE(typeFrame))->height] << (Item_getZ(&item) * 2);
+		mask &= ~HeightMasks[ShapeInfo(typeFrame.type())->height] << (Item_getZ(&item) * 2);
 		mask &= INT32_C(0x55555555);
 		while (mask != 0 && ceiling > 0) {
 			ceiling--;
@@ -271,7 +269,7 @@ uint8_t IsPointInItem(ItemId id, Coord x, Coord y, int16_t z)
 	dz = z - Item_getZ(&item);
 	return dx >= 0 && GetFootprintX(typeFrame) >= (uint16_t)dx
 		&& dy >= 0 && GetFootprintY(typeFrame) >= (uint16_t)dy
-		&& dz >= 0 && ShapeInfo(TYPE(typeFrame))->height > (uint16_t)dz;
+		&& dz >= 0 && ShapeInfo(typeFrame.type())->height > (uint16_t)dz;
 }
 
 void SetInDungeon(uint8_t inside)
@@ -290,7 +288,7 @@ uint8_t IsUnderMountain(ItemId id)
 {
 	uint8_t found = 0;
 
-	if (IS_VALID(id.off)) {
+	if (id.valid()) {
 		objref p, item = id.off;
 		TypeFrame typeFrame;
 		uint8_t chunk;
@@ -304,41 +302,44 @@ uint8_t IsUnderMountain(ItemId id)
 		chunk = info.kind();
 		if (chunk <= 3) {
 			typeFrame = Item_typeFrame(item);
-			x = ITEM(item)->position.world.x;
+			x = item.ptr()->position.world.x;
 			left = x - GetFootprintX(typeFrame);
-			y = ITEM(item)->position.world.y;
+			y = item.ptr()->position.world.y;
 			top = y - GetFootprintY(typeFrame);
 			cx = x >> 4;
 			cy = y >> 4;
-			z = (uint8_t)(Item_getZ(&item) + ShapeInfo(TYPE(Item_typeFrame(item)))->height);
+			z = (uint8_t)(Item_getZ(&item) + ShapeInfo(item.type())->height);
 			p = ChunkItemLists[chunk][cy][cx];
 			while (p.valid()) {
 				typeFrame = Item_typeFrame(p);
-				type = TYPE(typeFrame);
+				type = typeFrame.type();
 				/* mountain */
-				if (type == 969 || type == 983 || type == 180 || type == 182 || type == 183 || type == 324
-					|| (type == 941 && HasSiDungeonShapes())) {
-					cx = ITEM(p)->position.world.x;
-					cy = ITEM(p)->position.world.y;
+				if (type == TYPE_MOUNTAIN_1 || type == TYPE_MOUNTAIN_2 || type == TYPE_MOUNTAIN_3
+					|| type == TYPE_MOUNTAIN_4 || type == TYPE_MOUNTAIN_5 || type == TYPE_MOUNTAIN_6
+					|| (type == TYPE_SILENT_ROOF && HasSiDungeonShapes())) {
+					cx = p.ptr()->position.world.x;
+					cy = p.ptr()->position.world.y;
 					if (cx >= left && (uint16_t)(cx - GetFootprintX(typeFrame)) <= (uint16_t)x
 						&& cy >= top && (uint16_t)(cy - GetFootprintY(typeFrame)) <= (uint16_t)y
 						&& Item_getZ(&p) >= z) {
 						found = 1;
 						break;
 					}
-				} else if (HasSiDungeonShapes() && (type == 436 || type == 437 || type == 444 || type == 448 ||
-					type == 466 || type == 477)) {
-					cx = ITEM(p)->position.world.x;
-					cy = ITEM(p)->position.world.y;
+				} else if (HasSiDungeonShapes() && (type == TYPE_SNOW_MOUNTAIN_1
+					|| type == TYPE_SNOW_MOUNTAIN_2 || type == TYPE_SNOW_MOUNTAIN_3
+					|| type == TYPE_SNOW_MOUNTAIN_4 ||
+					type == TYPE_SNOW_MOUNTAIN_5 || type == TYPE_SNOW_MOUNTAIN_6)) {
+					cx = p.ptr()->position.world.x;
+					cy = p.ptr()->position.world.y;
 					if (cx >= left && (uint16_t)(cx - GetFootprintX(typeFrame)) <= (uint16_t)x
 						&& cy >= top && (uint16_t)(cy - GetFootprintY(typeFrame)) <= (uint16_t)y
 						&& Item_getZ(&p) >= z) {
 						found = 2;
 						break;
 					}
-				} else if (type == 394 && HasSiDungeonShapes()) {
-					cx = ITEM(p)->position.world.x;
-					cy = ITEM(p)->position.world.y;
+				} else if (type == TYPE_ROOF_INV && HasSiDungeonShapes()) {
+					cx = p.ptr()->position.world.x;
+					cy = p.ptr()->position.world.y;
 					if (cx >= left && (uint16_t)(cx - GetFootprintX(typeFrame)) <= (uint16_t)x
 						&& cy >= top && (uint16_t)(cy - GetFootprintY(typeFrame)) <= (uint16_t)y
 						&& Item_getZ(&p) >= z) {
@@ -378,7 +379,7 @@ void SettleChunkItems(CellCoord x, CellCoord y)
 	p.off = first.off = ChunkItemLists[slot][cy][cx];
 	while (p.valid()) {
 		typeFrame = Item_typeFrame(p);
-		if ((GetItemTypeWeight(TYPE(typeFrame)) != 0 || IS_NPC(Item_typeFrame(p)))
+		if ((GetItemTypeWeight(typeFrame.type()) != 0 || IS_NPC(Item_typeFrame(p)))
 			&& !(Item_getQualityFlags(&p) & 0x10)
 			&& !IS_CLASS(Item_typeFrame(p), TYPE_CLASS_BUILDING)
 			&& (!IS_NPC(Item_typeFrame(p)) || !(GetNpcBufferForIbo(&NPCRef(p))->typeFlags & NPC_FLY))) {
@@ -406,41 +407,42 @@ void SettleChunkItems(CellCoord x, CellCoord y)
 void ApplyContactEffect(objref npc, objref item)
 {
 	uint8_t both = 0;
-	uint16_t type = TYPE(Item_typeFrame(item));
+	uint16_t type = item.type();
 	uint8_t hit;
 
 	if (!(Item_getQualityFlags(&item) & QUALITY_BUSY)) {
 		hit = 0;
 		switch (type) {
-		case 825:   /* campfire */
-			if (FRAME(Item_typeFrame(item)) == 8)
+		case TYPE_CAMPFIRE:
+			/* burnt out, or a small flame */
+			if (item.frame() == 0 || item.frame() == 8)
 				break;
 			ActionQueue.add(npc.off, MakeScript(SCRIPT_NO_HALT, SCRIPT_HIT, GenerateRandomIntegerInRange(2) + 2,
 				1, SCRIPT_END));
 			hit = 1;
 			break;
-		case 561:   /* blue flame */
+		case TYPE_BLUE_FLAME:
 			if (!HasBlueFlame())
 				break;
-		case 895:   /* fire field */
+		case TYPE_FIRE_FIELD:
 			ActionQueue.add(npc.off, MakeScript(SCRIPT_NO_HALT, SCRIPT_HIT, GenerateRandomIntegerInRange(2) + 2,
 				1, SCRIPT_END));
 			hit = 1;
 			break;
-		case 900:   /* poison field */
-			if (FRAME(Item_typeFrame(item)) >= PoisonFieldFrame() && ApplyPoison(npc)) {
+		case TYPE_FIELD_POISON:
+			if (item.frame() >= PoisonFieldFrame() && ApplyPoison(npc)) {
 				both = 1;
 				hit = 1;
 			}
 			break;
-		case 902:   /* sleep field */
-			if (FRAME(Item_typeFrame(item)) >= 6 && PutToSleep(npc)) {
+		case TYPE_FIELD_SLEEP:
+			if (item.frame() >= 6 && PutToSleep(npc)) {
 				PutToSleep(npc);
 				both = 1;
 				hit = 1;
 			}
 			break;
-		case 756:   /* caltrops */
+		case TYPE_CALTROPS:
 			ActionQueue.add(npc.off, MakeScript(SCRIPT_NO_HALT, SCRIPT_HIT, GenerateRandomIntegerInRange(1) + 1,
 				0, SCRIPT_END));
 			hit = 1;
@@ -451,7 +453,7 @@ void ApplyContactEffect(objref npc, objref item)
 			ChangeNpcFlags(npc, 0, 0x400);
 		if (both)
 			ActionQueue.add(item.off, MakeScript(SCRIPT_REMOVE, SCRIPT_PREV_FRAME_MIN, SCRIPT_CONTINUE,
-				SCRIPT_PREV_FRAME_MIN, SCRIPT_LOOP, -3, FRAME(Item_typeFrame(item)), SCRIPT_END));
+				SCRIPT_PREV_FRAME_MIN, SCRIPT_LOOP, -3, item.frame(), SCRIPT_END));
 	}
 }
 
@@ -471,11 +473,11 @@ void CheckContactEffects(objref npc)
 	typeFrame = Item_typeFrame(npc);
 	left = x - GetFootprintX(typeFrame);
 	top = y - GetFootprintY(typeFrame);
-	topZ = ShapeInfo(TYPE(typeFrame))->height + z - 1;
+	topZ = ShapeInfo(typeFrame.type())->height + z - 1;
 	for (i = 0; i < 2; i++) {
 		for (j = 0; j < 2; j++) {
 			cx = x + i * 16;
-			cy = y + i * 16;    /* i, not j, as shipped */
+			cy = y + j * 16;
 			chunk = FindRegionSlot(cx, cy);
 			if (chunk != 255) {
 				cxi = (cx & 0xff) >> 4;
@@ -488,7 +490,7 @@ void CheckContactEffects(objref npc)
 						other = Item_typeFrame(p);
 						if (px >= left && px - GetFootprintX(other) <= x
 							&& py >= top && py - GetFootprintY(other) <= y
-							&& ShapeInfo(TYPE(other))->height + itemZ - 1 >= (uint16_t)z
+							&& (uint16_t)(ShapeInfo(other.type())->height + itemZ - 1) >= (uint16_t)z
 							&& itemZ <= topZ) {
 							ApplyContactEffect(npc, p);
 							break;

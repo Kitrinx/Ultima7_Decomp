@@ -21,11 +21,9 @@
 #include "type.h"
 #include "u7manage.h"
 #include "npcref.h"
+#include "typelist.h"
 
 unsigned char far BringNpcNearAvatar(objref member, int unused, int limit);
-
-/* a container whose contents the party cannot give up */
-#define LOCKED_CHEST_TYPE   522
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -135,8 +133,9 @@ void far UC_RemovePartyItems(Value *args, Value *ret)
 		for (i = 0; i < n; i++) {
 			FindItemInContainer(&iter, PartyMembers[i], 0, type, quality, frame);
 			while (iter.found() && left) {
+				/* what these hold cannot be given up */
 				if (Item_getContainer(&iter.current).valid()
-					&& Item_getContainer(&iter.current).type() == LOCKED_CHEST_TYPE)
+					&& Item_getContainer(&iter.current).type() == TYPE_LOCKED_CHEST)
 					iter.current.next();    /* fetched and dropped: the search does not move */
 				else if (Item_getQuantity(&iter.current) <= left) {
 					left -= Item_getQuantity(&iter.current);

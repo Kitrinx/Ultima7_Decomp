@@ -57,15 +57,6 @@ struct MissileTracker : Path {
 	}
 };
 extern "C" int16_t GetPartyIndex(objref);
-struct WeaponRef {
-	int16_t index;
-	WeaponRef(int16_t n) { index = n; }
-};
-struct AmmoRef {
-	int16_t index;
-	AmmoRef(int16_t n) { index = n; }
-};
-struct Script { uint8_t length, bytes[127]; Script() { length = 1; } };
 inline Coord GetX(objref ref) { return Item_getX(ref); }
 inline Coord GetY(objref ref) { return Item_getY(ref); }
 
@@ -86,7 +77,7 @@ uint8_t MissileTracker::fire(ItemId attacker,
 		active = 0;
 		return 0;
 	}
-	if ((uint8_t)Item_hasHitPoints(&objref(missile))) {
+	if (Item_hasHitPoints(&objref(missile))) {
 		active = 0;
 		return 0;
 	}

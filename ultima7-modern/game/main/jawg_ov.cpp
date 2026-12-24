@@ -16,20 +16,15 @@
 #include "bogus.h"
 #include "text.h"
 #include "npcref.h"
-
-#define TYPE(p) Item_shape(RecordItem(p))
-#define FRAME(p) Item_frame(RecordItem(p))
+#include "typelist.h"
 
 #define JAWBONE_SHAPE   1479    /* the gump; the teeth follow it in gumps.vga */
-#define SERPENT_TOOTH   559
 
 /* the jawbone's contents area, from its corner */
 #define TEETH_LEFT      0
 #define TEETH_TOP       0
 #define TEETH_RIGHT     20
 #define TEETH_BOTTOM    20
-
-struct PointOffset { int16_t x, y; };
 
 /* where each tooth sits in the jawbone */
 const PointOffset ToothOffsets[TOOTH_COUNT] = {
@@ -178,7 +173,7 @@ uint8_t JawboneGump::handle(MouseState *event)
 			selectedItem = slots[i].tooth;
 			int16_t height, width;
 			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(selectedItem.off)), FRAME(ITEM(selectedItem.off)));
+				selectedItem.type(), selectedItem.frame());
 			dragOffsetX = -width >> 1;
 			dragOffsetY = -height >> 1;
 			clickX = x;
@@ -234,7 +229,7 @@ uint8_t JawboneGump::accepts(objref incoming, int16_t, int16_t)
 {
 	uint8_t slot;
 
-	if (incoming.type() != SERPENT_TOOTH) {
+	if (incoming.type() != TYPE_TEETH) {
 		ReportNoCanDo(0);
 		return 0;
 	}

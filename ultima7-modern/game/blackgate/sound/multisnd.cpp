@@ -7,25 +7,7 @@
 #include <new>
 #include "u7sound.h"
 
-#define SOUND_SLOTS 20
-
 namespace BgSound {
-
-struct SoundSlot {
-	int16_t handle;
-	int8_t count;
-	int8_t sfx;
-	void reset();
-};
-
-/* The slots and the index of the current one. */
-struct SoundSlotTable {
-	int16_t current;
-	SoundSlot slots[SOUND_SLOTS];
-	SoundSlotTable();
-	void playCurrent();
-	void adjustCount(int8_t, int8_t);
-};
 
 SoundSlotTable SoundSlots;
 

@@ -1,24 +1,33 @@
 # Usecode
 
-The `.use` files here compile in the order `usecode.lnk` gives, against the names in
-`usecode.uh`, as Origin's were. To build:
+This is the source for the usecode of The Black Gate and Forge of Virtue.
 
-    u7ucproj project.u7p <directory>
+`usecode.lnk` lists the `.use` files in the order they are built, `usecode.uh` holds the names they
+share, and `usecode.map` holds each routine's number.
 
-That writes `USECODE`, `LINKDEP1` and `LINKDEP2`; copy all three into the game's `STATIC`
-folder. With `--check` the build also fails unless `USECODE` matches the shipped file.
+To build it, run these from the top of the repository:
 
-When changing it:
+```sh
+make -C ultima7-usecode
+mkdir out
+ultima7-usecode/build/u7ucproj "ultima7-portable/Black Gate/game/usecode/project.u7p" out
+```
 
-- A usable's number comes from its `usableindex` line in `usecode.uh`. A routine keeps the
-  number `usecode.map` holds for its name; a new routine takes the next free number, and
-  the build adds it to the map. A renamed routine is a new one, unless `#id(0x...)` after
-  its name keeps the old number.
-- A new file is added to `usecode.lnk`.
-- The build puts any function a call names in the caller's link table, sizes the locals to
-  the slots used, and refuses a call with the wrong argument count or one whose result is
-  used when there is none, or left unused when there is one.
-- To run a function the engine loads it with everything it can call: 35 functions and
-  65,389 bytes at most. The build refuses anything past that, and writes nothing.
-- A function marked `#linear` or `#bytes` is written in a form the readable one cannot yet
-  say; it compiles as it stands.
+The build writes `USECODE`, `LINKDEP1` and `LINKDEP2` into the output folder, which must already
+exist. Copy all three into the game's `STATIC` folder. With `--check`, the build also fails unless
+`USECODE` matches the shipped file.
+
+When you change it:
+
+- A usable takes its number from its `usableindex` line in `usecode.uh`.
+- A routine keeps the number listed for its name in `usecode.map`. A new routine gets the next free
+  number, and the build adds it to the map. If you rename a routine, the build treats it as new. To
+  keep the old number, put `#id(0x...)` after the new name.
+- Add any new file to `usecode.lnk`.
+- The build works out which functions each function calls and how many local variables it needs. It
+  refuses a call with the wrong number of arguments, a call that uses the result of a function that
+  doesn't return one, and a call that ignores a result.
+- To run a function, the game loads it along with everything it can call. It can load at most 35
+  functions and 65,389 bytes at once. If any function would need more, the build writes nothing.
+- The decompiler could not fully turn functions marked `#linear` or `#bytes` into readable code. They
+  are written in a lower-level form, but compile like the rest.

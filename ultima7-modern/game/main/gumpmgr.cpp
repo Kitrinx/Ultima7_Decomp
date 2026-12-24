@@ -48,36 +48,14 @@
 #include "type.h"
 #include "preload.h"
 #include "systimer.h"
+#include "lsgump.h"
 #include "iteminfo.h"
 #include "collide.h"
 #include "u7map.h"
 #include "vstring.h"
 
-#define TYPE(p) Item_shape(RecordItem(p))
-#define FRAME(p) Item_frame(RecordItem(p))
-#define TYPE_CLASS(p) (ShapeInfo(TYPE(p))->typeClass)
+#define TYPE_CLASS(p) (ShapeInfo((p).type())->typeClass)
 #define IS_CLASS(p, f) ((int8_t) (TYPE_CLASS(p) == (f)))
-
-/* floating text over the world or a dialog */
-struct Caption : Control {
-	int16_t x, y;
-	String message;
-	Timer delay;
-	Caption(int16_t, int16_t, char *);
-	uint8_t showing() { return x != -1 && !Timer_hasFinished(&delay); }
-	void draw(View *);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-};
-
-/* the save, load and options dialog */
-struct SaveGump : Control {
-	SaveGump();
-	~SaveGump();
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
 
 /* sets up the dialog state once at startup; it holds no data of its own */
 struct GumpMgr {
@@ -391,10 +369,10 @@ uint8_t HandleItemDialogClick(MouseState *state, objref *out)
 			dialog->Control::show();
 			dialog->drag(state);
 			dialog->dragging = 0;
-			if (IS_CLASS(ITEM(moved.off), TYPE_CLASS_HUMAN)) {
+			if (IS_CLASS(moved, TYPE_CLASS_HUMAN)) {
 				int16_t n = GetPartyMemberIndex(&NPCRef(moved));
 
-				if (n > 8)
+				if (n > 7)
 					n = 7;
 				PaperdollPositions[n]->x = dialog->bounds.x;
 				PaperdollPositions[n]->y = dialog->bounds.y;
@@ -470,7 +448,7 @@ uint8_t HandleWorldClick(MouseState *state, objref *out)
 	switch (result) {
 	case GUMP_OPEN_ITEM: {
 		objref selected = WorldArea->selected();
-		if ((uint8_t)Item_isAvatar(&NPCRef(selected)) && IsNpcUnconscious(&NPCRef(selected))) {
+		if (Item_isAvatar(&NPCRef(selected)) && IsNpcUnconscious(&NPCRef(selected))) {
 			RunSaveDialog(&ShouldExitMainGameLoop);
 		} else {
 			DisplayItemDialog(selected, 0);
@@ -536,10 +514,10 @@ void ShowItemNameCaption(objref obj, MouseState *state)
 	if (obj.valid()) {
 		x = MouseState_getX(state);
 		y = state->y;
-		shape = TYPE(ITEM(obj.off));
-		counted = IS_CLASS(ITEM(obj.off), TYPE_CLASS_QUANTITY);
+		shape = obj.type();
+		counted = IS_CLASS(obj, TYPE_CLASS_QUANTITY);
 		if (counted)
-			quantity = (uint8_t)Item_getQuantity(&obj);
+			quantity = Item_getQuantity(&obj);
 		else
 			quantity = 0;
 		ProduceItemDisplayName(name, &objref(obj.off), quantity);

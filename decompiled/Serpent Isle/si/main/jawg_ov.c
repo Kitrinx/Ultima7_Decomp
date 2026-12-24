@@ -14,12 +14,9 @@
 #include "bogus.h"
 #include "text.h"
 #include "npcref.h"
-
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
+#include "typelist.h"
 
 #define JAWBONE_SHAPE   1479    /* the gump; the teeth follow it in gumps.vga */
-#define SERPENT_TOOTH   559
 
 /* the jawbone's contents area, from its corner */
 #define TEETH_LEFT      0
@@ -174,7 +171,7 @@ unsigned char JawboneGump::handle(MouseState *event)
 			selectedItem = slots[i].tooth;
 			int height, width;
 			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(selectedItem.off)), FRAME(ITEM(selectedItem.off)));
+				selectedItem.type(), selectedItem.frame());
 			dragOffsetX = -width >> 1;
 			dragOffsetY = -height >> 1;
 			clickX = x;
@@ -230,7 +227,7 @@ unsigned char JawboneGump::accepts(objref incoming, int, int)
 {
 	unsigned char slot;
 
-	if (incoming.type() != SERPENT_TOOTH) {
+	if (incoming.type() != TYPE_TEETH) {
 		ReportNoCanDo(0);
 		return 0;
 	}

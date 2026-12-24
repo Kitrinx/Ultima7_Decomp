@@ -37,7 +37,7 @@ struct SoundDriver {
 		{ load(driver, timbres, port, irq, dma, drq, useDefaults); }
 	void load(char *driver, char *timbres, int16_t port, int16_t irq, int16_t dma, int16_t drq, uint8_t useDefaults);
 	void *loadTimbre(Timbre t);
-	void installTimbre(Timbre t);
+	uint8_t installTimbre(Timbre t);
 	~SoundDriver();
 	int16_t getHandle() { return handle; }
 	int16_t type() { return descriptor->drvr_type; }

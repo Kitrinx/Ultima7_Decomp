@@ -14,24 +14,19 @@
 #include "npcref.h"
 #include "equip.h"
 #include "voonpc.h"
+#include "typelist.h"
 
 /* Saved records omit the live next link. */
 #define ITEM_DATA(off) ItemAt((off) + sizeof(int16_t))
 #define CONTENTS(off) ((Contents *)ItemAt(off))
-#define ITEM_TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[ITEM_TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define HAS_CONTENTS(rec) ((int8_t)(CLASS_FLAGS(rec) & CLASS_CONTENTS))
-#define IS_NPC(rec) ((int8_t)((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 
 #define MAX_STACK 100
 
 struct Contents {
 	int16_t first;
 };
-
-extern int16_t NpcItemRefs[];
 
 inline uint8_t IsInContainer(objref *r)
 {
@@ -51,10 +46,10 @@ int8_t MoveContents(objref *source, objref *dest)
 	objref current;
 	int16_t npc, i;
 
-	if (HAS_CONTENTS(ITEM(source->off)) && HAS_CONTENTS(ITEM(dest->off))) {
-		from = ITEM(source->off)->data.extra;
-		to = ITEM(dest->off)->data.extra;
-		if (IS_NPC(ITEM(source->off))) {
+	if (source->isContainer() && dest->isContainer()) {
+		from = source->ptr()->data.extra;
+		to = dest->ptr()->data.extra;
+		if (source->isNpc()) {
 			objref actor;
 			actor = objref(source->off);
 			npc = Item_getNpcNumber(&actor);
@@ -86,8 +81,9 @@ uint8_t CloneItem(objref *source)
 	uint16_t saved;
 	int16_t npc;
 
-	if (IS_NPC(ITEM(source->off))) {
-		CreateNpc(&copy, TypeFrame(ITEM(source->off)->typeFrame), 0, 0, 0);
+	if (source->isNpc()) {
+		if (!CreateNpc(&copy, TypeFrame(source->ptr()->typeFrame), 0, 0, 0))
+			return 0;
 		npc = Item_getNpcNumber(&copy);
 		saved = GetCachedNpcBuffer(&NpcPool, npc)->nextFree;
 		/* The Pascal call fetched the clone's slot before the source lookup could evict it. */
@@ -99,13 +95,13 @@ uint8_t CloneItem(objref *source)
 			copy.off = 0;
 		}
 	} else {
-		CreateItem(&copy, TypeFrame(ITEM(source->off)->typeFrame));
+		CreateItem(&copy, TypeFrame(source->ptr()->typeFrame));
 	}
 	if (copy.valid()) {
 		SetItemZAndStuff(&copy, GetItemZAndStuff(source));
 		Item_setHitPoints(&copy, Item_getHitPoints(source));
-		Item_storeQuantity(&copy, (uint8_t)Item_getQuantity(source));
-		Item_setQuality(&copy, (uint8_t)Item_getQuality(source));
+		Item_storeQuantity(&copy, Item_getQuantity(source));
+		Item_setQuality(&copy, Item_getQuality(source));
 		Item_setQualityFlags(&copy, Item_getQualityFlags(source));
 		Item_setQualityFlags(&copy, Item_getQualityFlags(&copy) & ~0x20);
 		if (Item_isOkayToTake(source)) {
@@ -120,12 +116,12 @@ uint8_t CloneItem(objref *source)
  * the quantity), and at most MAX_STACK together. */
 uint8_t CanStackWith(objref *first, objref second)
 {
-	int16_t type = ITEM_TYPE(ITEM(first->off));
+	int16_t type = first->type();
 	int16_t quantity;
 
-	if (gItemTypeInfo[type].typeClass == TYPE_CLASS_QUANTITY && ITEM_TYPE(ITEM(second.off)) == (uint16_t)type &&
-		(HasQuantityFrames(type) || FRAME(ITEM(first->off)) == FRAME(ITEM(second.off)))) {
-		quantity = (uint8_t)Item_getQuantity(first) + (uint8_t)Item_getQuantity(&second);
+	if (gItemTypeInfo[type].typeClass == TYPE_CLASS_QUANTITY && second.type() == (uint16_t)type &&
+		(HasQuantityFrames(type) || first->frame() == second.frame())) {
+		quantity = Item_getQuantity(first) + Item_getQuantity(&second);
 		if (quantity <= MAX_STACK) {
 			return 1;
 		}
@@ -137,7 +133,7 @@ uint8_t PlaceDraggedInContainer(objref *object, objref container)
 {
 	object->off = DetachedItems.off;
 	if (object->valid() && container.valid()) {
-		DetachedItems.off = ITEM(object->off)->next;
+		DetachedItems.off = object->ptr()->next;
 		objref last = GetContainedItem(&container);
 		if (!last.valid()) {
 			Item_linkIntoContainer(object, container);
@@ -147,8 +143,8 @@ uint8_t PlaceDraggedInContainer(objref *object, objref container)
 			while (last.next().valid()) {
 				last = last.next();
 			}
-			ITEM(last.off)->next = object->off;
-			ITEM(object->off)->next = 0;
+			last.ptr()->next = object->off;
+			object->ptr()->next = 0;
 		}
 		return 1;
 	}
@@ -161,7 +157,7 @@ void WriteItemRecord(objref *object, int16_t file)
 	uint8_t length;
 	int16_t extra;
 
-	switch (CLASS_FLAGS(ITEM(object->off)) & CLASS_RECORDS) {
+	switch (CLASS_FLAGS(*object) & CLASS_RECORDS) {
 	case 0:
 		length = 6;
 		DosWrite(file, -INT32_C(1), INT32_C(1), &length);
@@ -172,14 +168,14 @@ void WriteItemRecord(objref *object, int16_t file)
 		length = 12;
 		DosWrite(file, -INT32_C(1), INT32_C(1), &length);
 		DosWrite(file, -INT32_C(1), INT32_C(4), ITEM_DATA(object->off));
-		extra = ITEM(object->off)->data.extra;
+		extra = object->ptr()->data.extra;
 		DosWrite(file, -INT32_C(1), INT32_C(8), ITEM(extra));
 		break;
 	case 3:
 		length = 18;
 		DosWrite(file, -INT32_C(1), INT32_C(1), &length);
 		DosWrite(file, -INT32_C(1), INT32_C(4), ITEM_DATA(object->off));
-		extra = ITEM(object->off)->data.extra;
+		extra = object->ptr()->data.extra;
 		DosWrite(file, -INT32_C(1), INT32_C(6), ITEM(extra));
 		extra = ITEM(extra)->data.extra;
 		DosWrite(file, -INT32_C(1), INT32_C(8), ITEM(extra));
@@ -200,8 +196,8 @@ void WriteItemTree(objref *object, int16_t file)
 		root.off = 0;
 	}
 	while (object->valid()) {
-		if (IS_NPC(ITEM(object->off)) || (int8_t)(TYPE_CLASS(ITEM(object->off)) == TYPE_CLASS_NONE)) {
-			object->off = ITEM(object->off)->next;
+		if (object->isNpc() || (int8_t)(TYPE_CLASS(*object) == TYPE_CLASS_NONE)) {
+			object->off = object->ptr()->next;
 		} else {
 			WriteItemRecord(object, file);
 			child = GetContainedItem(object);
@@ -210,9 +206,9 @@ void WriteItemTree(objref *object, int16_t file)
 			} else {
 				contained = IsInContainer(object);
 				parent = Item_getContainer(object);
-				for (object->off = ITEM(object->off)->next;
+				for (object->off = object->ptr()->next;
 					!object->valid();
-					object->off = ITEM(object->off)->next) {
+					object->off = object->ptr()->next) {
 					if (contained && parent != root) {
 						marker = 1;
 						DosWrite(file, -INT32_C(1), INT32_C(1), &marker);
@@ -245,26 +241,26 @@ void ReadItemRecord(objref *object, int16_t file, int16_t length, objref link, i
 	}
 	if (length == 6) {
 		MoveFarMemory(ITEM_DATA(object->off), data, 6);
-		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(ITEM(object->off))) != 1) {
+		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(*object)) != 1) {
 			ReportInvalidSaveGame();
 		}
 	} else if (length == 12) {
 		MoveFarMemory(ITEM_DATA(object->off), data, 4);
-		MoveFarMemory(ITEM(ITEM(object->off)->data.extra), data + 4, 8);
-		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(ITEM(object->off))) != 2) {
+		MoveFarMemory(ITEM(object->ptr()->data.extra), data + 4, 8);
+		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(*object)) != 2) {
 			ReportInvalidSaveGame();
 		}
 	} else {
 		MoveFarMemory(ITEM_DATA(object->off), data, 4);
-		extra = ITEM(object->off)->data.extra;
+		extra = object->ptr()->data.extra;
 		MoveFarMemory(ITEM(extra), data + 4, 6);
 		MoveFarMemory(ITEM(ITEM(extra)->data.extra), data + 10, 8);
-		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(ITEM(object->off))) != 3) {
+		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(*object)) != 3) {
 			ReportInvalidSaveGame();
 		}
 	}
-	ITEM(object->off)->next = 0;
-	ITEM(link.off)->next = object->off;
+	object->ptr()->next = 0;
+	link.ptr()->next = object->off;
 	if (IsOnMap(object)) {
 		Item_setLocationKind(object, mode);
 	}
@@ -290,17 +286,17 @@ void ReadItemTree(objref *object, int16_t file, int16_t mode)
 		if (DosRead(file, -INT32_C(1), INT32_C(1), &length) != INT32_C(1)) {
 			ReportInvalidSaveGame();
 		}
-		if (ITEM_TYPE(ITEM(root.off)) == 581) {
+		if (root.type() == TYPE_OLD_MAN_WITH_CANE) {
 		}
 		if (length == 0 || length == 1) {
 			if (parent == root) {
 				return;
 			}
-			ITEM(link.off)->next = 0;
+			link.ptr()->next = 0;
 			link = parent;
 			parent = Item_getContainer(&parent);
 		} else if ((int16_t)length == 6 || (int16_t)length == 12 || (int16_t)length == 18) {
-			if (ITEM_TYPE(ITEM(root.off)) == 581) {
+			if (root.type() == TYPE_OLD_MAN_WITH_CANE) {
 				FixSavedShape = 1;
 			}
 			ReadItemRecord(object, file, length, link, mode);

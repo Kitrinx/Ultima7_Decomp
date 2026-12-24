@@ -49,7 +49,8 @@ typedef enum U7NameKind {
 	U7_NAME_ACTION,     /* _Name that is a script action code, pushed as a byte. */
 	U7_NAME_CONSTANT,   /* Any other _Name, pushed as a word. */
 	U7_NAME_ARGUMENTS,  /* How many arguments a usecode function takes, by its name. */
-	U7_NAME_RETURNS     /* 1 where a usecode function returns a value, 0 where not. */
+	U7_NAME_RETURNS,    /* 1 where a usecode function returns a value, 0 where not. */
+	U7_NAME_PRESERVE_CALLS /* 1 where a function's calls are compiled unchecked. */
 } U7NameKind;
 
 typedef bool (*U7NameLookup)(const void *context, U7NameKind kind, const char *name,

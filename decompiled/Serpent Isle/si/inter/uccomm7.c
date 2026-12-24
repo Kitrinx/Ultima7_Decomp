@@ -26,13 +26,9 @@
 #include "usehook.h"
 #include "u7sound.h"
 #include "npcref.h"
+#include "typelist.h"
 
 int InfravisionEnabled = 0;
-
-#define MYSTERIOUS_CRAFT_TYPE   267
-#define BRITANNIA_TYPE          765     /* the orrery's centre */
-#define PLANET_TYPE             988
-#define MEDALLION_TYPE          955     /* frame 1 is the Fellowship's */
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -135,7 +131,7 @@ void far UC_WearingFellowship(Value *, Value *ret)
 {
 	objref ref = GetItemInSlot(AvatarRef, 4);
 
-	ret->appendInt(ref.type() == MEDALLION_TYPE && ref.frame() == 1);
+	ret->appendInt(ref.type() == TYPE_AMULET && ref.frame() == 1);
 }
 
 /* 0x68 */
@@ -208,7 +204,7 @@ void far UC_SetItemFrameRot(Value *args)
 	int object = ITEM_ARG(args - 1);
 	objref ref = object;
 
-	ref.ptr()->asTypeFrame().setFlipFrame(ARG(args - 2, 1));
+	ref.ptr()->getTypeFrame().setFlipFrame(ARG(args - 2, 1));
 }
 
 /* 0x3c: an NPC's alignment */

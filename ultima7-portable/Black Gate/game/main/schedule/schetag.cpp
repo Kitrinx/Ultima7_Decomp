@@ -16,11 +16,7 @@
 #include "script.h"
 #include "npcref.h"
 #include "search.h"
-
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
 
 inline int8_t IsSameNPC(NPCRef a, NPCRef b)
 {
@@ -54,9 +50,9 @@ void DoWorkTag(objref *npc)
 			choice = GenerateRandomIntegerInRange(count);
 			for (i = 0; i < choice; i++)
 				FindItem(&pick);
-			if (IsSameNPC((objref &)pick.current, *(NPCRef *)npc))
+			if (IsSameNPC(pick.current, *(NPCRef *)npc))
 				break;
-			NPC(npc)->scheduleValue = Item_getNpcNumber(&NPCRef((objref &)pick.current));
+			NPC(npc)->scheduleValue = NPCRef(pick.current).number();
 			CUR_SCHED(npc).state++;
 		}
 		break;

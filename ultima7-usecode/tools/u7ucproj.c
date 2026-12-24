@@ -18,6 +18,8 @@
  *     link "usecode.lnk";           the source files in build order, one to a line
  *     map "usecode.map";            each routine's number, kept from build to build
  *     expect_sha256 "...";          the shipped USECODE's
+ *     preserve_calls "OpenTrial_i"; a routine whose wrong calls are kept, as
+ *                                   shipped; the build must then match the sha256
  *
  * Usables take their numbers from the header's usableindex. A routine keeps the
  * number the map gives it, or one it claims with #id or as fn_XXXX; a new
@@ -37,6 +39,8 @@ typedef struct Project {
 	char *sources[MAX_SOURCES];
 	size_t source_count;
 	char expect[65];
+	bool expect_valid;
+	char preserve_calls[256];
 } Project;
 
 typedef struct Record {
@@ -100,6 +104,7 @@ static bool read_manifest(const char *path, Project *out) {
 	char line[1024];
 	char value[512];
 	bool ok = true;
+	const char *problem = "too many sources";
 	while (ok && fgets(line, sizeof line, file) != NULL) {
 		char *text = line;
 		while (*text == ' ' || *text == '\t') {
@@ -116,14 +121,33 @@ static bool read_manifest(const char *path, Project *out) {
 		} else if (manifest_value(text, "map", value, sizeof value)) {
 			snprintf(out->map, sizeof out->map, "%s", value);
 		} else if (manifest_value(text, "source", value, sizeof value)) {
+			problem = "too many sources";
 			ok = add_source(out, value);
 		} else if (manifest_value(text, "expect_sha256", value, sizeof value)) {
+			out->expect_valid = strlen(value) == 64U &&
+					strspn(value, "0123456789abcdefABCDEF") == 64U;
 			snprintf(out->expect, sizeof out->expect, "%s", value);
+		} else if (manifest_value(text, "preserve_calls", value, sizeof value)) {
+			ok = out->preserve_calls[0] == 0 && value[0] != 0 &&
+					strlen(value) < sizeof out->preserve_calls;
+			problem = "preserve_calls needs one nonempty caller name";
+			if (ok) {
+				strcpy(out->preserve_calls, value);
+			}
 		}
 	}
 	fclose(file);
+	if (ok && out->preserve_calls[0] != 0) {
+		ok = out->expect_valid;
+		problem = "preserve_calls needs a valid full expect_sha256";
+		for (size_t n = 0; n < 64U; ++n) {
+			if (out->expect[n] >= 'A' && out->expect[n] <= 'F') {
+				out->expect[n] = (char) (out->expect[n] - 'A' + 'a');
+			}
+		}
+	}
 	if (!ok) {
-		fprintf(stderr, "%s: too many sources\n", path);
+		fprintf(stderr, "%s: %s\n", path, problem);
 	}
 	return ok;
 }
@@ -525,6 +549,20 @@ int main(int argc, char **argv) {
 			}
 		}
 	}
+	if (project.preserve_calls[0] != 0) {
+		size_t matches = 0;
+		for (size_t d = 0; d < declaration_count; ++d) {
+			matches += strcmp(declarations[d].name, project.preserve_calls) == 0 ? 1U : 0U;
+		}
+		if (matches != 1U) {
+			fprintf(stderr, "%s: preserve_calls caller %s needs one declaration\n",
+					manifest, project.preserve_calls);
+			goto done;
+		}
+		if (!u7_names_add(&names, U7_NAME_PRESERVE_CALLS, project.preserve_calls, 1)) {
+			goto done;
+		}
+	}
 	bool have_map = false;
 	if (project.map[0] != 0) {
 		beside(path, sizeof path, manifest, project.map, NULL);
@@ -617,6 +655,13 @@ int main(int argc, char **argv) {
 			!loadable(&corpus, declarations, declaration_count, project.sources)) {
 		goto done;
 	}
+	char digest[65];
+	u7_sha256_hex(output, total, digest);
+	if (project.preserve_calls[0] != 0 && strcmp(digest, project.expect) != 0) {
+		fprintf(stderr, "preserve_calls USECODE sha256 %s differs from expect_sha256 %s\n",
+				digest, project.expect);
+		goto done;
+	}
 	snprintf(path, sizeof path, "%s/USECODE", output_directory);
 	if (!write_file(path, output, total)) {
 		goto done;
@@ -646,8 +691,6 @@ int main(int argc, char **argv) {
 		}
 	}
 
-	char digest[65];
-	u7_sha256_hex(output, total, digest);
 	printf("%s -> %s: USECODE, LINKDEP1, LINKDEP2\n", manifest, output_directory);
 	printf("  %zu sources, %zu functions, %zu bytes, sha256 %s\n", project.source_count,
 			record_count, total, digest);

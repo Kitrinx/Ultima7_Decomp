@@ -27,20 +27,20 @@ int8_t ParseWholeNumber(int16_t *result, char *s)
 	int16_t scale = 1;
 	int8_t c;
 
-	while (isspace(s[i]) && i != -1)
+	while (i != -1 && isspace(s[i]))
 		i--;
 	if (i == -1)
 		return 0;
-	while (isdigit(c = s[i]) && i != -1) {
+	while (i != -1 && isdigit(c = s[i])) {
 		value += (c - '0') * scale;
 		scale *= 10;
 		i--;
 	}
-	if (s[i] == '-' && i != -1) {
+	if (i != -1 && s[i] == '-') {
 		value = -value;
 		i--;
 	}
-	while (isspace(s[i]) && i != -1)
+	while (i != -1 && isspace(s[i]))
 		i--;
 	if (i != -1)
 		return 0;

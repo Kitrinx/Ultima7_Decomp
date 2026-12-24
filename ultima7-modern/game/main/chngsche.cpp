@@ -9,6 +9,7 @@
 #include "init.h"
 #include "easyfile.h"
 #include "chkfile.h"
+#include "oops.h"
 #include "datanode.h"
 #include "sche.h"
 #include "sche_ov1.h"
@@ -41,6 +42,8 @@ void ScheduleSaver::load(char *dir)
 	int16_t i;
 
 	n = f.readLong();
+	if (n != 256)
+		ReportInvalidSaveGame();
 	if (!Schedule_resize(&ScheduleTable, n))
 		FatalError("resize failed", __FILE__, 81);
 	f.read(ScheduleTable.index, (n + 1) * sizeof(uint16_t));
@@ -50,6 +53,10 @@ void ScheduleSaver::load(char *dir)
 		total += (uint8_t)(*(ScheduleTable.index + (uint8_t)i + 1) -
 			ScheduleTable.index[(uint8_t)i]);
 	ScheduleTable.index[ScheduleTable.count] = total;
+	for (i = 0; i < ScheduleTable.count; i++)
+		if (ScheduleTable.index[i] + (uint8_t)(ScheduleTable.index[i + 1] - ScheduleTable.index[i])
+			> MAX_SCHEDULE_ENTRIES)
+			ReportInvalidSaveGame();
 }
 
 void ScheduleSaver::save(char *dir)

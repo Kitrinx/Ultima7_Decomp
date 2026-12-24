@@ -13,35 +13,9 @@
 #include "systimer.h"
 #include "gtimer.h"
 #include "preload.h"
+#include "../sound/initsnd.h"
 #include "../../serpent/programs.h"
 #include <new>
-
-/* U7's sound setup and audio switches, read the way the game reads them. */
-namespace BgSound {
-
-struct SoundConfig {
-	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int16_t musicPort;
-	int16_t speechPort;
-	int16_t irq;
-	int16_t dma;
-	int8_t speechEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-};
-
-}
-
-struct AudioOptions {
-	uint8_t music, speech, effects;
-};
-
 #include "endview.h"
 #include "iff.h"
 #include "palette.h"
@@ -76,9 +50,11 @@ static int16_t SceneDelay = 90;
 static ::View Screen;
 static ::View *const ScreenView = &Screen;
 
+/* Gives up on the ending and goes on to the credits. */
 static void ReadError()
 {
-	plat_fatal("Error reading data file.");
+	plat_log("Error reading data file.\n");
+	plat_exit(EXIT_CREDITS);
 }
 
 /* Waits ticks, or less if a key is pressed; says whether one was. */
@@ -111,7 +87,8 @@ static ShapeFont *LoadFont(IffFile *file, const char *name, void **memory)
 {
 	ShapeFont *font;
 
-	FindNamedChunk(file, "FONT", name);
+	if (!FindNamedChunk(file, "FONT", name))
+		ReadError();
 	font = new ShapeFont(LoadShapes(file, memory));
 	font->setSpacing(-1, -1, 0);
 	return font;
@@ -197,7 +174,8 @@ static int16_t Run(int16_t argc, char **argv)
 		window = new TextWindow(&view, font);
 	}
 
-	file.findChunk("SHAP");
+	if (!file.findChunk("SHAP"))
+		ReadError();
 	void *shapeData;
 	int32_t shapes = LoadShapes(&file, &shapeData);
 
@@ -216,7 +194,8 @@ static int16_t Run(int16_t argc, char **argv)
 		SpeechStream *voice = 0;
 		uint8_t *voc1 = 0;
 		if (speech) {
-			FindNamedChunk(&file, "VOCF", "voc1");
+			if (!FindNamedChunk(&file, "VOCF", "voc1"))
+				ReadError();
 			voc1 = new uint8_t[file.chunk.size];
 			voice = new SpeechStream(voc1, file.chunk.size);
 			file.readChunk(voc1);
@@ -274,7 +253,8 @@ static int16_t Run(int16_t argc, char **argv)
 		SpeechStream *speaker = 0;
 		uint8_t *voc2 = 0;
 		if (speech) {
-			FindNamedChunk(&file, "VOCF", "voc2");
+			if (!FindNamedChunk(&file, "VOCF", "voc2"))
+				ReadError();
 			voc2 = new uint8_t[file.chunk.size];
 			speaker = new SpeechStream(voc2, file.chunk.size);
 			file.readChunk(voc2);
@@ -371,7 +351,8 @@ static int16_t Run(int16_t argc, char **argv)
 		SpeechStream *speaker = 0;
 		uint8_t *voc3 = 0;
 		if (speech) {
-			FindNamedChunk(&file, "VOCF", "voc3");
+			if (!FindNamedChunk(&file, "VOCF", "voc3"))
+				ReadError();
 			voc3 = new uint8_t[file.chunk.size];
 			speaker = new SpeechStream(voc3, file.chunk.size);
 			file.readChunk(voc3);
@@ -526,8 +507,9 @@ static int16_t Run(int16_t argc, char **argv)
 					strcat(text, part);
 					if ((int16_t) date.day > 1)
 						strcat(text, "s");
-					strcat(text, ".");
+					comma = 1;
 				}
+				strcat(text, comma ? "." : "less than a day.");
 				box.print(text, 70, JUSTIFY_CENTER);
 			}
 			box.print("%Y%JPlease write Lord British,", 85, JUSTIFY_CENTER);

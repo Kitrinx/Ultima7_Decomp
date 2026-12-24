@@ -16,15 +16,7 @@
 #include "search.h"
 #include "npcref.h"
 #include "item.h"
-
-#define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-
-/* containers whose contents the party cannot give up */
-#define LOCKED_CHEST_TYPE   522
-#define SEALED_BOX_TYPE     798
-
-
+#include "typelist.h"
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -96,7 +88,7 @@ void far UC_GetNPCName(Value *args, Value *ret)
 		if ((unsigned)Item_getNpcNumber(&r) < 256)
 			ret->appendFarString(GetNpcBufferForIbo(&r)->name);
 		else {
-			sprintf(buf, "Type0x%x", TYPE(ITEM(r.off)));
+			sprintf(buf, "Type0x%x", r.type());
 			ret->appendFarString(buf);
 		}
 	}
@@ -130,9 +122,10 @@ void far UC_RemovePartyItems(Value *args, Value *ret)
 		for (i = 0; i < n; i++) {
 			FindItemInContainer(&iter, PartyMembers[i], 0, type, quality, frame);
 			while (iter.found() && left) {
+				/* what these hold cannot be given up */
 				if (Item_getContainer(&iter.current).valid()
-					&& (TYPE(ITEM(Item_getContainer(&iter.current).off)) == LOCKED_CHEST_TYPE
-					|| TYPE(ITEM(Item_getContainer(&iter.current).off)) == SEALED_BOX_TYPE))
+					&& (Item_getContainer(&iter.current).type() == TYPE_LOCKED_CHEST
+					|| Item_getContainer(&iter.current).type() == TYPE_SEALED_BOX))
 					iter.current.next();    /* fetched and dropped: the search does not move */
 				else if (Item_getQuantity(&iter.current) <= left) {
 					left -= Item_getQuantity(&iter.current);

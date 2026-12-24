@@ -1,11 +1,11 @@
 #ifndef PARTY_H
 #define PARTY_H
 
-struct Coord;
+#include "coord.h"
 struct PartySaver;
 
 struct objref;
-struct Position;
+struct Position { Coord x, y; int8_t z; };
 struct CellCoord;
 
 void SetPartyWorkType(int8_t activity);

@@ -5,6 +5,7 @@
 #include "dollart.h"
 #include "dollpics.h"
 #include "dollheads.h"
+#include "typelist.h"
 
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
@@ -263,7 +264,7 @@ uint8_t FindItemPicture(objref item, uint8_t slot, int16_t *picture)
 
 	/* the kidney belt is body armour in Black Gate; worn on the belt it takes Serpent Isle's
 	 * kidney belt picture, drawn for that slot */
-	if (i >= 0 && slot == 11 && item.type() == 584)
+	if (i >= 0 && slot == 11 && (item.type() & 0x3ff) == TYPE_KIDNEY_BELT)
 		i = -1;
 	if (i < 0)
 		return FindDollPicture(DollType(item), DollFrame(item), picture);
@@ -279,11 +280,11 @@ int16_t DollNpcType(NPCRef npc)
 		return type;
 	/* the Avatar (male, female), Iolo, Shamino, Dupre */
 	switch (type) {
-	case 721:
-	case 989:
-	case 465:
-	case 487:
-	case 488:
+	case TYPE_M_AVATAR:
+	case TYPE_F_AVATAR:
+	case TYPE_IOLO:
+	case TYPE_SHAMINO:
+	case TYPE_DUPRE:
 		return type;
 	}
 	return -1;
@@ -321,9 +322,9 @@ int16_t DollFace(NPCRef npc)
 	if (npc.isAvatar())
 		return Npc_isMale(&npc) ? 128 : 4;
 	switch (npc.type()) {
-	case 465: return 125;
-	case 487: return 126;
-	case 488: return 124;
+	case TYPE_IOLO: return 125;
+	case TYPE_SHAMINO: return 126;
+	case TYPE_DUPRE: return 124;
 	}
 	return DollOwnHead(npc);
 }

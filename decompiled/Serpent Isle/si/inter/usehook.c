@@ -20,6 +20,7 @@
 #include "ucctrl.h"
 #include "type.h"
 #include "savegame.h"
+#include "typelist.h"
 
 inline unsigned char IsUnconscious(objref &ref) { return IsNpcUnconscious(&ref); }
 inline unsigned char IsAvatar(objref &ref) { return Item_isAvatar(&ref); }
@@ -30,8 +31,6 @@ inline int NpcNumber(objref &ref) { return Item_getNpcNumber(&ref); }
 #define NPC_USABLES_END 0x500
 #define BOOK_USABLE     0x638
 #define OINK_USABLE     0x63d
-
-#define BOOK_TYPE       642
 
 unsigned LastUsecodeFunction;
 
@@ -76,12 +75,12 @@ char RunUsable(unsigned char event, int item, unsigned func)
 		}
 	}
 	objref obj = item;
-	if (obj.type() == BOOK_TYPE) {
+	if (obj.type() == TYPE_BOOK) {
 		if (Item_getQuality(&obj) >= 100 && Item_getQuality(&obj) <= 150)
 			func = BOOK_USABLE;
 		if (Item_getQuality(&obj) >= 151 && Item_getQuality(&obj) <= 255)
 			func = 1595;
-	} else if (obj.type() == 705 && Item_getQuality(&obj) >= 211)
+	} else if (obj.type() == TYPE_SERPENT_BOOK && Item_getQuality(&obj) >= 211)
 		func = 1578;
 	if (func == TelekinesisUsable)
 		event = EVENT_ACTION;

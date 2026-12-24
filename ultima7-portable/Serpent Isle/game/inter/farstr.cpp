@@ -11,17 +11,8 @@
 #include "ucvalue.h"
 #include "uclist.h"
 #include "memapi.h"
+#include "convmgr.h"
 #include "farstr.h"
-
-extern void WaitForTextClick();
-extern void AddConversationText(char *);
-extern int16_t GetTextCharWidth(int8_t);
-extern void GetTextBoxSize(int16_t *, int16_t *);
-extern void ClearSpeakerText();
-extern uint8_t IsOnLeftPage();
-extern void AdvanceTextBox();
-extern int16_t ConversationMode;
-extern int16_t SpeakerLineCount;
 
 /* the text's room, with its terminating zero */
 #define FAR_STRING_SIZE     1000

@@ -160,8 +160,8 @@ unsigned char WorldGump::accepts(objref dragged, int x, int y)
 		&& !CanStackWith(&target, dragged)) {
 		int unusedType = target.type();
 		int rise = (unsigned char) (Item_getZ(&target) + gItemTypeInfo[target.type()].height) * 4;
-		int w = GetFootprintX(target.ptr()->asTypeFrame());
-		int h = GetFootprintY(target.ptr()->asTypeFrame());
+		int w = GetFootprintX(target.ptr()->getTypeFrame());
+		int h = GetFootprintY(target.ptr()->getTypeFrame());
 		int tx, ty;
 
 		WorldCoordsToScreen(Item_getX(target), Item_getY(target), &tx, &ty);

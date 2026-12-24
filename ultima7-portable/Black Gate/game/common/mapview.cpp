@@ -30,6 +30,8 @@
 #include "barge.h"
 #include "u7ibuf.h"
 #include "mapview.h"
+#include "npcref.h"
+#include "typelist.h"
 
 /* the view is 40 by 25 cells, centred on centerX, centerY */
 #define VIEW_HALF_WIDTH  20
@@ -55,7 +57,6 @@ ItemSnapshot *PaintItemCopy;
 int16_t PaintFrameCount, PaintFrame;
 int16_t UnusedItemResetWord;
 uint8_t LoadedRegions[4];
-extern objref AvatarRef;
 
 inline uint8_t HasQualityFlags(objref &ref, uint8_t mask) { return Item_getQualityFlags(&ref) & mask; }
 inline uint8_t GivesLight(int16_t type) { return gItemTypeInfo[type].light; }
@@ -199,7 +200,7 @@ struct MemoryAddress {
 TypeFrame WorldView::getCellAt(Coord x, Coord y)
 {
 	return (MemoryAddress(cache.getChunk(getChunkAt(x, y)))
-			+ ((uint16_t)(int16_t)y & 15) * 32).word(((uint16_t)(int16_t)x & 15) * 2);
+			+ ((uint16_t)y.value & 15) * 32).word(((uint16_t)x.value & 15) * 2);
 }
 
 void WorldView::paintTerrain(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
@@ -360,7 +361,7 @@ void WorldView::paintItem(int16_t handle)
 			DrawHeldItem(objref(handle), DrawCellX, DrawCellY);
 	} else {
 		DrawFrameNumber = renderer.frame(DrawType, (snapshot.typeFrame & 0x7c00) >> 10);
-		if (DrawType == 252 || DrawType == 695)
+		if (DrawType == TYPE_GRANDFATHER_CLOCK_EW || DrawType == TYPE_GRANDFATHER_CLOCK_NS)
 			DrawFrameNumber = (DrawFrameNumber + (renderer.animationTick >> 2)) % 3;
 	}
 	if (IsAmbient(DrawType) && AnimationEnabled) {

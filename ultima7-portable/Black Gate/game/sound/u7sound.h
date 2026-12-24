@@ -80,7 +80,23 @@ SoundChannel * AllocateSfxChannel(uint8_t number);
 void StopSfx(uint8_t number);
 void SetSfxVolume(uint8_t number, int16_t volume);
 
-struct SoundSlotTable;
+#define SOUND_SLOTS 20
+
+struct SoundSlot {
+	int16_t handle;
+	int8_t count;
+	int8_t sfx;
+	void reset();
+};
+
+/* The slots and the index of the current one. */
+struct SoundSlotTable {
+	int16_t current;
+	SoundSlot slots[SOUND_SLOTS];
+	SoundSlotTable();
+	void playCurrent();
+	void adjustCount(int8_t id, int8_t up);
+};
 
 extern SoundSlotTable SoundSlots;
 

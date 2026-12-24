@@ -31,6 +31,8 @@
 #include "u7ibuf.h"
 #include "mapview.h"
 #include "uccomm7.h"
+#include "npcref.h"
+#include "typelist.h"
 
 /* the view is 40 by 25 cells, centred on centerX, centerY */
 #define VIEW_HALF_WIDTH  20
@@ -56,9 +58,16 @@ ItemSnapshot *PaintItemCopy;
 int16_t PaintFrameCount, PaintFrame;
 int16_t UnusedItemResetWord;
 uint8_t LoadedRegions[4];
-extern objref AvatarRef;
 
 inline uint8_t HasQualityFlags(objref &ref, uint8_t mask) { return Item_getQualityFlags(&ref) & mask; }
+inline uint8_t GetQualityFlags(objref &ref) { return Item_getQualityFlags(&ref); }
+inline void SetQualityFlags(objref &ref, uint8_t flags) { Item_setQualityFlags(&ref, flags); }
+inline void SetItemFrame(objref &ref, int16_t frame) { Item_setFrame(&ref, frame); }
+inline uint8_t GetItemRegion(objref &ref) { return Item_getRegion(&ref); }
+inline uint8_t GetQualityFlags(objref &&ref) { return GetQualityFlags(ref); }
+inline void SetQualityFlags(objref &&ref, uint8_t flags) { SetQualityFlags(ref, flags); }
+inline void SetItemFrame(objref &&ref, int16_t frame) { SetItemFrame(ref, frame); }
+inline uint8_t GetItemRegion(objref &&ref) { return GetItemRegion(ref); }
 inline uint8_t GivesLight(int16_t type) { return gItemTypeInfo[type].light; }
 inline uint8_t IsAmbient(int16_t type) { return gItemTypeInfo[type].hasSfx; }
 inline uint8_t IsAnimated(int16_t type) { return gItemTypeInfo[type].animated != 0; }
@@ -263,18 +272,18 @@ void WorldView::paintItem(int16_t handle)
 					if (GenerateRandomIntegerInRange(100) >= 25)
 						break;
 				case 3: {
-					uint16_t flags = Item_getQualityFlags(&objref(handle));
+					uint16_t flags = GetQualityFlags(handle);
 					if (flags & 4) {
 						if (--PaintFrame < 0) {
 							PaintFrame = 1;
 							flags ^= 4;
-							Item_setQualityFlags(&objref(handle), flags);
+							SetQualityFlags(handle, flags);
 						}
 					} else {
 						if (++PaintFrame >= PaintFrameCount) {
 							PaintFrame = PaintFrameCount - 2;
 							flags ^= 4;
-							Item_setQualityFlags(&objref(handle), flags);
+							SetQualityFlags(handle, flags);
 						}
 					}
 					break;
@@ -336,16 +345,16 @@ void WorldView::paintItem(int16_t handle)
 					break;
 				}
 				if (GetTypeAnimation(DrawType) != 14)
-					Item_setFrame(&objref(handle), PaintFrame);
+					SetItemFrame(handle, PaintFrame);
 				snapshot.typeFrame = (snapshot.typeFrame & 0x83ff) | ((PaintFrame << 10) & 0x7c00);
 			}
 		}
-		uint8_t region = Item_getRegion(&objref(handle));
+		uint8_t region = GetItemRegion(handle);
 		DrawCellX = ((snapshot.position.world.x + RegionX[region] - centerX) + VIEW_HALF_WIDTH) & 63;
 		DrawCellY = ((snapshot.position.world.y + RegionY[region] - centerY) + VIEW_HALF_HEIGHT) & 63;
 		DrawFrameNumber = renderer.frame(DrawType, (snapshot.typeFrame & 0x7c00) >> 10);
 		DrawMirrored = (snapshot.typeFrame & 0x8000) == 0x8000;
-		DrawZOffset = GetItemZAndStuff(&objref(handle)).z() * 4;
+		DrawZOffset = objref(handle).z() * 4;
 		DrawTranslucent = gItemTypeInfo[DrawType].translucent;
 		if (HasQualityFlags(objref(handle), QUALITY_INVISIBLE)) {
 			if (objref(handle).isNpc() && !HasNpcStatus(objref(handle), NPC_IN_PARTY))
@@ -369,7 +378,7 @@ void WorldView::paintItem(int16_t handle)
 			DrawHeldItem(objref(handle), DrawCellX, DrawCellY);
 	} else {
 		DrawFrameNumber = renderer.frame(DrawType, (snapshot.typeFrame & 0x7c00) >> 10);
-		if (DrawType == 695) {
+		if (DrawType == TYPE_GRANDFATHER_CLOCK_NS) {
 			PaintFrameCount = ShapeManager_getFrameCount(renderer.shapes, DrawType);
 			if ((DrawFrameNumber + 1) % 6 == 0)
 				DrawFrameNumber -= 5;

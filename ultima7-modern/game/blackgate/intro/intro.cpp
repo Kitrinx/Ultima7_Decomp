@@ -19,6 +19,7 @@
 #include "systimer.h"
 #include "u7event.h"
 #include "preload.h"
+#include "../sound/initsnd.h"
 #include "../sound/cflxbuf.h"
 #include "../sound/drv/specard.h"
 #include "../sound/drv/midiplay.h"
@@ -35,32 +36,6 @@
 #include "pacing.h"
 #include "intro.h"
 #include <new>
-
-/* U7's sound configuration and audio options, read with U7's code. */
-struct AudioOptions {
-	uint8_t music, speech, effects;
-};
-
-namespace BgSound {
-
-struct SoundConfig {
-	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int16_t musicPort;
-	int16_t speechPort;
-	int16_t irq;
-	int16_t dma;
-	int8_t speechEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-};
-
-}
 
 namespace BgIntro {
 
@@ -142,16 +117,6 @@ using BgSound::BlockConsumed;
 #define CUE_MOUTH_2         6
 #define CUE_MOUTH_CLOSED    7
 #define CUE_HEAD            8
-
-/* A stopwatch that can be stopped and restarted; laid out as U7's, whose functions read it. */
-struct Stopwatch {
-	int8_t running;
-	uint32_t start, total;
-	Stopwatch() { running = 0; total = start = 0; }
-	void begin() { start = TickCount; running = 1; }
-	uint32_t elapsed() { return Stopwatch_getElapsed((::Stopwatch *) this); }
-	void stop() { Stopwatch_stop((::Stopwatch *) this); }
-};
 
 /* Thrown to end the introduction: the scenes unwind, freeing what they hold, before the exit. */
 struct Ending {
@@ -248,7 +213,7 @@ static void Delay(uint16_t ticks)
 /* Waits until a stopwatch reaches a tick count. */
 static void WaitUntil(Stopwatch *clock, uint32_t ticks)
 {
-	while (clock->elapsed() < ticks)
+	while (Stopwatch_getElapsed(clock) < ticks)
 		plat_yield();
 }
 
@@ -287,7 +252,7 @@ static void ShowTitle(int16_t ticks, int16_t unusedTicks, int16_t fadeInDelay, i
 	Song song(&Music, MusicFlex, 0);
 	song.play();
 	Stopwatch clock;
-	clock.begin();
+	clock.start();
 	butterfly.x = flightX[0];
 	butterfly.y = flightY[0];
 	title.x = 160;
@@ -301,7 +266,7 @@ static void ShowTitle(int16_t ticks, int16_t unusedTicks, int16_t fadeInDelay, i
 		palette.fadeFromColor(&Black, fadeInDelay, 0, PALETTE_COLORS - 1, FADE_TICKS);
 		screen.paint(-1, 0);
 		butterfly.visible = 1;
-		while (clock.elapsed() < FLIGHT_START && !KeyHit())
+		while (Stopwatch_getElapsed(&clock) < FLIGHT_START && !KeyHit())
 			plat_yield();
 		int16_t point = 0;
 		uint32_t frames = FLIGHT_START;
@@ -558,30 +523,29 @@ static void ShowGuardian(int16_t cycles, int16_t delay, int16_t firstInRate, int
 			subtitle.visible = 1;
 		Stopwatch clock;
 		Stopwatch lineClock;
-		clock.begin();
-		lineClock.begin();
-		cue = track.next((uint16_t) clock.elapsed());
+		clock.start();
+		lineClock.start();
+		cue = track.next((uint16_t) Stopwatch_getElapsed(&clock));
 		while ((!SpeechFinished || !done) && !(KeyHit() && SpeechEnabled)) {
-			if (!SpeechEnabled && (KeyHit() || lineClock.elapsed() > (uint32_t) lineTicks)) {
-				if (KeyHit())
-					GetKey();
+			if (!SpeechEnabled && (KeyHit() || Stopwatch_getElapsed(&lineClock) > (uint32_t) lineTicks)) {
+				HandleKey();
 				if (++line >= lines.count)
 					break;
 				subtitle.setText(lines.getLine(line));
-				lineClock.stop();
+				Stopwatch_stop(&lineClock);
 				lineClock.total = 0;
-				lineClock.begin();
+				lineClock.start();
 			}
 			if (BlockConsumed)
 				Speech.queueNextBlock();
-			if (clock.elapsed() >= cue->time && !done) {
+			if (Stopwatch_getElapsed(&clock) >= cue->time && !done) {
 				switch (cue->value) {
 				case CUE_RESTART:
 					if (!SpeechEnabled) {
-						clock.stop();
+						Stopwatch_stop(&clock);
 						clock.total = 0;
 						track.current = 0;
-						clock.begin();
+						clock.start();
 					} else {
 						done = 1;
 					}
@@ -611,7 +575,7 @@ static void ShowGuardian(int16_t cycles, int16_t delay, int16_t firstInRate, int
 					guardian.frame = cue->value - CUE_HEAD;
 				}
 				screen.paint(-1, 0);
-				cue = track.next((uint16_t) clock.elapsed());
+				cue = track.next((uint16_t) Stopwatch_getElapsed(&clock));
 			}
 			palette.rotate(93, 16, 1);
 		}
@@ -726,7 +690,7 @@ static void ShowDesk(int16_t ticks, int16_t captionTicks, int16_t panTicks, int1
 		dot.setPath(160, 104, 170, 80, 256, 256, 0, 0, 1320 / SpeedDivisor);
 		Stopwatch clock;
 		uint32_t frames = 0;
-		clock.begin();
+		clock.start();
 		while (!KeyHit() && topLeft.step != topLeft.steps) {
 			topLeft.advance();
 			topRight.advance();
@@ -768,7 +732,7 @@ static void ShowDesk(int16_t ticks, int16_t captionTicks, int16_t panTicks, int1
 			int16_t blow = 0;
 			Stopwatch blowClock;
 			uint32_t blowFrames = 0;
-			blowClock.begin();
+			blowClock.start();
 			while (blow++ < 3 && !KeyHit()) {
 				/* the fist swings up 33 degrees in one step and falls back in three */
 				fist.slideBy(0, 0, 0, 33, 1);
@@ -798,7 +762,7 @@ static void ShowDesk(int16_t ticks, int16_t captionTicks, int16_t panTicks, int1
 				fist.slideBy(0, 0, 0, -33, 3);
 				blowClock.total = 0;
 				blowFrames = 0;
-				blowClock.begin();
+				blowClock.start();
 				while (!KeyHit() && fist.step != fist.steps) {
 					if (blow < 3)
 						DrawStatic(&monitor, 1, STATIC_COLOR);
@@ -825,8 +789,8 @@ static void ShowDesk(int16_t ticks, int16_t captionTicks, int16_t panTicks, int1
 			amiss.x = 160;
 			amiss.y = 150;
 			screen.paint(-1, 0);
-			captionClock.begin();
-			while (captionClock.elapsed() < (uint32_t) captionTicks && !KeyHit())
+			captionClock.start();
+			while (Stopwatch_getElapsed(&captionClock) < (uint32_t) captionTicks && !KeyHit())
 				plat_yield();
 			if (KeyHit()) {
 				if ((key = GetKey()) == KEY_ESCAPE) {
@@ -852,7 +816,7 @@ static void ShowDesk(int16_t ticks, int16_t captionTicks, int16_t panTicks, int1
 		title.slideBy(-194, 0, 0, 0, 3234 / SpeedDivisor);
 		int16_t step = 0;
 		Stopwatch panClock;
-		panClock.begin();
+		panClock.start();
 		/* frames carries on from the pull back, so the pan holds still that long first */
 		while (!KeyHit() && topLeft.step != topLeft.steps) {
 			if (step++ > captionDelay)
@@ -897,7 +861,7 @@ static void ShowDesk(int16_t ticks, int16_t captionTicks, int16_t panTicks, int1
 		cycle = 0;
 		uint32_t frames = 0;
 		Stopwatch clock;
-		clock.begin();
+		clock.start();
 		while (topRight.step != topRight.steps && !KeyHit()) {
 			topRight.advance();
 			bottomRight.advance();
@@ -1181,9 +1145,9 @@ static void ConfigureSound(char *configuration, char *preferences, int16_t *irq,
 	preferencesPath = new char[strlen(preferences) + 1];
 	strcpy(preferencesPath, preferences);
 	SoundSetup.readConfig(configuration);
-	if ((uint8_t) SoundSetup.isAdlib() || (uint8_t) SoundSetup.isSoundBlaster())
+	if (SoundSetup.isAdlib() || SoundSetup.isSoundBlaster())
 		*device = MUSIC_DEVICE_ADLIB;
-	if ((uint8_t) SoundSetup.isRoland())
+	if (SoundSetup.isRoland())
 		*device = MUSIC_DEVICE_MT32;
 	*irq = SoundSetup.irq;
 	*port = SoundSetup.speechPort;
@@ -1192,7 +1156,7 @@ static void ConfigureSound(char *configuration, char *preferences, int16_t *irq,
 		SpeechEnabled = 1;
 	else
 		SpeechEnabled = 0;
-	if ((uint8_t) SoundSetup.hasMusic()) {
+	if (SoundSetup.hasMusic()) {
 		BgShared::EnableMusic();
 		BgShared::EnableSfx();
 	}

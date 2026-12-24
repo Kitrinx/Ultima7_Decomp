@@ -23,6 +23,9 @@
 #include "frameflg.h"
 #include "u7manage.h"
 
+extern "C" View ScreenView;
+extern View Viewport;
+
 struct Rect {
 	int16_t x0, y0, x1, y1;
 	void set(int16_t a, int16_t b, int16_t c, int16_t d) { x0 = a; y0 = b; x1 = c; y1 = d; }
@@ -48,7 +51,6 @@ struct View : ViewId, ViewPixels {
 
 /* Slots 0-2 of the table hold views, slots 3-39 blocks; each keeps a 15-bit key and a flag
  * marking the block discardable. Key 0x7fff marks an anonymous block. */
-extern int16_t BlockSlotKeys[];
 
 inline uint16_t GetSlotKey(int16_t i) { return BlockSlotKeys[i] & 0x7fff; }
 inline uint8_t IsSlotInUse(int16_t i) { return GetSlotKey(i) != 0; }
@@ -57,8 +59,6 @@ inline uint8_t IsDiscardable(int16_t i) { return (BlockSlotKeys[i] & 0x8000) == 
 
 RecordCache ShapeCache;
 int16_t BlockSlotKeys[40];
-extern "C" View ScreenView;
-extern View Viewport;
 
 extern "C" int8_t TestShapeHit(int32_t, int16_t, const Point *, const Point *, int16_t);
 extern uint8_t GetShapeFrameKind(uint16_t type);
@@ -112,7 +112,10 @@ uint8_t U7ShapeManager::isFrameEmpty(int16_t shape, uint16_t f)
 	if ((uint16_t)(ShapeManager_getFrameCount(this, shape)) <= f)
 		return 1;
 	offset = PeekLong(frame(shape, f) + (f + 1) * sizeof(int32_t));
-	width = PeekWord(cur->data + offset + 8);
+	/* a missing shape read as all ones on DOS, so not empty */
+	if (cur == 0)
+		return 0;
+	width = PeekWord(cur->address + offset + 8);
 	return width == 0;
 }
 
@@ -404,7 +407,7 @@ void U7ShapeManager::releaseSlot(int16_t h, CacheEntry *p, uint8_t keep)
 		if (!keep) {
 			k = h - FIRST_BLOCK;
 			if (!IsDiscardable(k))
-				writeBlockFile(BuildNumberedTempPath(CurrentDirectory, TempFileFormat, k, 1), h, p->data,
+				writeBlockFile(BuildNumberedTempPath(CurrentDirectory, TempFileFormat, k, 1), h, p->address,
 					p->size);
 			else
 				BlockSlotKeys[k] = 0;
@@ -458,7 +461,9 @@ void U7ShapeManager::getFrameSize(int16_t *w, int16_t *h, int16_t shape, int16_t
 	p->y0 = 0;
 	p->x1 = 0;
 	p->y1 = 0;
-	GetFrameBounds(&r, 0, 0, frame(shape, f), f, 1);
+	int32_t data = frame(shape, f);
+	if (data != 0)
+		GetFrameBounds(&r, 0, 0, data, f, 1);
 	*w = r.x1 - r.x0 + 1;
 	*h = r.y1 - r.y0 + 1;
 }

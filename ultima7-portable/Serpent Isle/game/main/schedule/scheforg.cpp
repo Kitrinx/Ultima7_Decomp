@@ -13,10 +13,7 @@
 #include "search.h"
 #include "actutil.h"
 #include "script.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
+#include "typelist.h"
 
 /* Blacksmith: heat a sword blank in the firepit, hammer it on the anvil and quench it in the trough. */
 void RunBlacksmithSchedule(objref *npc)
@@ -34,17 +31,17 @@ void RunBlacksmithSchedule(objref *npc)
 			Npc_pushSchedule(npc, WORK_CHECK_AREA, 1, -1, 0);
 		} else {
 			/* put down whatever the last pass left in hand */
-			while (DeleteCarriedItem(npc, 994 /* tongs */))
+			while (DeleteCarriedItem(npc, TYPE_TONGS))
 				;
-			while (DeleteCarriedItem(npc, 623 /* hammer */))
+			while (DeleteCarriedItem(npc, TYPE_HAMMER))
 				;
-			while (DeleteCarriedItem(npc, 668 /* sword blank */))
+			while (DeleteCarriedItem(npc, TYPE_SWORD_BLANK))
 				;
-			Npc_pushSchedule(npc, WORK_MOVE_ITEM, MakeTypeFrame(668 /* sword blank */, 0xff), 739 /* firepit */, 0);
+			Npc_pushSchedule(npc, WORK_MOVE_ITEM, MakeTypeFrame(TYPE_SWORD_BLANK, 0xff), TYPE_FIREPIT, 0);
 		}
 		break;
 	case 2:
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, 431 /* bellows */, -1, 0);
+		Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_BELLOWS, -1, 0);
 		break;
 	case 3:
 		if (IsBlocked(npc))
@@ -55,69 +52,69 @@ void RunBlacksmithSchedule(objref *npc)
 				SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_UP_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_LOOP, 0, 7, SCRIPT_END));
 			FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-				5, 0, 431 /* bellows */, 0xff, 0xff);
+				5, 0, TYPE_BELLOWS, 0xff, 0xff);
 			PostScriptToItem(&nearby.current, MakeScript(SCRIPT_FRAME, 0, SCRIPT_WAIT, 2, SCRIPT_FRAME, 1,
 				SCRIPT_WAIT, 2, SCRIPT_SFX, 7, SCRIPT_CONTINUE, SCRIPT_FRAME, 2, SCRIPT_WAIT, 2, SCRIPT_FRAME, 1,
 				SCRIPT_WAIT, 2, SCRIPT_FRAME, 0, SCRIPT_WAIT, 2, SCRIPT_LOOP, 0, 7, SCRIPT_END));
 			FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-				10, 0, 739 /* firepit */, 0xff, 0xff);
+				10, 0, TYPE_FIREPIT, 0xff, 0xff);
 			PostScriptToItem(&nearby.current, MakeScript(SCRIPT_FINISH, SCRIPT_WAIT, 34, SCRIPT_NEXT_FRAME_MAX,
 				SCRIPT_WAIT, 29, SCRIPT_NEXT_FRAME_MAX, SCRIPT_WAIT, 29, SCRIPT_NEXT_FRAME_MAX, SCRIPT_WAIT, 45,
 				SCRIPT_PREV_FRAME, SCRIPT_WAIT, 60, SCRIPT_PREV_FRAME, SCRIPT_WAIT, 105, SCRIPT_PREV_FRAME,
 				SCRIPT_END));
 			FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-				10, 0, 739 /* firepit */, 0xff, 0xff);
+				10, 0, TYPE_FIREPIT, 0xff, 0xff);
 			if (nearby.found())
 				FindNearestItem(&nearby, Item_getX(nearby.current), Item_getY(nearby.current),
-					10, 0, 668 /* sword blank */, 0xff, 0xff);
+					10, 0, TYPE_SWORD_BLANK, 0xff, 0xff);
 			else
 				FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-					10, 0, 668 /* sword blank */, 0xff, 0xff);
+					10, 0, TYPE_SWORD_BLANK, 0xff, 0xff);
 			PostScriptToItem(&nearby.current, MakeScript(SCRIPT_FINISH, SCRIPT_WAIT, 34, SCRIPT_NEXT_FRAME_MAX,
 				SCRIPT_WAIT, 14, SCRIPT_NEXT_FRAME_MAX, SCRIPT_LOOP, -3, 3, SCRIPT_END));
 		}
 		break;
 	case 4:
-		Npc_pushSchedule(npc, WORK_READY_HAND, 994 /* tongs */, 1, 0);
+		Npc_pushSchedule(npc, WORK_READY_HAND, TYPE_TONGS, 1, 0);
 		break;
 	case 5:
-		Npc_pushSchedule(npc, WORK_MOVE_ITEM, 668 /* sword blank */, 991 /* anvil */, 0);
+		Npc_pushSchedule(npc, WORK_MOVE_ITEM, TYPE_SWORD_BLANK, TYPE_ANVIL, 0);
 		break;
 	case 6:
 		if (IsBlocked(npc))
 			CUR_SCHED(npc).state = 1;
 		else
-			Npc_pushSchedule(npc, WORK_READY_HAND, 623 /* hammer */, 1, 0);
+			Npc_pushSchedule(npc, WORK_READY_HAND, TYPE_HAMMER, 1, 0);
 		break;
 	case 7:
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, 991 /* anvil */, -1, 0);
+		Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_ANVIL, -1, 0);
 		break;
 	case 8:
 		PostScheduleScript(npc, MakeScript(SCRIPT_READY_FRAME, SCRIPT_WAIT, 2, SCRIPT_RAISE1_FRAME, SCRIPT_WAIT, 2,
 			SCRIPT_OUT_FRAME, SCRIPT_SFX, 49, SCRIPT_WAIT, 2, SCRIPT_READY_FRAME, SCRIPT_WAIT, 2, SCRIPT_LOOP, 0, 2,
 			SCRIPT_END));
 		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-			10, 0, 668 /* sword blank */, 0xff, 0xff);
+			10, 0, TYPE_SWORD_BLANK, 0xff, 0xff);
 		PostScriptToItem(&nearby.current, MakeScript(SCRIPT_WAIT, 8, SCRIPT_PREV_FRAME_MIN, SCRIPT_LOOP, 0, 2,
 			SCRIPT_END));
 		break;
 	case 9:
 		StowHeldItems(npc);
 		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-			25, 0, 719 /* water trough */, 0xff, 0xff);
-		if (nearby.found() && FRAME(ITEM(nearby.current.off)) == 0)
+			25, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
+		if (nearby.found() && nearby.current.frame() == 0)
 			Npc_pushSchedule(npc, WORK_FILL_WATER_TROUGH, -1, -1, 0);
 		else
 			CUR_SCHED(npc).state++;
 		break;
 	case 10:
-		Npc_pushSchedule(npc, WORK_GRAB_ITEM, 668 /* sword blank */, -1, 0);
+		Npc_pushSchedule(npc, WORK_GRAB_ITEM, TYPE_SWORD_BLANK, -1, 0);
 		break;
 	case 11:
 		if (IsBlocked(npc))
 			CUR_SCHED(npc).state = 1;
 		else
-			Npc_pushSchedule(npc, WORK_GOTO_ITEM, 719 /* water trough */, -1, 0);
+			Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_WATER_TROUGH_NS, -1, 0);
 		break;
 	case 12:
 		if (IsBlocked(npc))
@@ -127,22 +124,22 @@ void RunBlacksmithSchedule(objref *npc)
 				SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_UP_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_LOOP, 0, 2, SCRIPT_END));
 			FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc),
-				5, 0, 719 /* water trough */, 0xff, 0xff);
+				5, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
 			PostScriptToItem(&nearby.current, MakeScript(SCRIPT_WAIT, 7, SCRIPT_SFX, 33,
 				SCRIPT_WAIT, 15, SCRIPT_SFX, 33, SCRIPT_WAIT, 15, SCRIPT_SFX, 33, SCRIPT_CONTINUE,
 				SCRIPT_PREV_FRAME_MIN, SCRIPT_END));
 		}
 		break;
 	case 13:
-		blank = FindCarriedItem(npc, 668 /* sword blank */);
+		blank = FindCarriedItem(npc, TYPE_SWORD_BLANK);
 		Item_setFrame(&blank, 0);
 		CUR_SCHED(npc).state++;
 		break;
 	case 14:
-		Npc_pushSchedule(npc, WORK_MOVE_ITEM, 623 /* hammer */, 1003 /* table */, 0);
+		Npc_pushSchedule(npc, WORK_MOVE_ITEM, TYPE_HAMMER, TYPE_TABLE_2x4x2, 0);
 		break;
 	case 15:
-		Npc_pushSchedule(npc, WORK_MOVE_ITEM, 994 /* tongs */, 1003 /* table */, 0);
+		Npc_pushSchedule(npc, WORK_MOVE_ITEM, TYPE_TONGS, TYPE_TABLE_2x4x2, 0);
 		break;
 	case 16:
 		CUR_SCHED(npc).state = 1;

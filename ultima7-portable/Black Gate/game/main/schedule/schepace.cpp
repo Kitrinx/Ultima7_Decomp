@@ -32,9 +32,6 @@ inline int8_t FindItemAt(AreaSearch *search, Loc x1, Loc y1, Loc x2, Loc y2, int
 	return FindItemInArea(search, x1, y1, x2, y2, flags, type, quality, frame);
 }
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
 /* the direction the NPC paces in, kept in the first argument */
 inline int16_t GetHeading(objref *p)
 {
@@ -63,7 +60,7 @@ void RunPaceSchedule(objref *npc)
 		if (NPC(npc)->scheduleValue == 0) {
 			RemoveTypeFromCollision(*npc);
 			move = CheckMove(Item_getX(*npc), Item_getY(*npc), Item_getZ(npc),
-				ITEM(npc->off)->typeFrame, GetHeading(npc), 1, NPC(npc)->typeFlags);
+				npc->ptr()->typeFrame, GetHeading(npc), 1, NPC(npc)->typeFlags);
 			AddTypeToCollision(*npc);
 			if ((move & 0x8000) && !(move & 0x2000))
 				StepItem(*npc, GetHeading(npc), (int8_t) move, 1);

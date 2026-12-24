@@ -9,7 +9,7 @@ struct FlexEntry {
 	FlexEntry(int32_t start, int32_t length) { offset = start; size = length; }
 	uint8_t empty() { return size == 0; }
 	void clear() { size = 0; offset = 0; }
-	int16_t operator==(FlexEntry other);
+	uint8_t operator==(FlexEntry other);
 };
 
 /* The 128 bytes at the start of a Flex file; the entry table follows. */
@@ -53,7 +53,7 @@ struct Flex : FlexBase {
 	FlexHeader hdr;
 
 	Flex() { name = 0; error = 0; }
-	~Flex() { delete name; }
+	~Flex() { delete[] name; }
 	uint8_t isopen() { return handle >= 0; }
 	int32_t getFileLength();
 	void fatalError(FlexEntry *entry, int16_t code);

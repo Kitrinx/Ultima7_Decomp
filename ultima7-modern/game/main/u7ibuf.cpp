@@ -20,6 +20,7 @@
 #include "u7sound.h"
 #include "type.h"
 #include "mapview.h"
+#include "oops.h"
 #include "u7ibuf.h"
 #include "startitems.h"
 
@@ -44,12 +45,7 @@ struct OstiaSaver : DataNode {
 	void save(char *dir);
 };
 
-struct TypeNumber {
-	uint16_t id;
-	TypeNumber(uint16_t type) { id = type; }
-};
-
-#define INFO(s) (*ShapeInfo(TypeFrame((s).id).type()))
+#define INFO(s) (*ShapeInfo(TypeFrame((s).bits).type()))
 #define TYPE_CLASS(s) (INFO(s).typeClass)
 #define CLASS_FLAGS(s) (ItemTypeClassFlags[TYPE_CLASS(s)])
 #define IS_ANIMATED(s) ((int8_t) INFO(s).animated)
@@ -122,8 +118,8 @@ void ItemNodesSaver::save(char *dir)
 			sprintf(name, IregPathFormat, i);
 			strncpy(tmp, name, 80);
 			strcat(tmp, ".$$$");
-			plat_file_remove(name);
-			plat_file_rename(tmp, name);
+			if (!plat_file_rename(tmp, name))
+				ReportInvalidSaveGame();
 			ClearRegionPending(i);
 		}
 	}
@@ -190,6 +186,9 @@ void ItemBufferSaver::load(char *dir)
 		fd = OpenFileOrFail(BuildPath(dir, ItemGameFileName, 0));
 		DosRead(fd, -INT32_C(1), ItemBufferCount, ItemGameTypes);
 		DosClose(fd);
+		for (int16_t i = 0; i < ItemBufferCount; i++)
+			if (ItemGameTypes[i] > GAME_SI)
+				ItemGameTypes[i] = PlayedGame();
 	}
 	LoadStartItems(dir);
 }

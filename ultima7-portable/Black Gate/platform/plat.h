@@ -48,10 +48,15 @@ void plat_exit(int16_t code);
 /* Text the DOS game printed to the console. */
 void plat_log(const char *text);
 /* Text on the game screen, as the DOS game's printf and cprintf drew it in graphics mode: 8x8
- * characters on a 40 by 25 grid. goto counts from 1, as gotoxy did; write handles \r, \n
- * (down a row only) and \b like the BIOS. */
+ * characters on a 40 by 25 grid. goto counts from 1 and ignores a place off the grid, as gotoxy
+ * did; the rest handle \r, \n (down a row only) and \b like the BIOS. */
 void plat_console_goto(int16_t x, int16_t y);
+/* printf */
 void plat_console_write(const char *text);
+/* cprintf and putch: in the colour textcolor set. */
+void plat_console_cputs(const char *text);
+void plat_console_putch(uint8_t ch);
+void plat_console_text_color(int16_t color);
 
 /* ---- Time ---- */
 

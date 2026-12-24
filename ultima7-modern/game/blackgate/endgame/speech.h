@@ -17,6 +17,8 @@ struct SpeechStream {
 	uint16_t repeats;
 	SpeechStream(uint8_t *voc, int32_t size);
 	~SpeechStream();
+	uint8_t peekByte(int32_t at) { return at < length ? source[at] : 0; }
+	uint16_t peekWord(int32_t at) { return (uint16_t) (peekByte(at) | peekByte(at + 1) << 8); }
 	void readHeader();
 	uint8_t nextBlock();
 	void play(int16_t marker, int16_t hqSlot);

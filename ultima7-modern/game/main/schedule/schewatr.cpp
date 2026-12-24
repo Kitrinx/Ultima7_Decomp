@@ -12,9 +12,7 @@
 #include "actutil.h"
 #include "script.h"
 #include "rules.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "typelist.h"
 
 /* Fill the water trough: carry buckets from the well and pour them in until it shows full (frame 3). */
 void DoWorkFillWaterTrough(objref *npc)
@@ -24,20 +22,20 @@ void DoWorkFillWaterTrough(objref *npc)
 
 	switch (CUR_SCHED(npc).state) {
 	case 0:
-		FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 25, 0, 719 /* water trough */, 0xff, 0xff);
+		FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
 		if (trough.found() && trough.current.frame() == 3)
 			Npc_popSchedule(npc, 0);
 		else
 			CUR_SCHED(npc).state++;
 		break;
 	case 1:
-		Npc_pushSchedule(npc, WORK_FILL_BUCKET, 470 /* well */, -1, 0);
+		Npc_pushSchedule(npc, WORK_FILL_BUCKET, TYPE_WELL, -1, 0);
 		break;
 	case 2:
 		if (IsBlocked(npc))
 			Npc_popSchedule(npc, -1);
 		else
-			Npc_pushSchedule(npc, WORK_GOTO_ITEM, 719 /* water trough */, -1, 0);
+			Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_WATER_TROUGH_NS, -1, 0);
 		break;
 	case 3:
 		if (IsBlocked(npc))
@@ -45,23 +43,23 @@ void DoWorkFillWaterTrough(objref *npc)
 		else {
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_END));
-			FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 5, 0, 719 /* water trough */, 0xff, 0xff);
+			FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
 			PostScriptToItem(&trough.current, MakeScript(SCRIPT_WAIT, 4,
 				SCRIPT_SFX, SoundNumber(SFX_SPLASH), SCRIPT_NEXT_FRAME_MAX, SCRIPT_END));
 		}
 		break;
 	case 4:
-		bucket = FindCarriedItem(npc, 810 /* bucket */);
+		bucket = FindCarriedItem(npc, TYPE_BUCKET);
 		if (bucket.valid())
 			Item_setFrame(&bucket, 0);
 		PostScheduleScript(npc, MakeScript(SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 			SCRIPT_END));
-		FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 5, 0, 719 /* water trough */, 0xff, 0xff);
+		FindNearestItem(&trough, Item_getX(*npc), Item_getY(*npc), 5, 0, TYPE_WATER_TROUGH_NS, 0xff, 0xff);
 		if (trough.current.frame() < 3)
 			CUR_SCHED(npc).state = 1;
 		break;
 	case 5:
-		Npc_pushSchedule(npc, WORK_DROP_ITEM, 810 /* bucket */, -1, 0);
+		Npc_pushSchedule(npc, WORK_DROP_ITEM, TYPE_BUCKET, -1, 0);
 		break;
 	case 6:
 		Npc_popSchedule(npc, 0);

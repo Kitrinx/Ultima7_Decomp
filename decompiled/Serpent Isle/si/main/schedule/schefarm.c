@@ -13,6 +13,7 @@
 #include "text.h"
 #include "script.h"
 #include "search.h"
+#include "typelist.h"
 #define FACING(p) ((unsigned char) (NPC(p)->status & 7))
 
 /* Farm: work the crops with a scythe, barking now and then. */
@@ -25,7 +26,7 @@ void far RunFarmSchedule(objref *npc)
 		Npc_pushSchedule(npc, WORK_GOTO_SCH_D, -1, -1, 0);
 		break;
 	case 1:
-		Npc_pushSchedule(npc, WORK_READY_HAND, 618 /* scythe */, 1, 0);
+		Npc_pushSchedule(npc, WORK_READY_HAND, TYPE_SCYTHE, 1, 0);
 		break;
 	case 2:
 		NPC(npc)->scheduleValue = 0;
@@ -33,7 +34,7 @@ void far RunFarmSchedule(objref *npc)
 		break;
 	case 3:
 		Npc_pushSchedule(npc, WORK_GOTO_ITEM,
-			MakeTypeFrame(423 /* crops */,
+			MakeTypeFrame(TYPE_CROPS,
 				GenerateRandomIntegerInRange(8) * 4 + GenerateRandomIntegerInRange(3)), -1, 0); /* Borland: left call first, random(8) before random(3) */
 		break;
 	case 4:
@@ -57,7 +58,7 @@ void far RunFarmSchedule(objref *npc)
 			FindItemInArea(&crops, Coord(Item_getX(*npc) + DirDeltaX[FACING(npc)]),
 				Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]),
 				Coord(Item_getX(*npc) + DirDeltaX[FACING(npc)]),
-				Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]), 0, 423 /* crops */, 0xff, 0xff);
+				Coord(Item_getY(*npc) + DirDeltaY[FACING(npc)]), 0, TYPE_CROPS, 0xff, 0xff);
 			/* crops come in groups of four frames; move these to the last of theirs */
 			if (crops.found())
 				Item_setFrame(&crops.current, crops.current.frame() | 3);

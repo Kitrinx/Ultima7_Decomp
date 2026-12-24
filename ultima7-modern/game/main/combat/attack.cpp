@@ -31,34 +31,20 @@
 #include "monsters.h"
 #include "voolook.h"
 #include "u7ibuf.h"
+#include "crime.h"
 #include "rules.h"
+#include "typelist.h"
 
-struct MonsterRef {
-	int16_t index;
-	MonsterRef() {}
-	MonsterRef(int16_t n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	uint8_t none() { return index == 0; }
-};
-
-#define TYPE(rec) Item_shape(RecordItem(rec))
-#define IS_VALID(r) ((int8_t) ((r) != 0))
 #define KIND(b) ((int8_t) ((int16_t) (b) & 7))
 #define IS_KIND(b, k) ((int8_t) (KIND(b) == (k)))
 #define FLAG(v, m) ((uint8_t) ((v) & (m)))
-#define NPC_ALIGNMENT(r) ((uint8_t) ((NPC((objref *)(r))->status & 0x18) >> 3))
-#define FRAME(rec) Item_frame(RecordItem(rec))
+#define NPC_ALIGNMENT(r) ((uint8_t) ((NPC(r)->status & 0x18) >> 3))
 
 uint8_t SchedulePeriod;
 uint8_t AvatarStepRequested, AutorouteActive;
-/* Declared char where it is defined; this module reads it unsigned. */
-extern uint8_t KillNpcMode;
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define NPC_FLAG(n, bit) ((uint8_t) (((n)->status & (bit)) != 0))
 #define ALIGNMENT(n) ((int8_t) (((n)->status & 0x18) >> 3))
-#define IS_ATTACK_MODE(r, m) ((uint8_t) ((uint8_t)Item_getQuality(r) == (m)))
+#define IS_ATTACK_MODE(r, m) ((uint8_t) (Item_getQuality(r) == (m)))
 #define HAS_PRIMARY(n) ((uint8_t) ((n)->primaryTarget != -1))
 #define HAS_SECONDARY(n) ((uint8_t) ((n)->secondaryTarget != -1))
 #define HAS_OPPRESSOR(n) ((uint8_t) ((n)->oppressor != -1))
@@ -116,7 +102,7 @@ void KeepNearAvatar(objref *npc)
 	if (wasReady) {
 		if (moved)
 			CombatGroups.someoneActed = 1;
-		else if (FRAME(ITEM(npc->off)) != 0 && FRAME(ITEM(npc->off)) != 16
+		else if (npc->frame() != 0 && npc->frame() != 16
 			&& !(Item_getQualityFlags(npc) & QUALITY_BUSY))
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 	}
@@ -131,16 +117,32 @@ void IdleInCombat(objref *npc)
 		ActionQueue.add(*npc, MakeScript(SCRIPT_WAIT, GenerateRandomIntegerInRange(6) + 5, SCRIPT_END));
 }
 
-/* Counts NPC updates, so relaxed pacing can run townsfolk's routines on alternate updates. */
+/* Counts NPC updates, so relaxed pacing can skip some of townsfolk's. */
 static uint16_t ScheduleUpdateCount = 0;
 
-/* Townsfolk going about their routines run them every other update when the pace is relaxed,
- * half of them on each update so they don't all move together. */
+#define RELAXED_UPDATES_PER_SECOND 5
+
+/* When the pace is relaxed, townsfolk run their routines at most five times a second: on every
+ * other update at 10 frames a second, on every update at 5 or fewer. The number staggers them so
+ * they don't all move together. */
 static uint8_t RunsScheduleNow(NPCRef &npc, int16_t number)
 {
 	if (!plat_relaxed_npc_pace() || NPC_FLAG(NPC(&npc), NPC_IN_PARTY))
 		return 1;
-	return ((ScheduleUpdateCount + number) & 1) == 0;
+	return (uint32_t) (ScheduleUpdateCount + number) * RELAXED_UPDATES_PER_SECOND
+		% (uint16_t) plat_setting("frame_limit") < RELAXED_UPDATES_PER_SECOND;
+}
+
+/* Where the line across the gap between two groups, y = x * dx / dy + intercept, passes row y or
+ * column x. In 32 bits, as the products are too big for 16 toward the east of the map. */
+static int16_t FlankLineX(Coord y, int16_t dx, int16_t dy, int32_t intercept)
+{
+	return ((int16_t) y - intercept) * dy / dx;
+}
+
+static int16_t FlankLineY(Coord x, int16_t dx, int16_t dy, int32_t intercept)
+{
+	return (int32_t) dx * (int16_t) x / dy + intercept;
 }
 
 void UpdateCombatNPCs()
@@ -149,16 +151,17 @@ void UpdateCombatNPCs()
 	Coord ownX, ownY, foeX, foeY, lineX, lineY;
 	int16_t dx, reach;
 	Coord nearAX, nearAY, nearBX, nearBY, farAX, farAY, farBX, farBY;
-	int16_t intercept;
+	int32_t intercept;
 	NPCRef actor;
 	objref nearest, other;
 	NPCRef leader;
 	NPCRef target, pursuer;
 	objref oppressor;
 	uint8_t chosen, stayNear, otherSide, steep, fleeing;
-	int16_t targetNum;
+	int16_t targetNum = -1;     /* none in the modes that choose no target */
 	int16_t k, dy;
 	int8_t firstAlign;
+	int16_t flankRounds = 0;
 
 	otherSide = 0;
 	ScheduleUpdateCount++;
@@ -176,7 +179,7 @@ void UpdateCombatNPCs()
 				continue;
 			if (NPC_FLAG(NPC(&actor), NPC_PARALYZED))
 				continue;
-			if ((uint8_t) ((int8_t)Item_getHitPoints(&actor) <= 0))
+			if ((uint8_t) (Item_getHitPoints(&actor) <= 0))
 				continue;
 			if (NPC_FLAG(NPC(&actor), NPC_DEAD))
 				continue;
@@ -184,16 +187,16 @@ void UpdateCombatNPCs()
 				continue;
 			if (DoScheduleNpc != -1 && DoScheduleNpc != i && i != 0)
 				continue;
-			if ((uint8_t)Item_isAvatar(&actor)) {
+			if (Item_isAvatar(&actor)) {
 				if (!AutorouteActive && !AvatarStepRequested) {
 					if (IsInCombat(&actor)) {
-						if ((uint8_t) ((uint8_t)Item_getQuality(&actor) != ATTACK_MANUAL)) {
+						if ((uint8_t) (Item_getQuality(&actor) != ATTACK_MANUAL)) {
 							NPC(&actor)->typeFlagsHigh = NPC(&actor)->typeFlagsHigh | 1;
 							GetNpcIbo(&target, NPC(&actor)->primaryTarget);
 							if (!HAS_PRIMARY(NPC(&actor))) {
-								mode = (uint8_t)Item_getQuality(&actor);
+								mode = Item_getQuality(&actor);
 								if (mode == ATTACK_DEFEND) {
-									if ((int8_t)Item_getHitPoints(&actor) <=
+									if (Item_getHitPoints(&actor) <=
 										NPC(&actor)->strength / 2)
 										mode = ATTACK_WEAKEST;
 									else
@@ -282,7 +285,7 @@ void UpdateCombatNPCs()
 						}
 					} else {
 						NPC(&actor)->face++;
-						fleeing = (uint8_t)Item_getQuality(&actor) == ATTACK_FLEE;
+						fleeing = Item_getQuality(&actor) == ATTACK_FLEE;
 						if (NPC(&actor)->face == (fleeing ? 100 : 30)) {
 							NPC(&actor)->face = 0;
 							GetNpcIbo(&oppressor, NPC(&actor)->oppressor);
@@ -312,46 +315,42 @@ void UpdateCombatNPCs()
 							if (PrepareAttack(&actor)
 								&& (!(Item_getQualityFlags(&pursuer) & QUALITY_INVISIBLE) || dist <= 3))
 								TakeCombatTurn(&actor);
-							else if (FRAME(ITEM(actor.off)) != 0 && FRAME(ITEM(actor.off)) != 16
+							else if (actor.frame() != 0 && actor.frame() != 16
 								&& !(Item_getQualityFlags(&actor) & QUALITY_BUSY))
 								ActionQueue.add(actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 						}
-						if (RollChance(25)) {
-							if ((int16_t)Npc_hasTournamentFlag(&actor))
-								continue;
+						if (RollChance(25) && !Npc_hasTournamentFlag(&actor)) {
 							if (GetAttackRange(&pursuer) >= (uint16_t)dist) {
-								switch (HasGoblins() ? TYPE(ITEM(actor.off)) : 0) {
-								case 354:
-								case 478:
-								case 691:
-								case 725:
-								case 744:
+								switch (HasGoblins() ? actor.type() : 0) {
+								case TYPE_GOBLIN_KING:
+								case TYPE_IL_GOBLIN:
+								case TYPE_GOBLIN:
+								case TYPE_M_GOBLIN:
+								case TYPE_F_GOBLIN:
 									SpriteManager_barkOnItem(&gSpriteManager, actor,
 										GetGameText(1, GenerateRandomIntegerInRange(3) + 213), 1, 15, 0);
-									continue;
+									break;
 								default:
-									if ((int16_t)FLAG(monster->extraFlags, 0x20))
-										continue;
-									SpriteManager_barkOnItem(&gSpriteManager, actor,
-										GetGameText(1, GenerateRandomIntegerInRange(7) + 72), 1, 15, 0);
-									continue;
+									if (!FLAG(monster->extraFlags, 0x20))
+										SpriteManager_barkOnItem(&gSpriteManager, actor,
+											GetGameText(1, GenerateRandomIntegerInRange(7) + 72), 1, 15, 0);
+									break;
 								}
 							} else {
-								switch (HasGoblins() ? TYPE(ITEM(actor.off)) : 0) {
-								case 354:
-								case 478:
-								case 691:
-								case 725:
-								case 744:
+								switch (HasGoblins() ? actor.type() : 0) {
+								case TYPE_GOBLIN_KING:
+								case TYPE_IL_GOBLIN:
+								case TYPE_GOBLIN:
+								case TYPE_M_GOBLIN:
+								case TYPE_F_GOBLIN:
 									SpriteManager_barkOnItem(&gSpriteManager, actor,
 										GetGameText(1, GenerateRandomIntegerInRange(2) + 216), 1, 15, 0);
-									continue;
+									break;
 								default:
-									if ((int16_t)FLAG(monster->extraFlags, 0x20))
-										continue;
-									SpriteManager_barkOnItem(&gSpriteManager, actor,
-										GetGameText(1, GenerateRandomIntegerInRange(4) + 79), 1, 15, 0);
-									continue;
+									if (!FLAG(monster->extraFlags, 0x20))
+										SpriteManager_barkOnItem(&gSpriteManager, actor,
+											GetGameText(1, GenerateRandomIntegerInRange(4) + 79), 1, 15, 0);
+									break;
 								}
 							}
 						}
@@ -369,7 +368,11 @@ void UpdateCombatNPCs()
 						KeepNearAvatar(&actor);
 						continue;
 					}
-					FindGroupCentre(&actor, &ownX, &ownY, 0);
+					/* a wide view shows actors outside the cell window, where no group is counted */
+					if (!FindGroupCentre(&actor, &ownX, &ownY, 0)) {
+						KeepNearAvatar(&actor);
+						continue;
+					}
 					/* Flankers go first beside our own group, then beside the enemy: the farthest open cells
 					 * on each side of lines across the gap between the two groups. */
 					reach = GetDistance(ownX, ownY, foeX, foeY);
@@ -382,7 +385,7 @@ void UpdateCombatNPCs()
 						i--;
 						continue;
 					}
-					intercept = (int16_t) lineY - (int16_t)(dx * lineX) / dy;
+					intercept = (int16_t) lineY - (int32_t) dx * (int16_t) lineX / dy;
 					if (dx / dy > 1 || dx / dy < -1) {
 						if (dx == 0) {
 							StopFlanking(&actor);
@@ -395,10 +398,10 @@ void UpdateCombatNPCs()
 					for (k = reach; k >= 1; k--) {
 						if (steep) {
 							farAY = lineY + k;
-							farAX = (int16_t)(farAY * dy - intercept * dy) / dx;
+							farAX = FlankLineX(farAY, dx, dy, intercept);
 						} else {
 							farAX = lineX + k;
-							farAY = (int16_t)(dx * farAX) / dy + intercept;
+							farAY = FlankLineY(farAX, dx, dy, intercept);
 						}
 						if (CanTypeMoveTo(farAX, farAY, Item_getZ(&actor), Item_typeFrame(actor)))
 							break;
@@ -406,25 +409,25 @@ void UpdateCombatNPCs()
 					for (k = reach; k >= 1; k--) {
 						if (steep) {
 							farBY = lineY - k;
-							farBX = (int16_t)(farBY * dy - intercept * dy) / dx;
+							farBX = FlankLineX(farBY, dx, dy, intercept);
 						} else {
 							farBX = lineX - k;
-							farBY = (int16_t)(dx * farBX) / dy + intercept;
+							farBY = FlankLineY(farBX, dx, dy, intercept);
 						}
 						if (CanTypeMoveTo(farBX, farBY, Item_getZ(&actor), Item_typeFrame(actor)))
 							break;
 					}
 					lineX = ownX;
 					lineY = ownY;
-					intercept = (int16_t) lineY - (int16_t)(dx * lineX) / dy;
-					reach = reach * 7 / 10;
+					intercept = (int16_t) lineY - (int32_t) dx * (int16_t) lineX / dy;
+					reach = reach > 1 ? reach * 7 / 10 : 1;
 					for (k = reach; k >= 1; k--) {
 						if (steep) {
 							nearAY = lineY + k;
-							nearAX = (int16_t)(nearAY * dy - intercept * dy) / dx;
+							nearAX = FlankLineX(nearAY, dx, dy, intercept);
 						} else {
 							nearAX = lineX + k;
-							nearAY = (int16_t)(dx * nearAX) / dy + intercept;
+							nearAY = FlankLineY(nearAX, dx, dy, intercept);
 						}
 						if (CanTypeMoveTo(nearAX, nearAY, Item_getZ(&actor), Item_typeFrame(actor)))
 							break;
@@ -432,10 +435,10 @@ void UpdateCombatNPCs()
 					for (k = reach; k >= 1; k--) {
 						if (steep) {
 							nearBY = lineY - k;
-							nearBX = (int16_t)(nearBY * dy - intercept * dy) / dx;
+							nearBX = FlankLineX(nearBY, dx, dy, intercept);
 						} else {
 							nearBX = lineX - k;
-							nearBY = (int16_t)(dx * nearBX) / dy + intercept;
+							nearBY = FlankLineY(nearBX, dx, dy, intercept);
 						}
 						if (CanTypeMoveTo(nearBX, nearBY, Item_getZ(&actor), Item_typeFrame(actor)))
 							break;
@@ -469,7 +472,9 @@ void UpdateCombatNPCs()
 							otherSide = !otherSide;
 						}
 					}
-					i--;
+					/* flankers already on their spots get none and would come round for ever */
+					if (++flankRounds < NPC_COUNT)
+						i--;
 				} else if (IS_ATTACK_MODE(&actor, ATTACK_PROTECT)) {
 					GetNpcIbo(&leader, CombatGroups.leaders[GetAlignment(&actor)]);
 					if (leader.valid()) {
@@ -502,7 +507,7 @@ void UpdateCombatNPCs()
 								} else if (RollChance(10))
 									SetAttackMode(actor, ATTACK_NEAREST);
 							}
-						} else if (FRAME(ITEM(actor.off)) != 0 && FRAME(ITEM(actor.off)) != 16)
+						} else if (actor.frame() != 0 && actor.frame() != 16)
 							PostScheduleScript(&actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 					} else {
 						SetAttackMode(actor, ATTACK_NEAREST);
@@ -612,19 +617,19 @@ void Combat::clearMarks()
 
 void Combat::addMovePoints()
 {
-	int16_t npc;
+	objref npc;
 	uint8_t dexterity;
 	ItemInfo info;
 	int16_t i;
 
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
-		if (IS_VALID(npc)) {
-			info = GetItemZAndStuff((objref *)&npc);
-			if (!(IS_KIND(info.flags, 4) ? 0 : IsLive((objref *)&npc)))
+		GetNpcIbo(&npc, i);
+		if (npc.valid()) {
+			info = GetItemZAndStuff(&npc);
+			if (!(IS_KIND(info.flags, 4) ? 0 : IsLive(&npc)))
 				continue;
-			if (!FLAG(Item_getQualityFlags((objref *)&npc), QUALITY_BUSY) && !IsNpcUnconscious((objref *)&npc)) {
-				dexterity = Npc_getDexterity((objref *)&npc);
+			if (!FLAG(Item_getQualityFlags(&npc), QUALITY_BUSY) && !IsNpcUnconscious(&npc)) {
+				dexterity = Npc_getDexterity(&npc);
 				if (movePoints[i] + dexterity < 56)
 					movePoints[i] += dexterity;
 				else
@@ -634,14 +639,13 @@ void Combat::addMovePoints()
 	}
 }
 
-
 int8_t Combat::isProtectee(int16_t n)
 {
-	int16_t npc;
+	objref npc;
 
-	GetNpcIbo((objref *)&npc, n);
-	if (IS_VALID(npc))
-		return leaders[NPC_ALIGNMENT(&npc)] == Item_getNpcNumber((objref *)&npc);
+	GetNpcIbo(&npc, n);
+	if (npc.valid())
+		return leaders[NPC_ALIGNMENT(&npc)] == Item_getNpcNumber(&npc);
 	return 0;
 }
 

@@ -22,8 +22,6 @@
 #define GRAPHICS_COLUMNS 40
 #define TEXT_COLUMNS 80
 #define GLYPH 8
-#define WIDTH PLAT_SCREEN_WIDTH
-#define SCREEN_BYTES (PLAT_SCREEN_WIDTH * PLAT_SCREEN_HEIGHT)
 #define TELETYPE_COLOUR 7
 #define BLANK_CELL 0x0720
 
@@ -64,17 +62,18 @@ static void show(void)
 }
 
 /* The BIOS's write character and attribute in mode 13h: the glyph in the colour on black, at
- * column * 8 + row * 2560 bytes into screen memory. */
+ * column * 8 and row * 8 in screen memory, whose rows are longer on a wide screen. */
 static void draw_glyph(int16_t x, int16_t y, uint8_t ch, uint8_t colour)
 {
 	uint8_t *screen = video_screen();
-	int32_t at = (int32_t) y * GLYPH * WIDTH + x * GLYPH;
+	int32_t width = video_screen_width();
+	int32_t at = y * GLYPH * width + x * GLYPH;
 
 	if (screen == NULL)
 		return;
-	for (int row = 0; row < GLYPH; row++, at += WIDTH) {
+	for (int row = 0; row < GLYPH; row++, at += width) {
 		for (int col = 0; col < GLYPH; col++) {
-			if (at + col < SCREEN_BYTES)
+			if (at + col < width * PLAT_SCREEN_HEIGHT)
 				screen[at + col] = VgaFont8[ch][row] & (0x80 >> col) ? colour : 0;
 		}
 	}
@@ -98,17 +97,18 @@ static void scroll_up(int16_t left, int16_t top, int16_t right, int16_t bottom, 
 		return;
 	}
 	uint8_t *screen = video_screen();
+	int32_t pitch = video_screen_width();
 
 	if (screen == NULL)
 		return;
 	if (right >= GRAPHICS_COLUMNS)
 		right = GRAPHICS_COLUMNS - 1;
 	for (int16_t y = top * GLYPH; y < (bottom + 1) * GLYPH && left <= right; y++) {
-		uint8_t *row = screen + y * WIDTH + left * GLYPH;
+		uint8_t *row = screen + y * pitch + left * GLYPH;
 		size_t width = (size_t) (right - left + 1) * GLYPH;
 
 		if (y < bottom * GLYPH && !clear)
-			memcpy(row, row + GLYPH * WIDTH, width);
+			memcpy(row, row + GLYPH * pitch, width);
 		else
 			memset(row, attribute, width);
 	}

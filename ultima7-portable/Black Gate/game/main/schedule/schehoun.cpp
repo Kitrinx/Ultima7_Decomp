@@ -20,11 +20,8 @@
 #include "combatai.h"
 #include "usehook.h"
 #include "script.h"
+#include "movepath.h"
 
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FLAG(v, m) ((uint8_t) ((v) & (m)))
 
 /*

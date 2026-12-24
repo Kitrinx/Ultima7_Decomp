@@ -635,8 +635,6 @@ U7Result u7_lift_function(const U7Function *function, const U7Cfg *cfg,
 		}
 
 		U7LiftedBlock *lifted_block = &out_lifted->blocks[b];
-		lifted_block->first = lifter.first;
-		lifted_block->statement_count = lifter.statement_count;
 		lifted_block->incoming_count = lifter.consumed_incoming;
 		out_lifted->consumed_incoming += lifter.consumed_incoming;
 		if (lifter.consumed_incoming > 0) {
@@ -671,6 +669,9 @@ U7Result u7_lift_function(const U7Function *function, const U7Cfg *cfg,
 			}
 			lifter.statement_count += 1U;
 		}
+
+		lifted_block->first = lifter.first;
+		lifted_block->statement_count = lifter.statement_count;
 
 		size_t left = lifter.depth > SEED ? lifter.depth - SEED : 0;
 		if (left > 0) {

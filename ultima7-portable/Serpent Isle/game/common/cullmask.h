@@ -7,7 +7,11 @@
 struct ShapeExtent;
 
 struct Coord;
-struct WorldMask;
+struct WorldMask {
+#ifdef __cplusplus
+	WorldMask();
+#endif
+};
 
 extern WorldMask *WorldMaskObject;
 extern int16_t OcclusionBoxX;

@@ -35,12 +35,12 @@
 #include "voolook.h"
 #include "ready.h"
 #include "weapons.h"
+#include "armor.h"
 #include "item.h"
-
-extern uint8_t Item_getQuality(objref *ref);
+#include "typelist.h"
 
 inline uint8_t IsReady(NPCRef &npc) { return CombatGroups.movePoints[npc.number()] >= 24 ? 1 : 0; }
-inline uint8_t CanAct(NPCRef &npc) { return Item_getQuality(&npc) != 9; }
+inline uint8_t CanAct(NPCRef &npc) { return Item_getQuality(&npc) != ATTACK_MANUAL; }
 inline uint8_t IsReady(NPCRef &&npc) { return IsReady(npc); }
 inline uint8_t CanAct(NPCRef &&npc) { return CanAct(npc); }
 
@@ -50,23 +50,6 @@ struct SpellbookRef : objref {
 };
 
 inline uint8_t SpellbookRef::selected() { return GetSpellbookBookmark(this); }
-
-struct WeaponRef {
-	int16_t index;
-	WeaponRef() {}
-	void operator=(int16_t n) { index = n; }
-	uint8_t isNull() { return index == 0; }
-};
-
-struct ArmorRef {
-	uint16_t index;
-	ArmorRef(uint16_t n) { index = n; }
-	uint8_t isNull() { return index == 0; }
-};
-
-extern "C" int16_t Item_greatestDeltaToItem(objref &ref, objref other);
-extern int16_t Item_greatestDeltaToCoords(objref &ref, CellCoord targetX, CellCoord targetY, uint16_t targetZ);
-extern uint8_t Item_getQualityFlags(objref *);
 
 inline int8_t AttackWithWeapon(objref actor, objref target, int16_t weapon)
 {
@@ -98,10 +81,11 @@ uint8_t Item_canBeOpened(objref object)
 		}
 	} else {
 		switch (object.type()) {
-		case 283: case 400: case 405: case 406: case 407:   /* desk, body, ship's hold, nightstand */
-		case 414: case 416: case 507: case 679: case 761:   /* body, drawers, corpse, spellbook */
-		case 762: case 778: case 799: case 800: case 801:   /* body, unsealed box, chest, backpack */
-		case 802: case 803: case 804: case 819: case 892:   /* bag, basket, crate, barrel, body */
+		case TYPE_DESK_NS: case TYPE_NPC_BODY_1: case TYPE_SHIPS_HOLD: case TYPE_NIGHTSTAND: case TYPE_DESK_EW:
+		case TYPE_NPC_BODY_2: case TYPE_DRAWERS_EW: case TYPE_CORPSES: case TYPE_DRAWERS_NS:
+		case TYPE_SPELLBOOK: case TYPE_CREATURE_BODY_2: case TYPE_LARGE_BODY: case TYPE_UNSEALED_BOX:
+		case TYPE_CHEST: case TYPE_BACKPACK: case TYPE_BAG: case TYPE_BASKET: case TYPE_CRATE:
+		case TYPE_BARREL: case TYPE_CREATURE_BODY_1:
 			allowed = 1;
 			break;
 		default:
@@ -174,7 +158,7 @@ void Use(objref *object, Coord x, Coord y, int16_t z)
 		if (!held.valid()) {
 			weaponIndex = -1;
 			needsAmmo = 0;
-		} else if (held.type() == 761) {   /* spellbook */
+		} else if (held.type() == TYPE_SPELLBOOK) {
 			if (object->valid()) {
 				if (Item_getQuality(&NPCRef(AvatarRef)) != 9 && object->isNpc())
 					Npc_setTarget(&NPCRef(AvatarRef), NPCRef(*object).number(), 1);
@@ -207,7 +191,7 @@ void Use(objref *object, Coord x, Coord y, int16_t z)
 			needsAmmo = details.ammo != -1 && (thrown || (details.uses != 2 && details.uses != 1));
 		}
 		if (object->multipart()) {
-			target = objref(GetStrangeMoverTarget(*object));
+			target = objref(GetMultipartTarget(*object));
 		} else {
 			target = *object;
 		}

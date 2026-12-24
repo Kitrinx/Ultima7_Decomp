@@ -61,7 +61,7 @@ void ConsoleWrite(const char *text)
 void ConsoleWriteAt(int16_t x, int16_t y, const char *text)
 {
 	plat_console_goto(x, y);
-	plat_console_write(text);
+	plat_console_cputs(text);
 	plat_log(text);
 	plat_log("\n");
 }

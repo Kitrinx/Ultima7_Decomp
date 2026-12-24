@@ -11,9 +11,7 @@
 #include "sprite.h"
 #include "look.h"
 
-#define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 
 /* bark the name of the item PickWorldItem returns */
 void far LookAtItem(void)
@@ -27,8 +25,8 @@ void far LookAtItem(void)
 		MouseState unusedState;
 
 		if (obj.valid()) {
-			type = TYPE(ITEM(obj.off));
-			counted = TYPE_CLASS(ITEM(obj.off)) == TYPE_CLASS_QUANTITY;
+			type = obj.type();
+			counted = TYPE_CLASS(obj) == TYPE_CLASS_QUANTITY;
 			if (!counted)
 				quantity = 0;
 			else

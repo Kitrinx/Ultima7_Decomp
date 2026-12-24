@@ -3,10 +3,13 @@
 
 struct Point {
 	int16_t x, y;
+#ifdef __cplusplus
 	Point(int16_t a, int16_t b) { set(a, b); }
 	Point *set(int16_t a, int16_t b) { x = a; y = b; return this; }
+#endif
 };
 
+#ifdef __cplusplus
 struct Rect : Point {
 	int16_t x1, y1;
 	Rect() : Point(0, 0) { x1 = 0; y1 = 0; }
@@ -23,5 +26,10 @@ struct Rect : Point {
 		return this;
 	}
 };
+#else
+struct Rect {
+	int16_t x, y, x1, y1;
+};
+#endif
 
 #endif

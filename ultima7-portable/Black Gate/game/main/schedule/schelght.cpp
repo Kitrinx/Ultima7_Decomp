@@ -17,23 +17,14 @@
 #include "sortitem.h"
 #include "search.h"
 #include "text.h"
-
-#define TYPE_LIGHT_SOURCE       336
-#define TYPE_LIT_LIGHT_SOURCE   338
-#define TYPE_LIT_LAMP           526
-#define TYPE_LAMP_POST          889
-#define TYPE_SPENT_LIGHT        997
+#include "movepath.h"
+#include "typelist.h"
 
 /* TEXT.FLX lines 1123-1128, less the 1024 GetGameText adds for group 1 */
 #define TEXT_BETTER             99  /* "Ah, 'tis better." and two more */
 #define TEXT_CAN_SEE            102 /* "I can see again!" */
 #define TEXT_NEED_NOT_BE_ON     103 /* "This need not be on." */
 #define TEXT_NEEDS_REPLACING    104 /* "This needs replacing." */
-
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 
 /*
  * Walk to the nearest lamp or light source that is in the wrong state for the hour, then use it:
@@ -67,11 +58,11 @@ void DoWorkCheckLight(objref *npc)
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
 		if (IsDaytime()) {
-			lampType = TYPE_LIT_LAMP;
-			sourceType = TYPE_LIT_LIGHT_SOURCE;
+			lampType = TYPE_LIT_LAMP_POST;
+			sourceType = TYPE_LIT_LIGHTSOURCE;
 		} else {
 			lampType = TYPE_LAMP_POST;
-			sourceType = TYPE_LIGHT_SOURCE;
+			sourceType = TYPE_LIGHTSOURCE;
 		}
 		workType = NPC(npc)->workType;
 		switch (workType) {
@@ -87,7 +78,7 @@ void DoWorkCheckLight(objref *npc)
 		}
 		FindNearestItem(&lamps, x, y, range, 0, lampType, 0xff, 0xff);
 		FindNearestItem(&sources, x, y, range, 0, sourceType, 0xff, 0xff);
-		FindNearestItem(&spent, x, y, range, 0, TYPE_SPENT_LIGHT, 0xff, 0xff);
+		FindNearestItem(&spent, x, y, range, 0, TYPE_SPENT_LIGHTSOURCE, 0xff, 0xff);
 		/* a lit light source in frame 7 or 9 is passed over for a lamp or a spent light */
 		lights[0] = objref(lamps);
 		lights[1] = objref(sources);
@@ -105,7 +96,7 @@ void DoWorkCheckLight(objref *npc)
 			Npc_popSchedule(npc, -1);
 			break;
 		}
-		if (nearest.type() == TYPE_LIT_LIGHT_SOURCE && (nearest.frame() == 7 || nearest.frame() == 9)) {
+		if (nearest.type() == TYPE_LIT_LIGHTSOURCE && (nearest.frame() == 7 || nearest.frame() == 9)) {
 			if (!lights[0].valid() && !lights[2].valid()) {
 				Npc_popSchedule(npc, -1);
 				break;
@@ -139,13 +130,13 @@ void DoWorkCheckLight(objref *npc)
 			Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, NPC(npc)->result, 0xff, 0xff);
 		if (ahead.found()) {
 			/* a spent light is swapped for a fresh one; anything else is switched with a use */
-			if (ahead.current.type() == TYPE_SPENT_LIGHT) {
+			if (ahead.current.type() == TYPE_SPENT_LIGHTSOURCE) {
 				x = Item_getX(ahead.current);
 				y = Item_getY(ahead.current);
 				z = GetItemZAndStuff(&ahead.current).z();
 				frame = ahead.current.frame();
 				Item_delete(&ahead.current);
-				CreateItem(&replacement, TypeFrame(IsDaytime() ? TYPE_LIGHT_SOURCE : TYPE_LIT_LIGHT_SOURCE),
+				CreateItem(&replacement, TypeFrame(IsDaytime() ? TYPE_LIGHTSOURCE : TYPE_LIT_LIGHTSOURCE),
 					x, y, z);
 				if (replacement.valid()) {
 					Item_setFrame(&replacement, frame);
@@ -159,15 +150,15 @@ void DoWorkCheckLight(objref *npc)
 				BarkLine(npc, GenerateRandomIntegerInRange(3) + TEXT_BETTER);
 			else if (RollChance(3)) {
 				switch ((uint16_t) NPC(npc)->result) {
-				case TYPE_LIGHT_SOURCE:
+				case TYPE_LIGHTSOURCE:
 				case TYPE_LAMP_POST:
 					BarkLine(npc, GenerateRandomIntegerInRange(1) + TEXT_CAN_SEE);
 					break;
-				case TYPE_LIT_LIGHT_SOURCE:
-				case TYPE_LIT_LAMP:
+				case TYPE_LIT_LIGHTSOURCE:
+				case TYPE_LIT_LAMP_POST:
 					BarkLine(npc, GenerateRandomIntegerInRange(1) + TEXT_NEED_NOT_BE_ON);
 					break;
-				case TYPE_SPENT_LIGHT:
+				case TYPE_SPENT_LIGHTSOURCE:
 					BarkLine(npc, GenerateRandomIntegerInRange(1) + TEXT_NEEDS_REPLACING);
 					break;
 				}

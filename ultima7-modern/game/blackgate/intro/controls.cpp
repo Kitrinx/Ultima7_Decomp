@@ -307,19 +307,19 @@ void MovingSprite::advance()
 		errorY += (endY - startY) % steps;
 		errorScale += (endScale - startScale) % steps;
 		errorAngle += (endAngle - startAngle) % steps;
-		if (abs(errorX) > steps) {
+		if (abs(errorX) >= steps) {
 			x += SIGN(errorX);
 			errorX -= SIGN(errorX) * steps;
 		}
-		if (abs(errorY) > steps) {
+		if (abs(errorY) >= steps) {
 			y += SIGN(errorY);
 			errorY -= SIGN(errorY) * steps;
 		}
-		if (abs(errorScale) > steps) {
+		if (abs(errorScale) >= steps) {
 			scale += SIGN(errorScale);
 			errorScale -= SIGN(errorScale) * steps;
 		}
-		if (abs(errorAngle) > steps) {
+		if (abs(errorAngle) >= steps) {
 			angle += SIGN(errorAngle);
 			errorAngle -= SIGN(errorAngle) * steps;
 		}

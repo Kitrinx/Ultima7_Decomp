@@ -102,6 +102,8 @@ void GameTimer::load(char *dir)
 		DosRead(h, -INT32_C(1), INT32_C(2), &ticks);
 		DosRead(h, -INT32_C(1), INT32_C(2), &days);
 		DosRead(h, -INT32_C(1), INT32_C(2), &rate);
+		if (rate == 0)  /* a damaged file; the clock divides by it */
+			rate = 1;
 	}
 	DosClose(h);
 }

@@ -17,6 +17,7 @@
 #include "keyring.h"
 #include "search.h"
 #include "uccomm12.h"
+#include "typelist.h"
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -90,9 +91,9 @@ void far UC_RemoveItemsInArea(Value *args)
 	objref current;
 	AreaSearch search;
 
-	if (type == 275) {
+	if (type == TYPE_EGG) {
 		FindItemInArea(&search, x0, y0, x1, y1, 16, type, -1, frame);
-		while ((unsigned char)(gItemTypeInfo[search.current.ptr()->typeFrame & 0x3ff].typeClass == TYPE_CLASS_EGG)) {
+		while ((unsigned char)(gItemTypeInfo[search.current.type()].typeClass == TYPE_CLASS_EGG)) {
 			if (search.current.frame() == frame) {
 				current = search.current;
 				FindItem(&search);

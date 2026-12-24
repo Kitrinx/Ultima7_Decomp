@@ -6,6 +6,13 @@
 
 struct ShapeLookup;
 
+/* How a monster fights: the attack mode it picks when it enters combat. */
+#define BEHAVIOR_FEARFUL    1   /* 20% nearest, 40% random, 40% flee */
+#define BEHAVIOR_PREDATORY  2   /* weakest */
+#define BEHAVIOR_AGGRESSIVE 3   /* 50% nearest, 50% random */
+#define BEHAVIOR_TACTICAL   4   /* 50% flank, 25% defend, 12.5% weakest, 12.5% strongest */
+#define BEHAVIOR_BERSERK    5   /* berserk */
+
 /* One MONSTERS.DAT record. */
 struct MonsterRecord {
 	int type;
@@ -20,7 +27,7 @@ struct MonsterRecord {
 		seeInvisible : 1;
 	unsigned char vulnerable, immune;
 	unsigned char extraFlags;       /* 0x20 no barks or loot bag, 0x40 no blood */
-	unsigned category : 3, unusedBits : 5;
+	unsigned behavior : 3, unusedBits : 5;
 	unsigned char equipment;
 	char unusedBytes[2];
 	int sound;

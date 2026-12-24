@@ -18,10 +18,9 @@
 #include "use.h"
 #include "type.h"
 #include "npcref.h"
+#include "typelist.h"
 
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
-#define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
+#define TYPE_CLASS(p) (gItemTypeInfo[(p).type()].typeClass)
 #define CLASS_FLAGS(p) (ItemTypeClassFlags[TYPE_CLASS(p)])
 
 void *operator new(unsigned);
@@ -64,16 +63,16 @@ void ContainerGump::initialize()
 {
 	int x = 0, y = 0;
 	int width, height;
-	switch (TYPE(ITEM(displayed.off))) {
-	case 802: kind = 1; shape = 1432; break;    /* bag */
-	case 801: kind = 3; shape = 1433; break;    /* backpack */
-	case 803: kind = 4; shape = 1434; break;    /* basket */
-	case 804: kind = 6; shape = 1424; break;    /* crate */
-	case 297: kind = 0; shape = 1487; break;
-	case 800: kind = 7; shape = 1441; break;    /* chest */
-	case 819: kind = 8; shape = 1431; break;    /* barrel */
-	case 405: kind = 9; shape = 1444; break;    /* ship's hold */
-	case 283: case 406: case 407: case 416: case 679:   /* desk, nightstand, drawers */
+	switch (displayed.type()) {
+	case TYPE_BAG: kind = 1; shape = 1432; break;
+	case TYPE_BACKPACK: kind = 3; shape = 1433; break;
+	case TYPE_BASKET: kind = 4; shape = 1434; break;
+	case TYPE_CRATE: kind = 6; shape = 1424; break;
+	case TYPE_HOLLOW_TREE: kind = 0; shape = 1487; break;
+	case TYPE_CHEST: kind = 7; shape = 1441; break;
+	case TYPE_BARREL: kind = 8; shape = 1431; break;
+	case TYPE_SHIPS_HOLD: kind = 9; shape = 1444; break;
+	case TYPE_DESK_NS: case TYPE_NIGHTSTAND: case TYPE_DESK_EW: case TYPE_DRAWERS_EW: case TYPE_DRAWERS_NS:
 		kind = 10; shape = 1445; break;
 	default: kind = 2; shape = 1471; break;
 	}
@@ -247,7 +246,7 @@ void ItemGrid::place(objref item, unsigned char *x, unsigned char *y, unsigned c
 		row = 0;
 		*reset = 0;
 	}
-	gShapeManager.getFrameSize(&width, &height, TYPE(ITEM(item.off)), FRAME(ITEM(item.off)));
+	gShapeManager.getFrameSize(&width, &height, item.type(), item.frame());
 	if (width < 0 || height < 0)
 		width = height = 0;
 	if (region.width() <= width || region.height() <= height) {
@@ -310,7 +309,7 @@ ItemNode *ItemGrid::find(int x, int y)
 {
 	ItemNode *node = 0;
 	while (List_stepBackward(&items, (DoubleLink **)&node)) {
-		if (gShapeManager.isCursorInBounds(TYPE(ITEM(node->object.off)), FRAME(ITEM(node->object.off)),
+		if (gShapeManager.isCursorInBounds(node->object.type(), node->object.frame(),
 			Point(region.x + node->x, region.y + node->y), Point(x, y))) return node;
 	}
 	return 0;
@@ -350,7 +349,7 @@ void ItemGrid::draw(View *target)
 	int width, height;
 	if (visible) {
 		while (List_stepForward(&items, (DoubleLink **)&node)) {
-			gShapeManager.getFrameSize(&width, &height, TYPE(ITEM(node->object.off)), FRAME(ITEM(node->object.off)));
+			gShapeManager.getFrameSize(&width, &height, node->object.type(), node->object.frame());
 			ShapeManager_drawItem(&gShapeManager, region.x + node->x, region.y + node->y, node->object, target);
 		}
 	}
@@ -375,7 +374,7 @@ unsigned char ItemGrid::accepts(objref moved, int x, int y)
 			node->object = objref(moved.off);
 			return 1;
 		}
-		if ((unsigned char)(CLASS_FLAGS(ITEM(target.off)) & CLASS_CONTENTS)) {
+		if ((unsigned char)(CLASS_FLAGS(target) & CLASS_CONTENTS)) {
 			destination = target;
 			nested = 1;
 		}

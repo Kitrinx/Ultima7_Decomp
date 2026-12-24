@@ -16,6 +16,7 @@
 #include "itembuf.h"
 #include "makemojo.h"
 #include "monsters.h"
+#include "combmode.h"
 #include "wihh.h"
 #include "sprite.h"
 #include "combat.h"
@@ -36,11 +37,8 @@
 #include "actitem.h"
 #include "worldpal.h"
 #include "rules.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CURRENT(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "typelist.h"
 #define NPC_FLAG(r, mask) ((uint8_t)((NPC(r)->status & (mask)) != 0))
-#define TYPE(rec) Item_shape(RecordItem(rec))
 #define VISIBLE(r) ((int8_t)(GetItemKind(r) == LOCATION_OFF_MAP) ? 0 : IsItemInCellWindow((r)->off))
 
 /* IsInCombat on a copy of the reference. */
@@ -51,37 +49,28 @@ inline uint8_t IsFighting(NPCRef r)
 }
 
 /* The U7NBUF.DAT file in a saved game: every NPC buffer and equip list. */
-struct NpcSaver : DataNode {
-	int16_t unused;
-	char *name();
-	void load(char *dir);
-	void save(char *dir);
-	void refresh(char *dir);
-};
-
-extern int16_t NpcItemRefs[];
-
 char *const U7NBufFileName = "U7NBUF.DAT";
 NpcSaver NpcBufferFile;
 
 void Npc_runSchedule(objref *who)
 {
-	if (CURRENT(who).kind <= 0)
+	if (CUR_SCHED(who).kind <= 0)
 		return;
-	if (CURRENT(who).kind >= 53)
+	if (CUR_SCHED(who).kind >= 53)
 		return;
-	if (WorkTypeHandlers[CURRENT(who).kind] == 0)
+	if (WorkTypeHandlers[CUR_SCHED(who).kind] == 0)
 		return;
 
 	int16_t x = Item_getX(*who);
 	int16_t y = Item_getY(*who);
-	int16_t type = TYPE(ITEM(who->off));
-	if (HasGoblinCamp() && (type == 744 || type == 354 || type == 691 || type == 478 || type == 725) &&
+	int16_t type = who->type();
+	if (HasGoblinCamp() && (type == TYPE_F_GOBLIN || type == TYPE_GOBLIN_KING || type == TYPE_GOBLIN
+		|| type == TYPE_IL_GOBLIN || type == TYPE_M_GOBLIN) &&
 		!IsNpcUnconscious(who) && x > 576 && x < 832 && y > 1200 && y < 1536) {
 		if (!GameScreen.isDark()) {
 			if (Item_greatestDeltaToItem(*who, AvatarRef) < 20) {
 				Npc_setSchedule(who, WORK_COMBAT);
-				CURRENT(who).state = 1;
+				CUR_SCHED(who).state = 1;
 				Npc_setTarget(&NPCRef(*who), Item_getNpcNumber(&AvatarRef), 1);
 				SpriteManager_barkOnItem(&gSpriteManager, who->off,
 					GetGameText(1, GenerateRandomIntegerInRange(2) + 198), 5, 15, 0);
@@ -91,7 +80,7 @@ void Npc_runSchedule(objref *who)
 		} else {
 			if (Item_greatestDeltaToItem(*who, AvatarRef) < 5) {
 				Npc_setSchedule(who, WORK_COMBAT);
-				CURRENT(who).state = 1;
+				CUR_SCHED(who).state = 1;
 				Npc_setTarget(&NPCRef(*who), Item_getNpcNumber(&AvatarRef), 1);
 				SpriteManager_barkOnItem(&gSpriteManager, who->off,
 					GetGameText(1, 198), 5, 15, 0);
@@ -102,7 +91,7 @@ void Npc_runSchedule(objref *who)
 	}
 	objref ref;
 	ref = objref(who->off);
-	(*WorkTypeHandlers[CURRENT(who).kind])(&ref);
+	(*WorkTypeHandlers[CUR_SCHED(who).kind])(&ref);
 }
 
 void Npc_clearTargets(objref *who)
@@ -120,7 +109,7 @@ void Npc_setSchedule(objref *who, int8_t activity)
 	objref other;
 	uint8_t bark;
 
-	if ((uint8_t)Item_isAvatar(who)) {
+	if (Item_isAvatar(who)) {
 		if (activity == WORK_FOLLOW_AVT)
 			ResetPartyFormation();
 		AvatarInCombat = activity == WORK_COMBAT;
@@ -130,11 +119,11 @@ void Npc_setSchedule(objref *who, int8_t activity)
 	NPC(who)->iVr[0] = -1;
 	NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh & ~0x20;
 	NPC(who)->currentSchedule = 0;
-	CURRENT(who).state = 0;
-	CURRENT(who).kind = activity;
-	CURRENT(who).x = 0;
-	CURRENT(who).y = 0;
-	CURRENT(who).counter = 0;
+	CUR_SCHED(who).state = 0;
+	CUR_SCHED(who).kind = activity;
+	CUR_SCHED(who).x = 0;
+	CUR_SCHED(who).y = 0;
+	CUR_SCHED(who).counter = 0;
 	NPC(who)->scheduleValue = 0;
 	NPC(who)->scheduleToggle = 0;
 	NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh | 1;
@@ -142,23 +131,22 @@ void Npc_setSchedule(objref *who, int8_t activity)
 		Item_setQuality(who, NPC(who)->defaultAttackMode);
 	} else {
 		grade = 0;
-		type = MonsterLookup.get(TYPE(ITEM(who->off)));
+		type = MonsterLookup.get(who->type());
+		uint8_t behavior = (uint8_t)(MonsterRecords.get(type)->behavior - 1);
 		for (; grade < 3; grade++) {
-			if (!GenerateRandomIntegerInRange(
-				CategoryAttackOdds[(uint8_t)(MonsterRecords.get(type)->category - 1)][grade]))
+			if (!GenerateRandomIntegerInRange(behavior < 5 ? BehaviorAttackOdds[behavior][grade] : 0))
 				break;
 		}
-		Item_setQuality(who,
-			CategoryAttackModes[(uint8_t)(MonsterRecords.get(type)->category - 1)][grade]);
-		NPC(who)->defaultAttackMode =
-			CategoryAttackModes[(uint8_t)(MonsterRecords.get(type)->category - 1)][grade];
+		uint8_t mode = behavior < 5 ? BehaviorAttackModes[behavior][grade] : ATTACK_NEAREST;
+		Item_setQuality(who, mode);
+		NPC(who)->defaultAttackMode = mode;
 	}
 	Npc_clearTargets(who);
 	if (activity == WORK_COMBAT) {
 		NPC(who)->typeFlagsHigh = NPC(who)->typeFlagsHigh & ~4;
 		NPC(who)->face = 0;
 		SelectWeapon(*who, 0, 0);
-		if (!(uint8_t)Item_isAvatar(who) && RollChance(3)) {
+		if (!Item_isAvatar(who) && RollChance(3)) {
 			if (NPC_FLAG(who, NPC_IN_PARTY) || (uint8_t)(NPC(who)->typeFlagsHigh & 0x40)) {
 				bark = 0;
 				for (i = 0; i < NPC_COUNT; i++) {
@@ -174,15 +162,15 @@ void Npc_setSchedule(objref *who, int8_t activity)
 				bark = 1;
 			int16_t monster = MonsterLookup.get(GetItemType(*who));
 		if (bark && !(uint8_t)(MonsterRecords.get(monster)->extraFlags & 0x20)) {
-			switch (TYPE(ITEM(who->off))) {
-			case 354:
-			case 478:
-			case 691:
-			case 725:
-			case 744:
+			switch (HasGoblins() ? who->type() : 0) {
+			case TYPE_GOBLIN_KING:
+			case TYPE_IL_GOBLIN:
+			case TYPE_GOBLIN:
+			case TYPE_M_GOBLIN:
+			case TYPE_F_GOBLIN:
 				SpriteManager_barkOnItem(&gSpriteManager, who->off, GetGameText(1, 218), 3, 15, 0);
 				break;
-			case 298:
+			case TYPE_PENGUIN:
 				SpriteManager_barkOnItem(&gSpriteManager, who->off, GetGameText(1, 230), 3, 15, 0);
 				break;
 			default:
@@ -194,10 +182,10 @@ void Npc_setSchedule(objref *who, int8_t activity)
 		}
 		ActionQueue.remove(who->off, 1, 0);
 		if (NPC(who)->workType == WORK_THIEF)
-			NPC(who)->setAlignment(2);
+			NPC(who)->setAlignment(ALIGNMENT_EVIL);
 		if (!NPC_FLAG(who, NPC_DEAD) && VISIBLE(who) &&
-			(GetAlignment(who) == 3 || GetAlignment(who) == 2)) {
-			if (!(int16_t)SpecialMusicPlaying)
+			(GetAlignment(who) == ALIGNMENT_CHAOTIC || GetAlignment(who) == ALIGNMENT_EVIL)) {
+			if (!SpecialMusicPlaying)
 				PlayMusic(SoundNumber(MUSIC_BATTLE));
 			CombatGroups.battleMusic = 1;
 		}
@@ -208,13 +196,23 @@ void Npc_setSchedule(objref *who, int8_t activity)
 
 void Npc_pushSchedule(objref *who, int8_t activity, int16_t x, int16_t y, int8_t counter)
 {
-	if (NPC(who)->currentSchedule < 5) {
-		NPC(who)->currentSchedule++;
-		CURRENT(who).kind = activity;
-		CURRENT(who).state = 0;
-		CURRENT(who).x = x;
-		CURRENT(who).y = y;
-		CURRENT(who).counter = counter;
+	NpcBuffer *npc = NPC(who);
+
+	if (npc->currentSchedule == 4) {
+		/* DOS wrote a sixth schedule one past the five: its first bytes are food and currentSchedule,
+		 * so the rest went to the first slot */
+		npc->food = activity;
+		npc->currentSchedule = 0;
+		npc->schedules[0].x = x;
+		npc->schedules[0].y = y;
+		npc->schedules[0].counter = counter;
+	} else if (npc->currentSchedule < 4) {
+		npc->currentSchedule++;
+		CUR_SCHED(who).kind = activity;
+		CUR_SCHED(who).state = 0;
+		CUR_SCHED(who).x = x;
+		CUR_SCHED(who).y = y;
+		CUR_SCHED(who).counter = counter;
 	}
 }
 
@@ -224,7 +222,7 @@ void Npc_popSchedule(objref *who, int16_t result)
 	if (NPC(who)->currentSchedule > 0) {
 		NPC(who)->currentSchedule--;
 		if (!IsFighting(*who))
-			CURRENT(who).state++;
+			CUR_SCHED(who).state++;
 	}
 }
 

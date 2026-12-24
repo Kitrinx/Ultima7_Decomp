@@ -11,8 +11,7 @@
 #include "item.h"
 #include "collide.h"
 #include "worldpal.h"
-
-extern objref AvatarRef;
+#include "npcref.h"
 
 inline int8_t IsNight()
 {

@@ -15,26 +15,21 @@
 #include "equip.h"
 #include "voonpc.h"
 #include "rules.h"
+#include "typelist.h"
 
 /* Saved records omit the live next link. */
 #define ITEM_DATA(off) ItemAt((off) + sizeof(int16_t))
 #define CONTENTS(off) ((Contents *)ItemAt(off))
-#define ITEM_TYPE(rec) Item_shape(RecordItem(rec))
-#define TYPE_CLASS(rec) (ShapeInfo(ITEM_TYPE(rec))->typeClass)
+#define TYPE_CLASS(rec) (ShapeInfo((rec).type())->typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define HAS_CONTENTS(rec) ((int8_t)(CLASS_FLAGS(rec) & CLASS_CONTENTS))
-#define IS_NPC(rec) ((int8_t)((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
-#define FRAME(rec) Item_frame(RecordItem(rec))
 
 #define MAX_STACK 100
-/* 2 to 5: the next item comes from game marker - 2 */
+/* 2 or 3: the next item comes from game marker - 2 */
 #define GAME_MARKER 2
 
 struct Contents {
 	int16_t first;
 };
-
-extern int16_t NpcItemRefs[];
 
 inline uint8_t IsInContainer(objref *r)
 {
@@ -54,10 +49,10 @@ int8_t MoveContents(objref *source, objref *dest)
 	objref current;
 	int16_t npc, i;
 
-	if (HAS_CONTENTS(ITEM(source->off)) && HAS_CONTENTS(ITEM(dest->off))) {
-		from = ITEM(source->off)->data.extra;
-		to = ITEM(dest->off)->data.extra;
-		if (IS_NPC(ITEM(source->off))) {
+	if (source->isContainer() && dest->isContainer()) {
+		from = source->ptr()->data.extra;
+		to = dest->ptr()->data.extra;
+		if (source->isNpc()) {
 			objref actor;
 			actor = objref(source->off);
 			npc = Item_getNpcNumber(&actor);
@@ -89,8 +84,9 @@ uint8_t CloneItem(objref *source)
 	uint16_t saved;
 	int16_t npc;
 
-	if (IS_NPC(ITEM(source->off))) {
-		CreateNpc(&copy, Item_typeFrame(*source), 0, 0, 0);
+	if (source->isNpc()) {
+		if (!CreateNpc(&copy, Item_typeFrame(*source), 0, 0, 0))
+			return 0;
 		npc = Item_getNpcNumber(&copy);
 		saved = GetCachedNpcBuffer(&NpcPool, npc)->nextFree;
 		/* The Pascal call fetched the clone's slot before the source lookup could evict it. */
@@ -111,8 +107,8 @@ uint8_t CloneItem(objref *source)
 		Item_setGameType(copy, Item_gameType(*source));
 		SetItemZAndStuff(&copy, GetItemZAndStuff(source));
 		Item_setHitPoints(&copy, Item_getHitPoints(source));
-		Item_storeQuantity(&copy, (uint8_t)Item_getQuantity(source));
-		Item_setQuality(&copy, (uint8_t)Item_getQuality(source));
+		Item_storeQuantity(&copy, Item_getQuantity(source));
+		Item_setQuality(&copy, Item_getQuality(source));
 		Item_setQualityFlags(&copy, Item_getQualityFlags(source));
 		Item_setQualityFlags(&copy, Item_getQualityFlags(&copy) & ~0x20);
 		if (Item_isOkayToTake(source)) {
@@ -127,12 +123,12 @@ uint8_t CloneItem(objref *source)
  * the quantity), and at most MAX_STACK together. */
 uint8_t CanStackWith(objref *first, objref second)
 {
-	int16_t type = ITEM_TYPE(ITEM(first->off));
+	int16_t type = first->type();
 	int16_t quantity;
 
-	if (ShapeInfo(type)->typeClass == TYPE_CLASS_QUANTITY && ITEM_TYPE(ITEM(second.off)) == (uint16_t)type &&
-		(HasQuantityFrames(type) || FRAME(ITEM(first->off)) == FRAME(ITEM(second.off)))) {
-		quantity = (uint8_t)Item_getQuantity(first) + (uint8_t)Item_getQuantity(&second);
+	if (ShapeInfo(type)->typeClass == TYPE_CLASS_QUANTITY && second.type() == (uint16_t)type &&
+		(HasQuantityFrames(type) || first->frame() == second.frame())) {
+		quantity = Item_getQuantity(first) + Item_getQuantity(&second);
 		if (quantity <= MAX_STACK) {
 			return 1;
 		}
@@ -144,7 +140,7 @@ uint8_t PlaceDraggedInContainer(objref *object, objref container)
 {
 	object->off = DetachedItems.off;
 	if (object->valid() && container.valid()) {
-		DetachedItems.off = ITEM(object->off)->next;
+		DetachedItems.off = object->ptr()->next;
 		objref last = GetContainedItem(&container);
 		if (!last.valid()) {
 			Item_linkIntoContainer(object, container);
@@ -154,8 +150,8 @@ uint8_t PlaceDraggedInContainer(objref *object, objref container)
 			while (last.next().valid()) {
 				last = last.next();
 			}
-			ITEM(last.off)->next = object->off;
-			ITEM(object->off)->next = 0;
+			last.ptr()->next = object->off;
+			object->ptr()->next = 0;
 		}
 		return 1;
 	}
@@ -173,7 +169,7 @@ void WriteItemRecord(objref *object, int16_t file)
 		length = GAME_MARKER + Item_gameType(*object);
 		DosWrite(file, -INT32_C(1), INT32_C(1), &length);
 	}
-	switch (CLASS_FLAGS(ITEM(object->off)) & CLASS_RECORDS) {
+	switch (CLASS_FLAGS(*object) & CLASS_RECORDS) {
 	case 0:
 		length = 6;
 		DosWrite(file, -INT32_C(1), INT32_C(1), &length);
@@ -184,14 +180,14 @@ void WriteItemRecord(objref *object, int16_t file)
 		length = 12;
 		DosWrite(file, -INT32_C(1), INT32_C(1), &length);
 		DosWrite(file, -INT32_C(1), INT32_C(4), ITEM_DATA(object->off));
-		extra = ITEM(object->off)->data.extra;
+		extra = object->ptr()->data.extra;
 		DosWrite(file, -INT32_C(1), INT32_C(8), ITEM(extra));
 		break;
 	case 3:
 		length = 18;
 		DosWrite(file, -INT32_C(1), INT32_C(1), &length);
 		DosWrite(file, -INT32_C(1), INT32_C(4), ITEM_DATA(object->off));
-		extra = ITEM(object->off)->data.extra;
+		extra = object->ptr()->data.extra;
 		DosWrite(file, -INT32_C(1), INT32_C(6), ITEM(extra));
 		extra = ITEM(extra)->data.extra;
 		DosWrite(file, -INT32_C(1), INT32_C(8), ITEM(extra));
@@ -212,8 +208,8 @@ void WriteItemTree(objref *object, int16_t file)
 		root.off = 0;
 	}
 	while (object->valid()) {
-		if (IS_NPC(ITEM(object->off)) || (int8_t)(TYPE_CLASS(ITEM(object->off)) == TYPE_CLASS_NONE)) {
-			object->off = ITEM(object->off)->next;
+		if (object->isNpc() || (int8_t)(TYPE_CLASS(*object) == TYPE_CLASS_NONE)) {
+			object->off = object->ptr()->next;
 		} else {
 			WriteItemRecord(object, file);
 			child = GetContainedItem(object);
@@ -222,9 +218,9 @@ void WriteItemTree(objref *object, int16_t file)
 			} else {
 				contained = IsInContainer(object);
 				parent = Item_getContainer(object);
-				for (object->off = ITEM(object->off)->next;
+				for (object->off = object->ptr()->next;
 					!object->valid();
-					object->off = ITEM(object->off)->next) {
+					object->off = object->ptr()->next) {
 					if (contained && parent != root) {
 						marker = 1;
 						DosWrite(file, -INT32_C(1), INT32_C(1), &marker);
@@ -253,34 +249,51 @@ void ReadItemRecord(objref *object, int16_t file, int16_t length, objref link, i
 	}
 	AllocateItemRecords(object, length / 6U);
 	if (!object->valid()) {
+		link.ptr()->next = 0;
 		return;
 	}
 	Item_setGameType(*object, game);
 	if (length == 6) {
 		MoveFarMemory(ITEM_DATA(object->off), data, 6);
-		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(ITEM(object->off))) != 1) {
+		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(*object)) != 1) {
 			ReportInvalidSaveGame();
 		}
 	} else if (length == 12) {
 		MoveFarMemory(ITEM_DATA(object->off), data, 4);
-		MoveFarMemory(ITEM(ITEM(object->off)->data.extra), data + 4, 8);
-		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(ITEM(object->off))) != 2) {
+		MoveFarMemory(ITEM(object->ptr()->data.extra), data + 4, 8);
+		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(*object)) != 2) {
 			ReportInvalidSaveGame();
 		}
 	} else {
 		MoveFarMemory(ITEM_DATA(object->off), data, 4);
-		extra = ITEM(object->off)->data.extra;
+		extra = object->ptr()->data.extra;
 		MoveFarMemory(ITEM(extra), data + 4, 6);
 		MoveFarMemory(ITEM(ITEM(extra)->data.extra), data + 10, 8);
-		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(ITEM(object->off))) != 3) {
+		if ((uint16_t)GetItemRecordCount(CLASS_FLAGS(*object)) != 3) {
 			ReportInvalidSaveGame();
 		}
 	}
-	ITEM(object->off)->next = 0;
-	ITEM(link.off)->next = object->off;
+	object->ptr()->next = 0;
+	link.ptr()->next = object->off;
 	if (IsOnMap(object)) {
 		Item_setLocationKind(object, mode);
 	}
+}
+
+/* Passes over the rest of a list to the 0 that ends it. */
+static void SkipItemTree(int16_t file)
+{
+	uint8_t length;
+	uint8_t data[18];
+
+	do {
+		if (DosRead(file, -INT32_C(1), INT32_C(1), &length) != INT32_C(1) || length > sizeof data) {
+			ReportInvalidSaveGame();
+		}
+		if (length >= 6) {
+			DosRead(file, -INT32_C(1), length, data);
+		}
+	} while (length != 0);
 }
 
 /* Reads what WriteItemTree wrote: into object's contents when mode is LOCATION_CONTAINED, else after
@@ -304,22 +317,27 @@ void ReadItemTree(objref *object, int16_t file, int16_t mode)
 		if (DosRead(file, -INT32_C(1), INT32_C(1), &length) != INT32_C(1)) {
 			ReportInvalidSaveGame();
 		}
-		if (ITEM_TYPE(ITEM(root.off)) == 581) {
+		if (root.type() == TYPE_OLD_MAN_WITH_CANE) {
 		}
-		if (length >= GAME_MARKER && length < GAME_MARKER + MAX_GAMES) {
+		if (length >= GAME_MARKER && length <= GAME_MARKER + GAME_SI) {
 			game = (GameType)(length - GAME_MARKER);
 		} else if (length == 0 || length == 1) {
 			if (parent == root) {
 				return;
 			}
-			ITEM(link.off)->next = 0;
+			link.ptr()->next = 0;
 			link = parent;
 			parent = Item_getContainer(&parent);
 		} else if ((int16_t)length == 6 || (int16_t)length == 12 || (int16_t)length == 18) {
-			if (ITEM_TYPE(ITEM(root.off)) == 581 && RepairsSavedShapes()) {
+			if (root.type() == TYPE_OLD_MAN_WITH_CANE && RepairsSavedShapes()) {
 				FixSavedShape = 1;
 			}
 			ReadItemRecord(object, file, length, link, mode, game);
+			if (!object->valid()) {
+				/* out of item records */
+				SkipItemTree(file);
+				return;
+			}
 			game = PlayedGame();
 			link = *object;
 			if (parent.valid()) {

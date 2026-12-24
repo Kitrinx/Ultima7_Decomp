@@ -5,6 +5,8 @@
 
 struct Action;
 
+#define ACTION_SLOTS    90
+
 /* Item scripts waiting to run, kept in order of when they are due. */
 struct ActionScheduler : DataNode {
 	int16_t count;
@@ -46,7 +48,7 @@ void RetargetItemScripts(uint16_t target, uint16_t replacement);
 void RunActionQueue();
 void DumpActionQueue();
 int16_t GetActionCount();
-int16_t IsActionQueueRoom();
+uint8_t IsActionQueueRoom();
 
 extern char *const ActionFileName;
 

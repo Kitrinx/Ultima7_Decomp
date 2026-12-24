@@ -12,6 +12,7 @@
 #include "debug.h"
 #include "random.h"
 #include "init.h"
+#include "savegame.h"
 #include "plat.h"
 #include <new>
 
@@ -93,7 +94,6 @@ int16_t SfxRelativeVolume[SFX_CHANNELS];
 uint16_t TimbreSize;
 TimbreRecord TimbreEntry;
 
-extern uint8_t SaveLoadActive;
 uint8_t IsAvatarDead();
 int16_t GetDominantHostileSide();
 
@@ -409,10 +409,8 @@ extern "C" void PlaySfx(uint8_t number, uint16_t volume, int16_t pan)
 			SfxNumbers[selected] = number;
 			SfxAge[selected] = SfxAgeCounter;
 			SfxAgeCounter++;
-		} else
-			goto done;
+		}
 	}
-done:
 	if (SfxAgeCounter > 65530) {
 		uint16_t minIndex = 0;
 		i = 0;

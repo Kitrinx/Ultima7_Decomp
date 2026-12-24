@@ -2,8 +2,7 @@
 #define U7MANAGE_H
 
 #include "lowlevel.h"
-
-struct RecordCache;
+#include "rescache.h"
 
 /* The shape manager's handles: the types (0-1023; below 150 ground tiles), then the records of
  * SPRITES.VGA, FONTS.VGA, FACES.VGA and GUMPS.VGA, eight whole files, and 40 blocks of its own
@@ -15,50 +14,6 @@ struct RecordCache;
 #define FIRST_FILE_BLOCK    1434
 #define FIRST_BLOCK         1442
 #define SHAPE_HANDLES       1482
-
-class CacheManager;
-
-/* A block in the memory pool: its handle, where its data sits and how big it is. */
-struct CacheEntry {
-	int16_t id;
-	int32_t data;
-	uint32_t size;
-	CacheEntry *previous;
-	CacheEntry *next;
-	CacheEntry *older;
-	CacheEntry *newer;
-};
-
-/* The memory pool the managers load into. */
-struct RecordCache {
-	struct {
-		int16_t capacity;
-		CacheEntry *entries, *free;
-	} entryPool;
-	uint32_t capacity;
-	CacheManager *manager;
-	uint32_t allocation;
-	uint32_t end;
-	CacheEntry *firstGap;
-	CacheEntry *first;
-	CacheEntry *mru;
-	int16_t count;
-	int32_t used;
-	int8_t checking;
-	uint32_t blocks() { return count; }
-	void charge(int32_t n) { used += n; }
-	int16_t percentage() { return UINT32_C(100) * used / capacity; }
-};
-
-void Cache_touchEntry(RecordCache *, CacheEntry *);
-void Cache_releaseEntry(RecordCache *, CacheEntry *);
-
-class CacheManager {
-public:
-	RecordCache *own;
-	virtual void setSlot(int16_t i, CacheEntry *p) = 0;
-	virtual void releaseSlot(int16_t i, CacheEntry *p, uint8_t keep) = 0;
-};
 
 /* A table of blocks, each loaded on demand by the derived class. */
 class ResourceManager : public CacheManager {
@@ -72,13 +27,15 @@ public:
 	void releaseSlot(int16_t i, CacheEntry *p, uint8_t keep);
 	virtual int32_t load(int16_t i) = 0;
 	virtual int32_t locate(int16_t i, int16_t j) = 0;
-	uint8_t loaded(int16_t i) { return slots[i] != 0; }
+	/* a number outside the table has no entry */
+	CacheEntry *slot(int16_t i) { return i >= 0 && i < count ? slots[i] : 0; }
+	uint8_t loaded(int16_t i) { return slot(i) != 0; }
 	uint8_t isCurrent() { return cur == own->mru->next; }
-	void need(int16_t i) { if (!loaded(i)) load(i); }
+	void need(int16_t i) { if (i >= 0 && i < count && !slots[i]) load(i); }
 	void use(int16_t i)
 	{
 		need(i);
-		cur = slots[i];
+		cur = slot(i);
 		if (cur == 0)
 			return;
 		if (!isCurrent())
@@ -93,27 +50,27 @@ public:
 	void find(int16_t i)
 	{
 		if (loaded(i)) {
-			cur = slots[i];
+			cur = slot(i);
 		} else {
 			use(i);
-			cur = slots[i];
+			cur = slot(i);
 		}
 	}
 	void select(int16_t i)
 	{
 		if (loaded(i)) {
-			cur = slots[i];
+			cur = slot(i);
 			if (!isCurrent())
 				Cache_touchEntry(own, cur);
 		} else {
 			use(i);
-			cur = slots[i];
+			cur = slot(i);
 		}
 	}
 	CacheEntry *entry(int16_t i)
 	{
 		use(i);
-		return slots[i];
+		return slot(i);
 	}
 	void evict(int16_t i)
 	{
@@ -123,12 +80,12 @@ public:
 	int32_t get(int16_t i)
 	{
 		need(i);
-		cur = slots[i];
+		cur = slot(i);
 		if (cur == 0)
 			return 0;
 		if (!isCurrent())
 			Cache_touchEntry(own, cur);
-		return cur->data;
+		return cur->address;
 	}
 };
 
@@ -148,7 +105,7 @@ public:
 	void drawTile(int16_t type, int16_t frame, int16_t x, int16_t y)
 	{
 		find(type);
-		DrawTile(cur->data + (frame << 6), x, y);
+		DrawTile(cur->address + (frame << 6), x, y);
 	}
 };
 
@@ -193,10 +150,12 @@ public:
 	int32_t frame(int16_t shape, int16_t f)
 	{
 		find(shape);
+		if (cur == 0)
+			return 0;
 		if (!IsTileShape(shape))
-			if (PeekLong(cur->data + (f + 1) * sizeof(int32_t)) == 0)
+			if (PeekLong(cur->address + (f + 1) * sizeof(int32_t)) == 0)
 				ShapeManager_reloadFrame(this, f);
-		return cur->data;
+		return cur->address;
 	}
 };
 

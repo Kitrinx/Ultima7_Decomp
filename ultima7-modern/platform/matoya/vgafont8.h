@@ -1,5 +1,5 @@
 /* The VGA BIOS 8x8 character set, code page 437: eight rows per character, the top row first,
- * the leftmost pixel in the high bit. */
+ * the leftmost pixel in the high bit. The same as FreeBSD's cp437-8x8 (see third_party/README.md). */
 #ifndef VGAFONT8_H
 #define VGAFONT8_H
 

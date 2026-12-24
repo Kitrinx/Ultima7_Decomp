@@ -20,7 +20,7 @@ struct Camera {
 	void toWorldCoords(int16_t x, int16_t y, Coord *outX, Coord *outY);
 	void moveTo(Coord x, Coord y);
 	void moveToItem(Coord x, Coord y, ItemId item);
-	void beginFrame();
+	void beginFrame(uint8_t still = 0);
 	void render();
 	void setTarget(objref item);
 };
@@ -44,6 +44,8 @@ int16_t IsOutOfSight(Coord x1, Coord y1, int16_t z1, Coord x2, Coord y2, int16_t
 void Camera_drawAt(Camera *self, CellCoord x, CellCoord y, uint8_t z);
 void Camera_drawAt(Camera *self, Coord x, Coord y, ItemId item);
 void DrawWorld(Camera *self);
+void DrawWorldStill(Camera *self);
+void DrawBargeOnItsWay(Camera *self, int16_t squaresLeft);
 void InitCamera(int16_t);
 void InitChunkCache(void);
 void InitMap(void);

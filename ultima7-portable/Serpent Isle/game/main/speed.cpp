@@ -8,7 +8,6 @@
 #include "systimer.h"
 #include "speed.h"
 
-
 uint32_t FrameTimeTotal = 0;
 uint32_t FrameCount = 0;
 Stopwatch FrameTimer;

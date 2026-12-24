@@ -8,10 +8,25 @@
 
 #define DEPTH_PITCH OcclusionPitch
 
-static int8_t DepthAt(int32_t cell) { return (int8_t) LinearGet8(cell); }
+/* Past linear memory DOS read open bus (0xff = -1), which never hides a non-negative depth. */
+static int8_t DepthAt(int32_t cell)
+{
+	return (uint32_t) cell < LinearSize ? (int8_t) LinearGet8(cell) : -1;
+}
+
+/* A depth cell in the occlusion mask, or -1 (DOS open-bus 0xff) outside it. */
+static int8_t MaskDepth(int32_t y, int32_t x)
+{
+	if ((uint32_t) y >= OCCLUSION_MASK_ROWS || (uint32_t) x >= (uint32_t) DEPTH_PITCH)
+		return -1;
+	int32_t row = (int32_t) LinearGet32(OcclusionRows + y * 4);
+	return DepthAt(row + x);
+}
 
 void RaiseDepth(int32_t cell, int16_t depth)
 {
+	if ((uint32_t) (cell - OcclusionMask) >= (uint32_t) OcclusionMaskSize)
+		return;
 	if ((int8_t) depth > DepthAt(cell))
 		LinearPut8(cell, (uint8_t) depth);
 }
@@ -61,35 +76,32 @@ int16_t IsBelowDepthCorners(int32_t cell, int16_t depth, uint16_t cols, uint16_t
  * base. Halves OcclusionBoxHeight and takes half off OcclusionBoxLength on the way. */
 uint8_t IsShapeHidden(void)
 {
-	int32_t rows = OcclusionRows + (uint16_t) OcclusionBoxY * 4;
-	int32_t row = (int32_t) LinearGet32(rows);
-	uint16_t x = OcclusionBoxX;
+	int32_t y = OcclusionBoxY;
+	int32_t x = OcclusionBoxX;
 	uint16_t half;
 	int8_t depth;
 
 	depth = (int8_t) (OcclusionBoxHeight + OcclusionBoxZ);
 	OcclusionBoxHeight = (uint16_t) OcclusionBoxHeight >> 1;
-	if (depth >= DepthAt(row + x))
+	if (depth >= MaskDepth(y, x))
 		return 0;
-	x += OcclusionBoxWidth;
-	if (depth >= DepthAt(row + x))
+	x += (uint16_t) OcclusionBoxWidth;
+	if (depth >= MaskDepth(y, x))
 		return 0;
 	half = (uint16_t) OcclusionBoxLength >> 1;
 	OcclusionBoxLength -= half;
-	rows += (uint16_t) (half << 2);
-	row = (int32_t) LinearGet32(rows);
+	y += half;
 	x -= (uint16_t) OcclusionBoxWidth >> 1;
 	depth = (int8_t) (depth - OcclusionBoxHeight);
-	if (depth >= DepthAt(row + x))
+	if (depth >= MaskDepth(y, x))
 		return 0;
-	rows += (uint16_t) (OcclusionBoxLength << 2);
-	row = (int32_t) LinearGet32(rows);
+	y += (uint16_t) OcclusionBoxLength;
 	x = OcclusionBoxX;
 	depth = (int8_t) OcclusionBoxZ;
-	if (depth >= DepthAt(row + x))
+	if (depth >= MaskDepth(y, x))
 		return 0;
-	x += OcclusionBoxWidth;
-	if (depth >= DepthAt(row + x))
+	x += (uint16_t) OcclusionBoxWidth;
+	if (depth >= MaskDepth(y, x))
 		return 0;
 	return 1;
 }
@@ -97,10 +109,10 @@ uint8_t IsShapeHidden(void)
 /* All four cells of a 2x2 block are nonzero. */
 int16_t IsDepthBlockSet(int32_t cell)
 {
-	if (LinearGet8(cell) == 0 || LinearGet8(cell + 1) == 0)
+	if (DepthAt(cell) == 0 || DepthAt(cell + 1) == 0)
 		return 0;
 	cell += DEPTH_PITCH;
-	if (LinearGet8(cell) == 0 || LinearGet8(cell + 1) == 0)
+	if (DepthAt(cell) == 0 || DepthAt(cell + 1) == 0)
 		return 0;
 	return 1;
 }

@@ -1,6 +1,8 @@
 #ifndef MAPVIEW_H
 #define MAPVIEW_H
 
+#include "arena.h"
+#include "dosio.h"
 #include "chunk.h"
 #include "coord.h"
 #include "objref.h"
@@ -79,5 +81,14 @@ extern ItemRecord *PaintItemRecord;
 extern ItemSnapshot *PaintItemCopy;
 extern int16_t PaintFrameCount;
 extern int16_t PaintFrame;
+
+/* DOS indexed CellBuffer as a 16-bit far pointer, wrapping the 16-bit offset within its segment. */
+inline uint16_t CellBufferAt(int16_t row, int16_t col)
+{
+	uint32_t base = PointerToLinear(CellBuffer);
+	uint16_t offset = (uint16_t)((base & 0xf) + (uint16_t)row * sizeof(CellRow)
+		+ (uint16_t)col * sizeof(uint16_t));
+	return LinearGet16((int32_t)((base & ~UINT32_C(0xf)) + offset));
+}
 
 #endif

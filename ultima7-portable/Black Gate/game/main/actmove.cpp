@@ -33,9 +33,7 @@
 #include "voolook.h"
 #include "search.h"
 #include "actmove.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
 
 extern uint8_t Item_moveIntoContainer(objref *ref, objref container);
 extern Coord Item_getX(objref &);
@@ -43,7 +41,6 @@ extern Coord Item_getY(objref &);
 extern uint8_t Item_getQualityFlags(objref *);
 extern "C" int16_t Item_greatestDeltaToItem(objref &, objref);
 extern uint8_t Item_move(objref *, CellCoord, CellCoord);
-extern int16_t DiscardedPathLength[2];
 
 inline uint8_t GetScheduleKind(objref *p) { return CUR_SCHED(p).kind; }
 inline uint8_t GetScheduleState(objref *p) { return CUR_SCHED(p).state; }

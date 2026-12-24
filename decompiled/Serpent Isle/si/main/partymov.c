@@ -25,7 +25,6 @@
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define NPC(p) GetNpcBufferForIbo(p)
-#define ITEM(r) ((ItemRecord far *)MK_FP(ItemBufferSegment, (r).off))
 
 /* PartyMemberFlags bits. */
 #define MEMBER_STEPPED  1   /* moved this turn */
@@ -275,7 +274,7 @@ char far CanReachLeader(Coord x, Coord y, char z, char member, Coord leaderX, Co
 	char dir;
 	char other;
 	char result = 0;
-	unsigned shape = ITEM(PartyMembers[member])->typeFrame;
+	unsigned shape = PartyMembers[member].ptr()->typeFrame;
 	unsigned char typeFlags = GetNpcBufferForIbo(&PartyMembers[member])->typeFlags;
 
 	switch (DISTANCE(x, y, leaderX, leaderY)) {
@@ -317,7 +316,7 @@ void far StepAroundMember(char first, char member, char avoid)
 	Coord tx = Item_getX(PartyMembers[head]) + (SLOT_X(member) - SLOT_X(head));
 	Coord ty = Item_getY(PartyMembers[head]) + (SLOT_Y(member) - SLOT_Y(head));
 	char direction = DirectionBySign[GetSign(GetDelta(tx, x)) + 1][GetSign(GetDelta(ty, y)) + 1];
-	const TypeFrame shape = ITEM(PartyMembers[member])->typeFrame;
+	const TypeFrame shape = PartyMembers[member].ptr()->typeFrame;
 	unsigned char flags = GetNpcBufferForIbo(&PartyMembers[member])->typeFlags;
 
 	for (char i = 0; i < 8; i++) {
@@ -329,7 +328,7 @@ void far StepAroundMember(char first, char member, char avoid)
 			Item_forceMove(&PartyMembers[member], d, (char) result);
 			unsigned other = CheckMove(Item_getX(PartyMembers[first]),
 				Item_getY(PartyMembers[first]), Item_getZ(&PartyMembers[first]),
-				TypeFrame(ITEM(PartyMembers[first])->typeFrame), avoid, 1,
+				TypeFrame(PartyMembers[first].ptr()->typeFrame), avoid, 1,
 				GetNpcBufferForIbo(&PartyMembers[first])->typeFlags);
 			Item_forceMove(&PartyMembers[first], avoid, (char) other);
 			return;
@@ -404,7 +403,7 @@ char far ChooseFollowStep(char member, char head, char direction, char *outDir, 
 		best = 2;
 		*outDir = -1;
 	}
-	unsigned shape = ITEM(m)->typeFrame;
+	unsigned shape = m.ptr()->typeFrame;
 	unsigned char typeFlags = NPC(&m)->typeFlags;
 	for (dir = 0; dir < 8; dir++) {
 		flags = CheckMove(mx, my, memberZ, shape, dir, 1, typeFlags);
@@ -473,7 +472,7 @@ char far MoveParty(char direction)
 
 	x = Item_getX(PartyMembers[0]);
 	y = Item_getY(PartyMembers[0]);
-	unsigned shape = ITEM(PartyMembers[0])->typeFrame;
+	unsigned shape = PartyMembers[0].ptr()->typeFrame;
 
 	SeparateDownedMembers();
 	RemovePartyFromCollision();

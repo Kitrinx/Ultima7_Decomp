@@ -23,8 +23,6 @@
 #include "text.h"
 #include "rules.h"
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FLAG(v, m) ((uint8_t) ((v) & (m)))
 
 /* Black Gate's approach: an NPC that cannot see the invisible Avatar, or reach him, loiters; one on

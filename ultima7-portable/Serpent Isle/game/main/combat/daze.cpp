@@ -26,17 +26,7 @@
 #include "collide.h"
 #include "search.h"
 #include "daze.h"
-
-struct MonsterRef {
-	int16_t index;
-	MonsterRef(int16_t n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-};
-struct ScriptBuffer {
-	uint8_t length;
-	uint8_t data[127];
-	ScriptBuffer() { length = 1; }
-};
+#include "typelist.h"
 
 inline uint8_t ItemTop(objref *r) { return Item_getZ(r) + gItemTypeInfo[r->type()].height; }
 
@@ -50,7 +40,7 @@ int16_t SplitCreature(objref ref)
 	while (1) {
 		int16_t z;
 
-		if ((uint8_t)gItemTypeInfo[ref.type()].strangeMovement && HasEvenCellPlacement(ref.type())) {
+		if ((uint8_t)gItemTypeInfo[ref.type()].multipart && HasEvenCellPlacement(ref.type())) {
 			x = Coord((int16_t)Item_getX(ref) - (1 - GenerateRandomIntegerInRange(3)) * 2);
 			y = Coord((int16_t)Item_getY(ref) - (1 - GenerateRandomIntegerInRange(3)) * 2);
 		} else {
@@ -90,15 +80,15 @@ uint8_t FallToGround(objref ref)
 
 uint8_t PutToSleep(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x80) || HasStatus(&ref, 0x8000) || (PowerAvatar && (uint8_t)Item_isAvatar(&ref)))
+	if (HasStatus(&ref, 0x80) || HasStatus(&ref, 0x8000) || (PowerAvatar && Item_isAvatar(&ref)))
 		return 0;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((uint8_t)monster->powerSafe || (uint8_t)monster->sleepSafe)
 		return 0;
-	if (ref.type() == 529 /* slime */) {
+	if (ref.type() == TYPE_SLIME) {
 		LayDown(ref, 0);
 	} else {
-		ScriptBuffer script;
+		Script script;
 
 		ActionQueue.remove(ref.off, 1, 0);
 		AppendScriptByte(&script.length, SCRIPT_STAND_FRAME);
@@ -119,7 +109,7 @@ void ApplyCharm(objref *ref, uint8_t mode)
 
 void ApplyCurse(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x200) || (PowerAvatar && (uint8_t)Item_isAvatar(&ref)))
+	if (HasStatus(&ref, 0x200) || (PowerAvatar && Item_isAvatar(&ref)))
 		return;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((uint8_t)monster->powerSafe || (uint8_t)monster->curseSafe)
@@ -129,7 +119,7 @@ void ApplyCurse(NPCRef ref)
 
 uint8_t ApplyPoison(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x2000) || (PowerAvatar && (uint8_t)Item_isAvatar(&ref)))
+	if (HasStatus(&ref, 0x2000) || (PowerAvatar && Item_isAvatar(&ref)))
 		return 0;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((uint8_t)monster->poisonSafe)
@@ -140,7 +130,7 @@ uint8_t ApplyPoison(NPCRef ref)
 
 void ApplyParalysis(NPCRef ref)
 {
-	if (HasStatus(&ref, 0x1000) || (PowerAvatar && (uint8_t)Item_isAvatar(&ref)))
+	if (HasStatus(&ref, 0x1000) || (PowerAvatar && Item_isAvatar(&ref)))
 		return;
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((uint8_t)monster->powerSafe || (uint8_t)monster->paralysisSafe)

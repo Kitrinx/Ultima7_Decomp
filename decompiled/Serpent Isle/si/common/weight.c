@@ -7,11 +7,9 @@
 #include "memapi.h"
 #include "npcref.h"
 #include "type.h"
+#include "typelist.h"
 
 #define TYPE_COUNT 1024
-
-#define GOLD_COIN 644
-#define REAGENT 842
 
 /* weight and bulk of a type */
 struct WeightVolume {
@@ -43,7 +41,8 @@ int far Item_getWeight(objref item)
 	weight = GetItemTypeWeight(type);
 	if (stackable) {
 		weight *= Item_getQuantity(&item);
-		if (type == GOLD_COIN || type == REAGENT || type == 951 || type == 948 || type == 952)
+		if (type == TYPE_GOLD_COINS || type == TYPE_REAGENT || type == TYPE_MONITOR_MONEY
+			|| type == TYPE_FAWN_MONEY || type == TYPE_MOON_MONEY)
 			weight /= 10;
 		if (weight == 0)
 			weight = 1;

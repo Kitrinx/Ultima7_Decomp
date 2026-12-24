@@ -9,6 +9,7 @@
 #include "main.h"
 #include "preload.h"
 #include "u7manage.h"
+#include "typelist.h"
 
 int16_t GameMain(int16_t argc, char **argv)
 {
@@ -22,7 +23,7 @@ int16_t GameMain(int16_t argc, char **argv)
 		AvatarDontMove = 0;
 	}
 	if (AvatarDontMove != 0) {
-		RemapShapeRecord(721, 239);
+		RemapShapeRecord(TYPE_M_AVATAR, TYPE_BLANK);
 	}
 	MainGameLoop();
 	ShutDown();

@@ -174,10 +174,10 @@ MouseState *CopyMouseAction(MouseState *e)
 	return e;
 }
 
-/* Reports a pointer move as an event of its own. */
+/* Reports a pointer move as an event of its own. X has two columns to a pixel: half a pixel is no move. */
 uint8_t CheckPointerMoved(void)
 {
-	if (GetMouseX() != LastMouseAction.x || GetMouseY() != LastMouseAction.y) {
+	if (GetMouseX() >> 1 != LastMouseAction.x >> 1 || GetMouseY() != LastMouseAction.y) {
 		LastMouseAction.action = MOUSE_MOVE;
 		LastMouseAction.x = GetMouseX();
 		LastMouseAction.y = GetMouseY();

@@ -13,11 +13,9 @@
 #include "sortitem.h"
 #include "search.h"
 #include "script.h"
+#include "movepath.h"
+#include "typelist.h"
 
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 /* a seat's frame gives the way it faces, in quarter turns */
 #define SEAT_FACING(ref) ((Item_frame(ref) & 3) * 2)
 
@@ -33,7 +31,7 @@ void DoWorkSit(objref *npc)
 	AreaSearch seats, anchor, selected, unusedSearch;
 
 	result = 2;
-	type = 873 /* chair */;
+	type = TYPE_CHAIR;
 	switch (CUR_SCHED(npc).state) {
 	case 0:
 		if (CUR_SCHED(npc).x == -1) {
@@ -57,7 +55,7 @@ void DoWorkSit(objref *npc)
 				if (result == 1)
 					return;
 			}
-			type = 292 /* seat */;
+			type = TYPE_CHAIR_IMMOBILE;
 		}
 		Npc_popSchedule(npc, -1);
 		break;
@@ -102,7 +100,7 @@ void DoWorkSit(objref *npc)
 					return;
 				FindItem(&seats);
 			}
-			type = 292 /* seat */;
+			type = TYPE_CHAIR_IMMOBILE;
 		}
 		Npc_popSchedule(npc, -1);
 		break;

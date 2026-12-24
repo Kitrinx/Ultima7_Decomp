@@ -19,6 +19,37 @@ struct NPCRef : objref {
 	uint8_t intelligence();
 	uint8_t combat();
 	uint8_t unconscious();
+	void charm(uint8_t side);
+	void uncharm();
+	void wakeUp();
+	uint8_t invisible();
+	uint8_t hasMetFlag();
+	void setMetFlag();
+	void clearMetFlag();
+	uint8_t hasTournamentFlag();
+	void setTournamentFlag();
+	void clearTournamentFlag();
+	uint8_t hasZombieFlag();
+	void setZombieFlag();
+	void clearZombieFlag();
+	uint8_t hasNoCastFlag();
+	void setNoCastFlag();
+	void clearNoCastFlag();
+	uint8_t hasPolymorphFlag();
+	void setPolymorphFlag();
+	void clearPolymorphFlag();
+	uint8_t hasCombatLowFlag();
+	void setCombatLowFlag();
+	void clearCombatLowFlag();
+	uint8_t hasReadFlag();
+	void setReadFlag();
+	void clearReadFlag();
+	uint8_t hasPetraFlag();
+	void setPetraFlag();
+	void clearPetraFlag();
+	uint8_t hasFreezeFlag();
+	void setFreezeFlag();
+	void clearFreezeFlag();
 };
 
 void Item_moveOffMap(objref *ref);
@@ -27,7 +58,7 @@ uint8_t Npc_isMale(objref *ref);
 
 void Npc_freeNumber(objref *ref);
 void Npc_freeMonsterNumber(objref *ref);
-int16_t Item_isAvatar(objref *ref);
+uint8_t Item_isAvatar(objref *ref);
 int16_t Item_getNpcNumber(objref *ref);
 uint8_t IsNpcUnconscious(objref *ref);
 void Npc_changeFood(objref *ref, int8_t amount);
@@ -116,5 +147,42 @@ uint8_t Npc_packedManaUpperRange(objref *ref);
 uint8_t Npc_packedManaHighRange(objref *ref);
 uint8_t Npc_getMagic(objref *ref);
 void Npc_setMagic(objref *ref, uint8_t value);
+
+void CharmNpc(objref *npc, uint8_t side);
+void UncharmNpc(objref *npc);
+void WakeUpNpc(objref *npc);
+uint8_t Item_getQualityFlags(objref *ref);
+
+inline void NPCRef::charm(uint8_t side) { CharmNpc(this, side); }
+inline void NPCRef::uncharm() { UncharmNpc(this); }
+inline void NPCRef::wakeUp() { WakeUpNpc(this); }
+inline uint8_t NPCRef::invisible() { return Item_getQualityFlags(this) & 1; }
+inline uint8_t NPCRef::hasMetFlag() { return Npc_hasMetFlag(this); }
+inline void NPCRef::setMetFlag() { Npc_setMetFlag(this); }
+inline void NPCRef::clearMetFlag() { Npc_clearMetFlag(this); }
+inline uint8_t NPCRef::hasTournamentFlag() { return Npc_hasTournamentFlag(this); }
+inline void NPCRef::setTournamentFlag() { Npc_setTournamentFlag(this); }
+inline void NPCRef::clearTournamentFlag() { Npc_clearTournamentFlag(this); }
+inline uint8_t NPCRef::hasZombieFlag() { return Npc_hasZombieFlag(this); }
+inline void NPCRef::setZombieFlag() { Npc_setZombieFlag(this); }
+inline void NPCRef::clearZombieFlag() { Npc_clearZombieFlag(this); }
+inline uint8_t NPCRef::hasNoCastFlag() { return Npc_hasNoCastFlag(this); }
+inline void NPCRef::setNoCastFlag() { Npc_setNoCastFlag(this); }
+inline void NPCRef::clearNoCastFlag() { Npc_clearNoCastFlag(this); }
+inline uint8_t NPCRef::hasPolymorphFlag() { return Npc_hasPolymorphFlag(this); }
+inline void NPCRef::setPolymorphFlag() { Npc_setPolymorphFlag(this); }
+inline void NPCRef::clearPolymorphFlag() { Npc_clearPolymorphFlag(this); }
+inline uint8_t NPCRef::hasCombatLowFlag() { return Npc_hasCombatLowFlag(this); }
+inline void NPCRef::setCombatLowFlag() { Npc_setCombatLowFlag(this); }
+inline void NPCRef::clearCombatLowFlag() { Npc_clearCombatLowFlag(this); }
+inline uint8_t NPCRef::hasReadFlag() { return Npc_hasReadFlag(this); }
+inline void NPCRef::setReadFlag() { Npc_setReadFlag(this); }
+inline void NPCRef::clearReadFlag() { Npc_clearReadFlag(this); }
+inline uint8_t NPCRef::hasPetraFlag() { return Npc_hasPetraFlag(this); }
+inline void NPCRef::setPetraFlag() { Npc_setPetraFlag(this); }
+inline void NPCRef::clearPetraFlag() { Npc_clearPetraFlag(this); }
+inline uint8_t NPCRef::hasFreezeFlag() { return Npc_hasFreezeFlag(this); }
+inline void NPCRef::setFreezeFlag() { Npc_setFreezeFlag(this); }
+inline void NPCRef::clearFreezeFlag() { Npc_clearFreezeFlag(this); }
 
 #endif

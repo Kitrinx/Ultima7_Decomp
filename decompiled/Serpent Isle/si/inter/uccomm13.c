@@ -13,9 +13,9 @@
 
 inline void SetItemType(objref *r, int type)
 {
-	unsigned frame = (ITEM(r->off)->typeFrame & 0xfc00) >> 10;
-	ITEM(r->off)->setTypeFrame(type);
-	ITEM(r->off)->asTypeFrame().setFlipFrame(frame);
+	unsigned frame = (r->ptr()->typeFrame & 0xfc00) >> 10;
+	r->ptr()->setTypeFrame(type);
+	r->ptr()->getTypeFrame().setFlipFrame(frame);
 }
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
@@ -32,7 +32,7 @@ void far UC_SetItemShape(Value *args, Value *)
 	objref item = obj;
 	int type = newType & 0x3ff;
 
-	if (CLASS_FLAGS(ITEM(item.off)->typeFrame) == CLASS_FLAGS(type)) {
+	if (CLASS_FLAGS(item.ptr()->typeFrame) == CLASS_FLAGS(type)) {
 		if (!IsContained(&item)) {
 			x = Item_getX(item);
 			y = Item_getY(item);

@@ -25,15 +25,15 @@
 #include "mapview.h"
 #include "maps.h"
 #include "eggspawn.h"
+#include "item.h"
+#include "combmode.h"
 
-#define ITEM(r) ((struct ItemRecord *) ItemAt((r).off))
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
-#define IS_CLASS(r, c) ((int8_t) (TYPE_CLASS(ITEM(r)) == (c)))
+extern "C" void Egg_activate(objref, uint8_t);
+
+#define TYPE_CLASS(p) (gItemTypeInfo[(p).type()].typeClass)
+#define IS_CLASS(r, c) ((int8_t) (TYPE_CLASS(r) == (c)))
 #define IS_VALID(n) ((int8_t) ((n) != 0))
-#define NPC(r) GetNpcBufferForIbo(r)
-#define CUR_SCHED(r) (NPC(r)->schedules[NPC(r)->currentSchedule])
-#define IS_NPC(r) ((int8_t) ((ItemTypeClassFlags[TYPE_CLASS(ITEM(r))] & CLASS_NPC) != 0))
+#define IS_NPC(r) ((int8_t) ((ItemTypeClassFlags[TYPE_CLASS(r)] & CLASS_NPC) != 0))
 
 /* How far a lies past b, counting forward round the map. */
 inline Coord ForwardDelta(const Coord &a, const Coord &b)
@@ -48,8 +48,6 @@ struct IfixEntry {
 	uint16_t typeFrame;
 };
 
-extern int16_t ChunkItemLists[4][16][16];
-
 /* One of four cached U7IFIX region files, reused oldest first. */
 struct IfixCache : VoodooFlex {
 	uint8_t chunk;
@@ -57,16 +55,6 @@ struct IfixCache : VoodooFlex {
 	IfixCache() { chunk = 255; age = 255; }
 	void markUsed();
 };
-
-extern int16_t FindRegionSlot(Loc, Loc);
-extern objref GetContainedItem(objref *);
-extern int8_t Item_spillContents(objref *ref);
-extern int8_t Item_delete(objref *ref);
-extern "C" void Egg_activate(objref, uint8_t);
-extern uint8_t Item_getQuality(objref *ref);
-extern void Item_setQuality(objref *, int8_t);
-extern uint8_t CreateItem(objref *, TypeFrame);
-extern uint8_t CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int16_t);
 
 char *IfixFileFormat = "u7ifix%02x";
 char *IfixFilePattern = "u7ifix*.";
@@ -157,19 +145,19 @@ void LoadChunkItems(Coord x, Coord y, WorldView *map)
 			if (IS_CLASS(ref, TYPE_CLASS_EGG) && RemoteViewActive == 0) {    /* an egg */
 				objref egg = ref;
 
-				if ((int8_t)Egg_rollChance((EggRecord *) ItemAt(ITEM(egg)->data.extra)))
+				if ((int8_t)Egg_rollChance((EggRecord *) ItemAt(egg.ptr()->data.extra)))
 					Egg_activate(egg, 0);
 			}
 			if (IS_NPC(ref)) {
 				npc = ref;
 				if (!IsDead(&npc) && NPC(&npc)->workType == WORK_COMBAT) {
 					/* evil or chaotic */
-					if ((alignment = (uint8_t) ((NPC(&npc)->status & 0x18) >> 3)) == 2 || alignment == 3) {
+					if ((alignment = (uint8_t) ((NPC(&npc)->status & 0x18) >> 3)) == ALIGNMENT_EVIL || alignment == ALIGNMENT_CHAOTIC) {
 						uint8_t oldMode = Item_getQuality(&npc);
 
 						Npc_setSchedule(&npc, WORK_COMBAT);
 						CUR_SCHED(&npc).state = 1;
-						if (oldMode == 7)
+						if (oldMode == ATTACK_FLEE)
 							Item_setQuality(&npc, oldMode);
 					}
 				}
@@ -281,7 +269,7 @@ void UnloadChunk(Coord x, Coord y)
 			if (!(IS_CLASS(cur, TYPE_CLASS_NONE) || IS_CLASS(cur, TYPE_CLASS_BUILDING)
 				|| (uint8_t)(GetItemZAndStuff(&cur).flags & 8))) {
 				if (IS_CLASS(cur, TYPE_CLASS_EGG))
-					Egg_clearHatched(&objref(cur.off));
+					Egg_clearHatched(cur);
 				DetachItem(cur.off);
 				cur.off = 0;
 			}

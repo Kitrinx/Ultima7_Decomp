@@ -75,6 +75,8 @@ void DrawShapeFrame(struct View *view, int16_t x, int16_t y, int32_t shape, int1
 	if (LinearGet16(shape + SHAPE_FIRST_FRAME) < entry)
 		return;
 	source = shape + (int32_t)LinearGet32(shape + entry) + FRAME_HEADER_SIZE;
+	if ((uint32_t)source >= LinearSize)
+		return;
 	for (;;) {
 		uint16_t header = LinearGet16(source);
 		int32_t length = header >> 1;

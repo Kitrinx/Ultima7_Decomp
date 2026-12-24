@@ -29,16 +29,12 @@
 #include "party.h"
 #include "npcpath.h"
 #include "movepath.h"
+#include "npcref.h"
+#include "combmode.h"
 
-/* NPC alignment bits, where 1 is good. */
+/* NPC alignment bits. */
 #define STATUS_ALIGNMENT    0x18
-#define STATUS_GOOD         0x08
-
-#define NPC(p) GetNpcBufferForIbo(p)
-
-struct Position { Coord x, y; int8_t z; };
-
-extern objref AvatarRef;
+#define STATUS_GOOD         (ALIGNMENT_GOOD << 3)
 
 inline void SetNpcStatus(objref *ref, uint16_t clear, uint16_t set)
 {
@@ -87,7 +83,9 @@ uint8_t BringNpcNearAvatar(objref member, int16_t unused, int16_t limit)
 	if (!member.valid())
 		return 0;
 	SetNpcStatus(&member, NPC_ASLEEP, 0);
-	Coord offsetX = -22;
+	/* two cells past the side of the view */
+	int16_t side = ViewHalfWidth() + 2;
+	Coord offsetX = -side;
 	Coord oldX = Item_getX(member);
 	Coord x = oldX;
 	Coord offsetY = -14;
@@ -136,7 +134,7 @@ uint8_t BringNpcNearAvatar(objref member, int16_t unused, int16_t limit)
 			return 1;
 		if (edge == 1 || edge == 5)
 			offsetX += 2;
-		if (offsetX > CellCoord(22)) {
+		if (offsetX > CellCoord(side)) {
 			if (edge == 1)
 				offsetX -= 2;
 			else {
@@ -158,7 +156,7 @@ uint8_t BringNpcNearAvatar(objref member, int16_t unused, int16_t limit)
 		}
 		if (edge == 3 || edge == 7)
 			offsetX -= 2;
-		if (offsetX < CellCoord(-22)) {
+		if (offsetX < CellCoord(-side)) {
 			if (edge == 3)
 				offsetX += 2;
 			else {
@@ -261,7 +259,7 @@ void AddToParty(objref member, uint8_t quiet)
 			SetNpcStatus(&member, STATUS_ALIGNMENT, STATUS_GOOD);
 			Npc_setSchedule(&member, WORK_FOLLOW_AVT);
 			NPC(&member)->schedules[NPC(&member)->currentSchedule].state = 1;
-			NPC(&member)->defaultAttackMode = 0;
+			NPC(&member)->defaultAttackMode = ATTACK_NEAREST;
 			ActionQueue.remove(member.off, 1, 0);
 		}
 		AreaSearch iter;
@@ -272,8 +270,7 @@ void AddToParty(objref member, uint8_t quiet)
 			FindItem(&iter);
 		}
 		RefitInventory(member);
-	} else
-		ReportError(0x6a01);
+	}
 }
 
 void LeaveParty(objref *member)
@@ -312,8 +309,10 @@ void RemoveFromParty(objref member, uint8_t removeAll)
 	if (removeAll && (found || foundDowned)) {
 		SetNpcStatus(&member, NPC_IN_PARTY, 0);
 		SetNpcStatus(&member, STATUS_ALIGNMENT, 0);
-		NPC(&member)->defaultAttackMode = 0;
-		ActionQueue.remove(member.off, 1, 0);
+		NPC(&member)->defaultAttackMode = ATTACK_NEAREST;
+		/* the dead still have their fall to finish */
+		if (!(NPC(&member)->status & NPC_DEAD))
+			ActionQueue.remove(member.off, 1, 0);
 		Npc_setSchedule(&member, WORK_WANDER);
 		NPC(&member)->schedules[NPC(&member)->currentSchedule].state = 1;
 		AreaSearch iter;
@@ -364,7 +363,9 @@ uint8_t FindArrivalSpot(objref member, Position *destination)
 	else {
 		x = Item_getX(member);
 		y = Item_getY(member);
-		direction = DirectionBySign[GetSign(GetDelta(avatarX, x)) + 1][GetSign(GetDelta(y, avatarY)) + 1];
+		direction = DirectionBySign[GetSign(GetDelta(x, avatarX)) + 1][GetSign(GetDelta(y, avatarY)) + 1];
+		if (direction == -1)    /* on the avatar's own cell */
+			direction = GenerateRandomIntegerInRange(8);
 	}
 	Coord lowX, lowY, highX, highY;
 	/* two cells past the side of the view */
@@ -473,6 +474,14 @@ void PartySaver::load(char *directory)
 	FormationSize = f.readByte();
 	f.read(DownedPartyMembers, INT32_C(32));
 	DownedPartyCount = f.readByte();
+	/* the two sizes always match, so either can stand in for a damaged one */
+	if (PartySize < 0 || PartySize > 8)
+		PartySize = FormationSize;
+	if (PartySize < 0 || PartySize > 8)
+		PartySize = 1;
+	FormationSize = PartySize;
+	if (DownedPartyCount < 0 || DownedPartyCount > 16)
+		DownedPartyCount = 0;
 }
 
 extern "C" void ResetPartyGlobals(void)

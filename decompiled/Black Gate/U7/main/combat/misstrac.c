@@ -372,7 +372,7 @@ int far GetMissileDistance(ItemId startItem, ItemId targetItem)
 	typeFrame.bits = ref.ptr()->typeFrame;
 	startX = Coord(Item_getX(ref).value - (GetFootprintX(typeFrame) >> 1));
 	startY = Coord(Item_getY(ref).value - (GetFootprintY(typeFrame) >> 1));
-	startZ = (unsigned char) (Item_getZ(&ref) + gItemTypeInfo[ref.ptr()->typeFrame & 0x3ff].height) - 1;
+	startZ = (unsigned char) (Item_getZ(&ref) + gItemTypeInfo[ref.type()].height) - 1;
 	if (startZ < 0)
 		startZ = 0;
 	path.initialize(startX, startY, startZ, targetX, targetY, targetZ);
@@ -391,7 +391,7 @@ int far GetMissileDistanceTo(int item, Coord targetX, Coord targetY, int &target
 	typeFrame.bits = ref.ptr()->typeFrame;
 	x = Coord(Item_getX(ref).value - (GetFootprintX(typeFrame) >> 1));
 	y = Coord(Item_getY(ref).value - (GetFootprintY(typeFrame) >> 1));
-	startZ = (unsigned char)(Item_getZ(&ref) + gItemTypeInfo[ref.ptr()->typeFrame & 0x3ff].height) - 1;
+	startZ = (unsigned char)(Item_getZ(&ref) + gItemTypeInfo[ref.type()].height) - 1;
 	if (startZ < 0)
 		startZ = 0;
 	path.initialize(x, y, startZ, targetX, targetY, targetZ);

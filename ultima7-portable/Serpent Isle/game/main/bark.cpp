@@ -18,6 +18,8 @@
 #include "item.h"
 #include "type.h"
 #include "cullmask.h"
+#include "savegame.h"
+#include "npcref.h"
 
 struct Point {
 	int16_t x0, y0;
@@ -28,22 +30,6 @@ struct Rect : Point {
 	Rect() : Point() { x1 = 0; y1 = 0; }
 	void move(int16_t dx, int16_t dy) { x0 += dx; y0 += dy; x1 += dx; y1 += dy; }
 };
-struct Bark {
-	int16_t shape;
-	uint8_t mode;
-	int16_t lifetime, textHeight, xOffset, yOffset, item;
-	uint8_t frame;
-	Coord x, y;
-	int16_t dx, dy;
-	uint8_t flags;
-	Bark() { shape = -1; }
-	uint8_t active() { return shape != -1; }
-	uint8_t isText() { return textHeight != 0; }
-	void offset(int16_t x, int16_t y) { xOffset = x; yOffset = y; }
-};
-
-extern uint8_t SaveLoadActive;
-extern objref AvatarRef;
 
 inline uint8_t IsCreature(objref r) {
 	return (ItemTypeClassFlags[gItemTypeInfo[((ItemRecord *)ItemAt(r.off))->typeFrame & 0x3ff]

@@ -9,6 +9,7 @@
 #include "errors.h"
 #include "memapi.h"
 #include "flex.h"
+#include "midiplay.h"
 #include "music.h"
 
 namespace Shared {
@@ -27,8 +28,6 @@ uint8_t RolandPatchSetup[77] = {
 	4, 100, 6, 1, 4, 100, 7, 1, 4, 100, 8, 1, 0
 };
 char MusicErrorFormat[] = "%s line#%d\n";      /* never referenced */
-
-extern void ( *DriverSysexEntry)(int32_t, int16_t, void *);
 
 void UploadRolandPatches(void)
 {

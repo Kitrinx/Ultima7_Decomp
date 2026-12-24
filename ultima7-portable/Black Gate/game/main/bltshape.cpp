@@ -30,10 +30,13 @@ void SetDrawTargetViewport() { DrawTarget = &Viewport; }
 int16_t ShapeManager_getFrameCount(ShapeManager *shapes, int16_t shape)
 {
 	shapes->find(shape);
+	/* a missing shape's header read as all ones on DOS */
+	if (shapes->cur == 0)
+		return (0xffff >> 2) - 1;
 	if (IsTileShape(shape)) {
 		return shapes->cur->size >> 6;
 	} else {
-		return GetShapeFrameCount(shapes->cur->data, 1);
+		return GetShapeFrameCount(shapes->cur->address, 1);
 	}
 }
 
@@ -57,7 +60,7 @@ void ShapeManager_reloadFrame(ShapeManager *shapes, int16_t frame)
 
 inline void ShapeManager::ensureFrame(int16_t frame)
 {
-	if (PeekLong(cur->data + (frame + 1) * sizeof(int32_t)) == 0) {
+	if (PeekLong(cur->address + (frame + 1) * sizeof(int32_t)) == 0) {
 		ShapeManager_reloadFrame(this, frame);
 	}
 }
@@ -66,10 +69,10 @@ int32_t ShapeManager::locate(int16_t shape, int16_t frame)
 {
 	find(shape);
 	if (IsTileShape(shape)) {
-		return cur->data + (frame << 6);
+		return cur->address + (frame << 6);
 	} else {
 		ensureFrame(frame);
-		return cur->data + PeekLong(cur->data + (frame + 1) * sizeof(int32_t));
+		return cur->address + PeekLong(cur->address + (frame + 1) * sizeof(int32_t));
 	}
 }
 
@@ -92,7 +95,7 @@ void ShapeManager_drawCurrent(ShapeManager *shapes)
 		if (DrawCellY >= 25 || DrawCellX >= 40) {
 			return;
 		}
-		DrawTile(shapes->cur->data + (DrawFrameNumber << 6), DrawCellX, DrawCellY);
+		DrawTile(shapes->cur->address + (DrawFrameNumber << 6), DrawCellX, DrawCellY);
 	} else {
 		shapes->ensureFrame(DrawFrameNumber);
 		if (IsObjectShape(DrawType)) {
@@ -102,22 +105,22 @@ void ShapeManager_drawCurrent(ShapeManager *shapes)
 		y = (DrawCellY << 3) - DrawZOffset + 7;
 		if (DrawMirrored) {
 			if (DrawTranslation) {
-				DrawFrameFlippedTranslated(DrawTarget, x, y, shapes->cur->data, DrawFrameNumber,
+				DrawFrameFlippedTranslated(DrawTarget, x, y, shapes->cur->address, DrawFrameNumber,
 					shapes->translations + (DrawTranslation << 8), 17);
 			} else if (DrawTranslucent) {
-				DrawFrameFlippedTranslucent(DrawTarget, x, y, shapes->cur->data, DrawFrameNumber,
+				DrawFrameFlippedTranslucent(DrawTarget, x, y, shapes->cur->address, DrawFrameNumber,
 					shapes->translations, 17);
 			} else {
-				DrawFrameFlipped(DrawTarget, x, y, shapes->cur->data, DrawFrameNumber, 17);
+				DrawFrameFlipped(DrawTarget, x, y, shapes->cur->address, DrawFrameNumber, 17);
 			}
 		} else {
 			if (DrawTranslation) {
-				DrawFrameTranslated(DrawTarget, x, y, shapes->cur->data, DrawFrameNumber,
+				DrawFrameTranslated(DrawTarget, x, y, shapes->cur->address, DrawFrameNumber,
 					shapes->translations + (DrawTranslation << 8), 17);
 			} else if (DrawTranslucent) {
-				DrawFrameTranslucent(DrawTarget, x, y, shapes->cur->data, DrawFrameNumber, shapes->translations, 17);
+				DrawFrameTranslucent(DrawTarget, x, y, shapes->cur->address, DrawFrameNumber, shapes->translations, 17);
 			} else {
-				DrawFrame(DrawTarget, x, y, shapes->cur->data, DrawFrameNumber, 17);
+				DrawFrame(DrawTarget, x, y, shapes->cur->address, DrawFrameNumber, 17);
 			}
 		}
 	}
@@ -148,7 +151,7 @@ void ShapeManager_draw(ShapeManager *shapes, View *destination, int16_t x, int16
 		if (y >= 25 || x >= 40) {
 			return;
 		}
-		DrawTile(shapes->cur->data + (frame << 6), x, y);
+		DrawTile(shapes->cur->address + (frame << 6), x, y);
 	} else {
 		shapes->ensureFrame(frame);
 		if (IsObjectShape(shape)) {
@@ -162,24 +165,24 @@ void ShapeManager_draw(ShapeManager *shapes, View *destination, int16_t x, int16
 		if (mirrored) {
 			if (IsTypeShape(shape) && !(uint8_t)gItemTypeInfo[shape].translucent) {
 				if (translation) {
-					DrawFrameFlippedTranslated(destination, x, y, shapes->cur->data, frame,
+					DrawFrameFlippedTranslated(destination, x, y, shapes->cur->address, frame,
 						shapes->translations + (translation << 8), 17);
 				} else {
-					DrawFrameFlipped(destination, x, y, shapes->cur->data, frame, 17);
+					DrawFrameFlipped(destination, x, y, shapes->cur->address, frame, 17);
 				}
 			} else {
-				DrawFrameFlippedTranslucent(destination, x, y, shapes->cur->data, frame, shapes->translations, 17);
+				DrawFrameFlippedTranslucent(destination, x, y, shapes->cur->address, frame, shapes->translations, 17);
 			}
 		} else {
 			if (IsTypeShape(shape) && !(uint8_t)gItemTypeInfo[shape].translucent) {
 				if (translation) {
-					DrawFrameTranslated(destination, x, y, shapes->cur->data, frame,
+					DrawFrameTranslated(destination, x, y, shapes->cur->address, frame,
 						shapes->translations + (translation << 8), 17);
 				} else {
-					DrawFrame(destination, x, y, shapes->cur->data, frame, 17);
+					DrawFrame(destination, x, y, shapes->cur->address, frame, 17);
 				}
 			} else {
-				DrawFrameTranslucent(destination, x, y, shapes->cur->data, frame, shapes->translations, 17);
+				DrawFrameTranslucent(destination, x, y, shapes->cur->address, frame, shapes->translations, 17);
 			}
 		}
 	}
@@ -199,8 +202,8 @@ void ShapeManager_drawItem(ShapeManager *shapes, int16_t x, int16_t y, objref it
 	} else {
 		translation = 0;
 	}
-	ShapeManager_draw(shapes, destination, x, y, ITEM(item.off)->typeFrame & 0x3ff,
-		(ITEM(item.off)->typeFrame & 0x7c00) >> 10, 0, translation);
+	ShapeManager_draw(shapes, destination, x, y, item.type(),
+		item.frame(), 0, translation);
 }
 
 extern "C" void ResetBltshapeGlobals(void)

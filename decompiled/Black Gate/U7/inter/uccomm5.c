@@ -159,7 +159,7 @@ void far UC_StartBlockingSpeech(Value *args, Value *ret)
 /* 0x47: summon a monster */
 void far UC_Summon(Value *args, Value *)
 {
-	CombatGroups.spawnGroup(ARG(args - 1, 1), 1, 1,
+	CombatGroups.spawnGroup(ARG(args - 1, 1), ALIGNMENT_GOOD, 1,
 		(unsigned char) (GetNpcBufferForIbo(&AvatarRef)->workType == WORK_COMBAT ? WORK_COMBAT : WORK_FOLLOW_AVT),
 		10, 0, 0, 0, objref(0), 1);
 }

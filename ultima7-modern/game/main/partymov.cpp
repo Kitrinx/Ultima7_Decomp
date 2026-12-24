@@ -6,6 +6,7 @@
 #include "objref.h"
 #include "typefram.h"
 #include "activity.h"
+#include "actqueue.h"
 #include "itemrec.h"
 #include "iteminfo.h"
 #include "u7npc.h"
@@ -21,10 +22,10 @@
 #include "movepath.h"
 #include "coord.h"
 #include "npcref.h"
+#include "item.h"
+#include "camera.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define NPC(p) GetNpcBufferForIbo(p)
-#define ITEM(r) ((ItemRecord *)ItemAt((r).off))
 
 /* PartyMemberFlags bits. */
 #define MEMBER_STEPPED  1   /* moved this turn */
@@ -32,8 +33,6 @@
 #define MEMBER_ON_PATH  4   /* walking a route back to the avatar */
 
 /* Where a party member can be set down. */
-struct Position { Coord x, y; int8_t z; };
-
 /* A party member's step, run as a script on it. */
 struct StepScript {
 	int8_t kind, code;
@@ -45,14 +44,6 @@ struct StepScript {
 void RemovePartyFromCollision(void);
 void AddPartyToCollision(void);
 
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_forceMove(objref *, Loc, Loc, int16_t);
-extern void Item_forceMove(objref *, uint8_t, int16_t);
-extern uint8_t Item_getQualityFlags(objref *);
-extern int16_t IsWorldPosInView(Coord a, Coord b);
-extern uint8_t Item_move(objref *, Loc, Loc, int16_t);
-extern void Item_move(objref *, uint8_t, int16_t);
 
 int8_t FormationFacing = 0;
 int8_t FormationSize = 0;
@@ -117,6 +108,7 @@ int8_t PartyFacing = 0;
 uint8_t PartyMemberFlags[8] = { 0 };
 int8_t PartyFollowTicks = 0;
 int8_t AvatarIdleSteps = 0;
+static int16_t LastAvatarX = 0, LastAvatarY = 0;
 
 inline int8_t GetFormationLeader(int8_t n) { return FormationLeaders[FormationSize - 1][n]; }
 
@@ -218,7 +210,7 @@ void SeparateDownedMembers(void)
 			i--;
 		}
 	for (i = 0; i < DownedPartyCount; i++)
-		if (!IsNpcUnconscious(&DownedPartyMembers[i])) {
+		if (!IsNpcUnconscious(&DownedPartyMembers[i]) && PartySize < 8) {
 			ReactivatePartyMember(i);
 			i--;
 		}
@@ -483,7 +475,7 @@ int8_t MoveParty(int8_t direction)
 	int8_t tried, result;
 	uint8_t found;
 	int16_t tryDist, bestDist;
-	int8_t bestDz, tryDz;
+	int8_t bestDz = 0, tryDz;
 	int16_t passes;
 	uint16_t flags;
 	int16_t pass;
@@ -598,18 +590,29 @@ void AddPartyToCollision(void)
 		AddTypeToCollision(PartyMembers[i]);
 }
 
+/* Busy, or in the middle of a script. Scripts that leave the busy mark alone still set poses, such
+ * as the Avatar doubling up after Simon's ale. */
+static uint8_t IsPosed(objref *npc)
+{
+	return (Item_getQualityFlags(npc) & QUALITY_BUSY) || ActionQueue.contains(npc->off);
+}
+
 void UpdatePartyFollow(void)
 {
 	int8_t flags;
 	objref member;
 	int8_t nudged = 0;
 	int16_t i;
+	int16_t avatarX = Item_getX(AvatarRef), avatarY = Item_getY(AvatarRef);
+	uint8_t avatarMoved = avatarX != LastAvatarX || avatarY != LastAvatarY;
 
+	LastAvatarX = avatarX;
+	LastAvatarY = avatarY;
 	SeparateDownedMembers();
 	PartyFollowTicks++;
 	AvatarIdleSteps++;
 	if (!IsNpcUnconscious(&AvatarRef)) {
-		if (AvatarIdleSteps > 16 && !(Item_getQualityFlags(&AvatarRef) & 0x20)) {
+		if (AvatarIdleSteps > 16 && !IsPosed(&AvatarRef)) {
 			if (NPC(&AvatarRef)->workType == WORK_FOLLOW_AVT || IsInCombat(&NPCRef(AvatarRef))) {
 				StepScript s(0, -1);
 				RunItemScript((uint8_t *)&s, AvatarRef);
@@ -624,7 +627,7 @@ void UpdatePartyFollow(void)
 		member = PartyMembers[i];
 		if (NPC(&member)->workType != WORK_FOLLOW_AVT)
 			continue;
-		if (nudged && !(Item_getQualityFlags(&member) & 0x20)) {
+		if (nudged && !IsPosed(&member)) {
 			StepScript s(0, -1);
 			RunItemScript((uint8_t *)&s, member);
 		}
@@ -641,6 +644,9 @@ void UpdatePartyFollow(void)
 				if (MouseExists()) {
 					if (CombatGroups.battleMusic | AvatarInCombat)
 						steps = Npc_getDexterity(&AvatarRef) / 16 + 1;
+					/* no hurry while the Avatar stands: walk up, as Dupre does on joining */
+					else if (!avatarMoved && (uint8_t)IsWorldPosInView(Item_getX(member), Item_getY(member)))
+						steps = 1;
 					else
 						steps = GetCursorLength() + 2;
 				} else
@@ -707,4 +713,5 @@ extern "C" void ResetPartymovGlobals(void)
 	memset(PartyMemberFlags, 0, sizeof(PartyMemberFlags));
 	PartyFollowTicks = 0;
 	AvatarIdleSteps = 0;
+	LastAvatarX = LastAvatarY = 0;
 }

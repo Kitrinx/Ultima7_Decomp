@@ -11,6 +11,7 @@
 #include "wihh.h"
 #include "u7npc.h"
 #include "type.h"
+#include "item.h"
 
 /* The item buffer holds 6668 records of 8 bytes; the first 7 are reserved. */
 #define ITEM_RECORDS    6668
@@ -57,15 +58,7 @@ struct ItemCounter {
 	void run();
 };
 
-extern int16_t ItemFreeList;
-extern objref DetachedItems;
-extern int16_t ChunkItemLists[4][16][16];
-extern int16_t ItemFreeCount;
-extern objref GetContainedItem(objref *);
-extern int16_t Item_getExtraRecord(objref *);
-
-#define ITEM(off) ((ItemRecord *)ItemAt((off)))
-#define TYPE_CLASS(p) (gItemTypeInfo[(p)->typeFrame & 0x3ff].typeClass)
+#define TYPE_CLASS(p) (gItemTypeInfo[(p).type()].typeClass)
 #define CLASS_FLAGS(p) (ItemTypeClassFlags[TYPE_CLASS(p)])
 #define KIND(p) ((uint8_t)((uint8_t)CLASS_FLAGS(p) & CLASS_RECORDS))
 #define IS_NPC(p) ((uint8_t)((CLASS_FLAGS(p) & CLASS_NPC) != 0))
@@ -113,7 +106,7 @@ void ItemCheck::markFreeList()
 			break;
 		}
 		count++;
-		unusedPrev = &ITEM(cur.off)->next;
+		unusedPrev = &cur.ptr()->next;
 		cur = cur.next();
 	}
 	if (count != ItemFreeCount)
@@ -145,9 +138,9 @@ int8_t ItemCheck::markItem(objref r)
 		if (isRecordUsed(r) != 0)
 			return 1;
 		map[i] |= MARK_ITEM;
-		kind = KIND(ITEM(r.off));
+		kind = KIND(r);
 		if (kind > 0) {
-			extra = ITEM(r.off)->data.extra;
+			extra = r.ptr()->data.extra;
 			if (isRecordUsed(extra) != 0) {
 				map[i] &= ~MARK_ITEM;
 				return 1;
@@ -173,12 +166,12 @@ void ItemCheck::markContents(objref r)
 {
 	objref cur;
 	int16_t *unusedPrev;
-	unusedPrev = (int16_t *)ItemAt(Item_getExtraRecord((objref *)&r));
-	cur = GetContainedItem((objref *)&r);
+	unusedPrev = (int16_t *)ItemAt(Item_getExtraRecord(&r));
+	cur = GetContainedItem(&r);
 	while (cur.valid()) {
 		if (markItem(cur) != 0)
 			break;
-		if (GetContainedItem((objref *)&cur).valid()) {
+		if (GetContainedItem(&cur).valid()) {
 			markContents(cur);
 		}
 		unusedPrev = (int16_t *)ItemAt(cur.off);
@@ -201,7 +194,7 @@ void ItemCheck::markChunkLists()
 				while (cur.valid()) {
 					if (markItem(cur) != 0)
 						break;
-					if (!IS_NPC(ITEM(cur.off))) {
+					if (!IS_NPC(cur)) {
 						markContents(cur);
 					}
 					prev = (objref *)ItemAt(cur.off);
@@ -215,13 +208,13 @@ void ItemCheck::markChunkLists()
 void ItemCheck::markNpcs()
 {
 	int16_t i, idx;
-	uint16_t npc;
+	objref npc;
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
-		if ((int8_t)(npc != 0)) {
+		GetNpcIbo(&npc, i);
+		if (npc.valid()) {
 			if (isBadRef(npc) == 0) {
 				if (markItem(npc) == 0) {
-					idx = npc >> 3;
+					idx = (uint16_t)npc.off >> 3;
 					map[idx] |= MARK_NPC;
 					markContents(npc);
 				}
@@ -243,7 +236,7 @@ void ItemCheck::markDetached()
 			return;
 		i = (uint16_t)cur.off >> 3;
 		map[i] |= MARK_DETACHED;
-		if (!IS_NPC(ITEM(cur.off))) {
+		if (!IS_NPC(cur)) {
 			markContents(cur);
 		}
 		unusedPrev = (int16_t *)ItemAt(cur.off);
@@ -315,12 +308,12 @@ int8_t ItemCounter::countItem(objref itemRef, uint8_t includeNpcs)
 	int16_t kind;
 	int16_t extra;
 
-	if (!includeNpcs && IS_NPC(ITEM(itemRef.off)))
+	if (!includeNpcs && IS_NPC(itemRef))
 		return 0;
 	count++;
-	kind = KIND(ITEM(itemRef.off));
+	kind = KIND(itemRef);
 	if (kind > 0) {
-		extra = ITEM(itemRef.off)->data.extra;
+		extra = itemRef.ptr()->data.extra;
 		count++;
 		if (kind == 3) {
 			extra = ITEM(extra)->data.extra;
@@ -334,11 +327,11 @@ void ItemCounter::countContents(objref container)
 {
 	objref cur;
 
-	cur = GetContainedItem((objref *)&container);
+	cur = GetContainedItem(&container);
 	while (cur.valid()) {
 		if (countItem(cur, 0) != 0)
 			break;
-		if (GetContainedItem((objref *)&cur).valid()) {
+		if (GetContainedItem(&cur).valid()) {
 			countContents(cur);
 		}
 		cur = cur.next();
@@ -359,7 +352,7 @@ void ItemCounter::countChunkLists()
 				while (cur.valid()) {
 					if (countItem(cur, 0) != 0)
 						break;
-					if (!IS_NPC(ITEM(cur.off))) {
+					if (!IS_NPC(cur)) {
 						countContents(cur);
 					}
 					cur = cur.next();
@@ -371,12 +364,12 @@ void ItemCounter::countChunkLists()
 
 void ItemCounter::countNpcs()
 {
-	int16_t npc;
+	objref npc;
 	int16_t i;
 
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
-		if ((int8_t) (npc != 0)) {
+		GetNpcIbo(&npc, i);
+		if (npc.valid()) {
 			if (countItem(npc, 1) == 0)
 				countContents(npc);
 		}
@@ -389,7 +382,7 @@ void ItemCounter::countDetached()
 	while (cur.valid()) {
 		if (countItem(cur, 0) != 0)
 			break;
-		if (!IS_NPC(ITEM(cur.off))) {
+		if (!IS_NPC(cur)) {
 			countContents(cur);
 		}
 		cur = cur.next();
@@ -406,12 +399,12 @@ void CheckEquippedTypes(int8_t *bad)
 	int16_t i;
 
 	for (i = 0; i < NPC_COUNT; i++) {
-		GetNpcIbo((objref *)&npc, i);
+		GetNpcIbo(&npc, i);
 		if (npc.valid()) {
 			unusedCount = 0;
 			for (j = 0; j < 12; j++) {
 				held = objref(GetItemInSlot(npc, j));
-				if (held.valid() && ITEM(held.off)->typeFrame == 0)
+				if (held.valid() && held.ptr()->typeFrame == 0)
 					*bad = 1;
 			}
 		}

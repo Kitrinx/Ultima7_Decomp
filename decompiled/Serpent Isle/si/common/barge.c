@@ -14,18 +14,11 @@
 #include "search.h"
 #include "collide.h"
 #include "barge.h"
+#include "typelist.h"
 
-#define ITEM_TYPE(record) ((record)->typeFrame & 0x3ff)
-#define IS_CLASS(record, n) ((unsigned char)(gItemTypeInfo[ITEM_TYPE(record)].typeClass == (n)))
+#define IS_CLASS(record, n) ((unsigned char)(gItemTypeInfo[(record).type()].typeClass == (n)))
 #define IS_NPC(type) ((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[type].typeClass] & CLASS_NPC) != 0))
 #define BARGE(extra) ((BargeInfo far *)MK_FP(ItemBufferSegment, (extra)))
-
-#define BARGE_TYPE 961
-#define SAILS 251
-#define SEAT 292
-#define CART 774
-#define DRAFT_HORSE 796
-#define OTHER_CART 757
 
 /* FindItemInArea flags */
 #define FIND_EGGS       0x10
@@ -52,7 +45,7 @@ TypeFrame far RotateShapeQuarter(TypeFrame);
 TypeFrame far RotateShapeHalf(TypeFrame);
 TypeFrame far RotateShapeBack(TypeFrame);
 
-inline unsigned char HasTypeClass(objref &object) { return !IS_CLASS(object.ptr(), TYPE_CLASS_NONE); }
+inline unsigned char HasTypeClass(objref &object) { return !IS_CLASS(object, TYPE_CLASS_NONE); }
 
 inline char FindArea(AreaSearch *items, Loc x1, Loc y1, Loc x2, Loc y2, int flags, int type, char quality, int frame)
 {
@@ -76,7 +69,7 @@ unsigned char far Barge_getWidth(objref &barge)
 	unsigned char width = 0;
 	int extra;
 
-	if (IS_CLASS(barge.ptr(), TYPE_CLASS_BARGE)) {
+	if (IS_CLASS(barge, TYPE_CLASS_BARGE)) {
 		extra = barge.ptr()->data.extra;
 		width = BARGE(extra)->width;
 	}
@@ -87,7 +80,7 @@ void far Barge_setWidth(objref &barge, char width)
 {
 	int extra;
 
-	if (IS_CLASS(barge.ptr(), TYPE_CLASS_BARGE)) {
+	if (IS_CLASS(barge, TYPE_CLASS_BARGE)) {
 		extra = barge.ptr()->data.extra;
 		BARGE(extra)->width = width;
 	}
@@ -98,7 +91,7 @@ unsigned char far Barge_getHeight(objref &barge)
 	unsigned char height = 0;
 	int extra;
 
-	if (IS_CLASS(barge.ptr(), TYPE_CLASS_BARGE)) {
+	if (IS_CLASS(barge, TYPE_CLASS_BARGE)) {
 		extra = barge.ptr()->data.extra;
 		height = BARGE(extra)->height;
 	}
@@ -109,7 +102,7 @@ void far Barge_setHeight(objref &barge, char height)
 {
 	int extra;
 
-	if (IS_CLASS(barge.ptr(), TYPE_CLASS_BARGE)) {
+	if (IS_CLASS(barge, TYPE_CLASS_BARGE)) {
 		extra = barge.ptr()->data.extra;
 		BARGE(extra)->height = height;
 	}
@@ -120,7 +113,7 @@ unsigned char far Barge_getDir(objref &barge)
 	unsigned char facing = 0;
 	int extra;
 
-	if (IS_CLASS(barge.ptr(), TYPE_CLASS_BARGE)) {
+	if (IS_CLASS(barge, TYPE_CLASS_BARGE)) {
 		extra = barge.ptr()->data.extra;
 		facing = BARGE(extra)->facing;
 	}
@@ -131,7 +124,7 @@ void far Barge_setDir(objref &barge, char facing)
 {
 	int extra;
 
-	if (IS_CLASS(barge.ptr(), TYPE_CLASS_BARGE)) {
+	if (IS_CLASS(barge, TYPE_CLASS_BARGE)) {
 		extra = barge.ptr()->data.extra;
 		BARGE(extra)->facing = facing;
 	}
@@ -229,7 +222,7 @@ char far Barge_move(objref &barge, unsigned char dir, int dist)
 	FindArea(&items, x1, y1, x2, y2, FIND_NO_NPCS, -1, 255, 255);
 	while (items.found()) {
 		cur = items.current;
-		type = ITEM_TYPE(cur.ptr());
+		type = cur.type();
 		if (HasTypeClass(cur)
 			&& ((unsigned char)gItemTypeInfo[type].solid || (unsigned char)gItemTypeInfo[type].bargePart)
 			&& Item_getZ(&cur) >= z) {
@@ -357,7 +350,7 @@ char far Barge_turn(objref &barge, unsigned char dir)
 	FindArea(&items, x1, y1, x2, y2, FIND_NO_NPCS, -1, 255, 255);
 	while (items.found()) {
 		cur = items.current;
-		type = ITEM_TYPE(cur.ptr());
+		type = cur.type();
 		if (HasTypeClass(cur)
 			&& ((unsigned char)gItemTypeInfo[type].solid || (unsigned char)gItemTypeInfo[type].bargePart)
 			&& Item_getZ(&cur) >= z) {
@@ -469,8 +462,8 @@ char far Barge_rise(objref &barge)
 		type = object.type();
 		if ((HasTypeClass(object)
 			&& ((unsigned char)gItemTypeInfo[type].solid || (unsigned char)gItemTypeInfo[type].bargePart)
-			&& Item_getZ(&object) >= z && object.type() != 969)
-			|| object.type() == 787) {
+			&& Item_getZ(&object) >= z && object.type() != TYPE_MOUNTAIN_1)
+			|| object.type() == TYPE_LEVER) {
 			if ((unsigned char)(Item_getZ(&object) + gItemTypeInfo[object.type()].height) > 15) {
 				rise = 0;
 				break;
@@ -520,8 +513,8 @@ char far Barge_descend(objref &barge)
 		type = object.type();
 		if ((HasTypeClass(object)
 			&& ((unsigned char)gItemTypeInfo[type].solid || (unsigned char)gItemTypeInfo[type].bargePart)
-			&& Item_getZ(&object) >= z && object.type() != 969)
-			|| object.type() == 787) {
+			&& Item_getZ(&object) >= z && object.type() != TYPE_MOUNTAIN_1)
+			|| object.type() == TYPE_LEVER) {
 			count++;
 			FindItem(&items);
 			Item_detach(&object);
@@ -567,7 +560,7 @@ objref far FindBargeUnder(objref item)
 	x = Item_getX(item);
 	y = Item_getY(item);
 	barge = 0;
-	for (FindArea(&items, x - 20, y - 20, x + 20, y + 20, FIND_EGGS, BARGE_TYPE, 255, 255);
+	for (FindArea(&items, x - 20, y - 20, x + 20, y + 20, FIND_EGGS, TYPE_BARGE, 255, 255);
 		items.current.valid(); FindItem(&items)) {
 		object = items.current;
 		left = Item_getX(object);
@@ -587,14 +580,14 @@ TypeFrame far RotateShapeQuarter(TypeFrame typeFrame)
 {
 	unsigned type = typeFrame.type();
 
-	if (IS_NPC(typeFrame.type()) && !(unsigned char)gItemTypeInfo[type].strangeMovement) {
+	if (IS_NPC(typeFrame.type()) && !(unsigned char)gItemTypeInfo[type].multipart) {
 		if (typeFrame.flipped())
 			typeFrame.bits &= 0x7fff;
 		else {
 			typeFrame.setFrame(typeFrame.frame() ^ 0x10);
 			typeFrame.bits |= 0x8000;
 		}
-	} else if (type == SEAT) {
+	} else if (type == TYPE_CHAIR_IMMOBILE) {
 		unsigned frame = typeFrame.frame();
 		typeFrame.setFrame((frame & ~3) + ((frame + 1) & 3));
 	} else if (typeFrame.flipped()) {
@@ -614,9 +607,9 @@ TypeFrame far RotateShapeHalf(TypeFrame typeFrame)
 {
 	unsigned type = typeFrame.type();
 
-	if (IS_NPC(typeFrame.type()) && !(unsigned char)gItemTypeInfo[type].strangeMovement)
+	if (IS_NPC(typeFrame.type()) && !(unsigned char)gItemTypeInfo[type].multipart)
 		typeFrame.setFrame(typeFrame.frame() ^ 0x10);
-	else if ((unsigned char)gItemTypeInfo[type].bargePart || type == SEAT)
+	else if ((unsigned char)gItemTypeInfo[type].bargePart || type == TYPE_CHAIR_IMMOBILE)
 		typeFrame.setFrame(typeFrame.frame() ^ 2);
 	return typeFrame;
 }
@@ -626,13 +619,13 @@ TypeFrame far RotateShapeBack(TypeFrame typeFrame)
 {
 	unsigned type = typeFrame.type();
 
-	if (IS_NPC(typeFrame.type()) && !(unsigned char)gItemTypeInfo[type].strangeMovement) {
+	if (IS_NPC(typeFrame.type()) && !(unsigned char)gItemTypeInfo[type].multipart) {
 		if (typeFrame.flipped()) {
 			typeFrame.setFrame(typeFrame.frame() ^ 0x10);
 			typeFrame.bits &= 0x7fff;
 		} else
 			typeFrame.bits |= 0x8000;
-	} else if (typeFrame.type() == SEAT) {
+	} else if (typeFrame.type() == TYPE_CHAIR_IMMOBILE) {
 		unsigned frame = typeFrame.frame();
 		typeFrame.setFrame((frame & ~3) + ((frame - 1) & 3));
 	} else if (typeFrame.flipped()) {
@@ -651,7 +644,7 @@ TypeFrame far RotateShapeBack(TypeFrame typeFrame)
 void far LeaveVehicle()
 {
 	if (CurrentVehicle != 0) {
-		if (CurrentVehicle != 1 && objref(CurrentVehicle).type() == SAILS)
+		if (CurrentVehicle != 1 && objref(CurrentVehicle).type() == TYPE_SAILS)
 			RunUsable(1, CurrentVehicle, 0xffff);
 		CurrentVehicle = 0;
 		ActiveBarge = 0;

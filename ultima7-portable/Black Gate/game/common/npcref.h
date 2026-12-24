@@ -27,7 +27,7 @@ uint8_t Npc_isMale(objref *ref);
 
 void Npc_freeNumber(objref *ref);
 void Npc_freeMonsterNumber(objref *ref);
-int16_t Item_isAvatar(objref *ref);
+uint8_t Item_isAvatar(objref *ref);
 int16_t Item_getNpcNumber(objref *ref);
 uint8_t IsNpcUnconscious(objref *ref);
 void Npc_changeFood(objref *ref, int8_t amount);

@@ -85,23 +85,27 @@ uint8_t *SoundDriver::loadTimbre(uint8_t bank, uint8_t patch)
 	} while (entry[1] != bank || entry[0] != patch);
 	plat_file_seek(timbreFile, (int32_t) (entry[2] | entry[3] << 8 | entry[4] << 16 | (uint32_t) entry[5] << 24),
 		PLAT_SEEK_SET);
-	plat_file_read(timbreFile, size, 2);
+	if (plat_file_read(timbreFile, size, 2) != 2 || ReadLittleWord(size) < 2)
+		return 0;
 	data = new uint8_t[ReadLittleWord(size)];
 	memcpy(data, size, 2);
 	plat_file_read(timbreFile, data + 2, ReadLittleWord(size) - 2);
 	return data;
 }
 
-/* Gives the driver a timbre it does not have yet. */
-void SoundDriver::installTimbre(uint8_t bank, uint8_t patch)
+/* Gives the driver a timbre it does not have yet; 0 when the timbre file lacks it. */
+uint8_t SoundDriver::installTimbre(uint8_t bank, uint8_t patch)
 {
 	uint8_t *data;
 
 	if (!AIL_timbre_status(handle, bank, patch)) {
 		data = loadTimbre(bank, patch);
+		if (data == 0)
+			return 0;
 		AIL_install_timbre(handle, bank, patch, data);
 		delete[] data;
 	}
+	return 1;
 }
 
 /* Reads an XMIDI file whole; its XDIR form says how many sequences it holds. */
@@ -173,8 +177,10 @@ void XmidiPlayer::play(int16_t n)
 			states[n] = 0;
 			return;
 		}
+		/* a timbre that cannot be had would be asked for again without end */
 		while (((request = AIL_timbre_request(driver->handle, handles[n])) >> 8) != 0xff)
-			driver->installTimbre((uint8_t) (request >> 8), (uint8_t) request);
+			if (!driver->installTimbre((uint8_t) (request >> 8), (uint8_t) request))
+				break;
 	}
 	AIL_start_sequence(driver->handle, handles[n]);
 }
@@ -187,7 +193,7 @@ void XmidiPlayer::stop(int16_t n)
 
 uint8_t XmidiPlayer::isDone(int16_t n)
 {
-	if (driver == 0 || n >= count)
+	if (driver == 0 || n >= count || handles[n] == -1)
 		return 1;
 	return AIL_sequence_status(driver->handle, handles[n]) == SEQ_DONE;
 }

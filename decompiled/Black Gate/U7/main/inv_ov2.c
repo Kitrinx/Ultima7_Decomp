@@ -29,10 +29,9 @@
 #include "npcref.h"
 #include "voolook.h"
 #include "ready.h"
+#include "combmode.h"
 
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
-#define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
+#define TYPE_CLASS(p) (gItemTypeInfo[(p).type()].typeClass)
 #define CLASS_FLAGS(p) (ItemTypeClassFlags[TYPE_CLASS(p)])
 
 ProportionalTextPrinter InventoryTextPrinter;
@@ -302,8 +301,8 @@ unsigned char ItemSlot::handle(MouseState *event)
 	if (carried.valid()) {
 		int height, width;
 		gShapeManager.getFrameSize(&width, &height,
-			TYPE(ITEM(carried.off)), FRAME(ITEM(carried.off)));
-		hit = gShapeManager.isCursorInBounds(TYPE(ITEM(carried.off)), FRAME(ITEM(carried.off)),
+			carried.type(), carried.frame());
+		hit = gShapeManager.isCursorInBounds(carried.type(), carried.frame(),
 			Point(x + (width >> 1), y + (height >> 1)), Point(mouseX, mouseY));
 	}
 	if (hit && event->action == MOUSE_CLICK && PickingItem)
@@ -340,7 +339,7 @@ void ItemSlot::draw(View *target)
 
 	if (visible && carried.valid()) {
 		gShapeManager.getFrameSize(&width, &height,
-			TYPE(ITEM(carried.off)), FRAME(ITEM(carried.off)));
+			carried.type(), carried.frame());
 		ShapeManager_drawItem(&gShapeManager, x + (width >> 1), y + (height >> 1), carried, target);
 	}
 }
@@ -466,8 +465,7 @@ unsigned char InventoryGump::handle(MouseState *event)
 		if ((result = slots[i].handle(event)) != 0) {
 			selectedItem = slots[i].carried;
 			int height, width;
-			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(selectedItem.off)), FRAME(ITEM(selectedItem.off)));
+			gShapeManager.getFrameSize(&width, &height, selectedItem.type(), selectedItem.frame());
 			dragOffsetX = x - (slots[i].x + (width >> 1));
 			dragOffsetY = y - (slots[i].y + (height >> 1));
 			clickX = x;
@@ -538,7 +536,7 @@ unsigned char InventoryGump::handle(MouseState *event)
 	} else if (protectButton.isVisible() && (result = protectButton.handle(event)) != 0) {
 		switch (result) {
 		case BUTTON_ON:
-			if (attackModeButton.getFrame() != 4)
+			if (attackModeButton.getFrame() != ATTACK_PROTECT)
 				return GUMP_SET_LEADER;
 			protectButton.setFrame(0);
 			break;
@@ -551,23 +549,23 @@ unsigned char InventoryGump::handle(MouseState *event)
 		if (result == GUMP_HANDLED)
 			return result;
 		int frame = attackModeButton.getFrame();
-		if (frame == 4 && protectButton.getFrame() != 0) {
+		if (frame == ATTACK_PROTECT && protectButton.getFrame() != 0) {
 			frame++;
 			attackModeButton.setFrame(frame);
 		}
 		if (!NPCRef(Gump::object()).isAvatar()) {
-			if (frame == 9)
-				attackModeButton.setFrame(0);
+			if (frame == ATTACK_MANUAL)
+				attackModeButton.setFrame(ATTACK_NEAREST);
 		} else {
 			switch (frame) {
-			case 3:
-			case 4:
-				attackModeButton.setFrame(5);
+			case ATTACK_BERSERK:
+			case ATTACK_PROTECT:
+				attackModeButton.setFrame(ATTACK_DEFEND);
 				break;
-			case 6:
-			case 7:
-			case 8:
-				attackModeButton.setFrame(9);
+			case ATTACK_FLANK:
+			case ATTACK_FLEE:
+			case ATTACK_RANDOM:
+				attackModeButton.setFrame(ATTACK_MANUAL);
 				break;
 			}
 		}
@@ -637,11 +635,11 @@ unsigned char InventoryGump::findSlot(unsigned char *slot, objref incoming, int 
 
 	for (i = 0; i <= 11; i++) {
 		occupied = objref(GetItemInSlot(NPCRef(Gump::object()), i));
-		if (occupied.valid() && (unsigned char)(CLASS_FLAGS(ITEM(occupied.off)) & CLASS_CONTENTS)) {
+		if (occupied.valid() && (unsigned char)(CLASS_FLAGS(occupied) & CLASS_CONTENTS)) {
 			int height, width;
 			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(occupied.off)), FRAME(ITEM(occupied.off)));
-			hit = gShapeManager.isCursorInBounds(TYPE(ITEM(occupied.off)), FRAME(ITEM(occupied.off)),
+				occupied.type(), occupied.frame());
+			hit = gShapeManager.isCursorInBounds(occupied.type(), occupied.frame(),
 				Point(slots[i].x + (width >> 1), slots[i].y + (height >> 1)), Point(x, y));
 			distances[i] = hit ? 0 : 1000;
 		} else if (CanEquipInSlot(incoming, Gump::object(), i, 1)) {
@@ -672,7 +670,7 @@ unsigned char InventoryGump::accepts(objref incoming, int x, int y)
 		return 0;
 	}
 	occupied = objref(GetItemInSlot(NPCRef(Gump::object()), slot));
-	if (occupied.valid() && (unsigned char)(CLASS_FLAGS(ITEM(occupied.off)) & CLASS_CONTENTS)) {
+	if (occupied.valid() && (unsigned char)(CLASS_FLAGS(occupied) & CLASS_CONTENTS)) {
 		int placed = TryToPlaceItem(occupied, 1, 0);
 		switch (placed) {
 		case 0:
@@ -695,7 +693,7 @@ unsigned char InventoryGump::accepts(objref incoming, int x, int y)
 		return 0;
 	}
 	MarkItemOkayToTake(incoming);
-	unsigned char preferred = ReadyRecords.get(ReadyLookup.get(TYPE(ITEM(incoming.off))))->slot;
+	unsigned char preferred = ReadyRecords.get(ReadyLookup.get(incoming.type()))->slot;
 	PlaceItemInContainer(&incoming, object());
 	if (preferred == 20 && (slot == 1 || slot == 2)) {
 		slots[1].accept(incoming);

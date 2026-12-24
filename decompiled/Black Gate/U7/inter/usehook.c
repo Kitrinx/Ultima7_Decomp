@@ -19,9 +19,9 @@
 #include "ucctrl.h"
 #include "type.h"
 #include "savegame.h"
+#include "typelist.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
 #define IS_NPC(rec) ((char) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
 
@@ -31,7 +31,6 @@
 #define BOOK_USABLE     0x638
 #define OINK_USABLE     0x63d
 
-#define BOOK_TYPE       642
 
 
 int TelekinesisUsable = -1;
@@ -54,7 +53,7 @@ char RunUsable(unsigned char event, int item, unsigned func)
 	if (mem < 3000)
 		return 0;
 	if (func == -1) {
-		if (IS_NPC(objref(item).ptr())) {
+		if (IS_NPC(objref(item))) {
 			if (event == EVENT_ACTION && IsNpcUnconscious(&objref(item))) {
 				return 0;
 			}
@@ -65,17 +64,17 @@ char RunUsable(unsigned char event, int item, unsigned func)
 				func = OINK_USABLE;
 			else {
 				if ((unsigned)Item_getNpcNumber(&objref(item)) >= 256) {
-					func = TYPE(objref(item).ptr());
+					func = objref(item).type();
 				} else {
 					func = Item_getNpcNumber(&objref(item)) + NPC_USABLES;
 				}
 			}
 		} else {
-			func = TYPE(objref(item).ptr());
+			func = objref(item).type();
 		}
 	}
 	objref obj = item;
-	if (TYPE(obj.ptr()) == BOOK_TYPE && Item_getQuality(&obj) >= 100)
+	if (obj.type() == TYPE_BOOK && Item_getQuality(&obj) >= 100)
 		func = BOOK_USABLE;
 	if (func == TelekinesisUsable)
 		event = EVENT_ACTION;

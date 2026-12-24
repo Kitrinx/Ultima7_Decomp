@@ -48,50 +48,14 @@
 #include "type.h"
 #include "preload.h"
 #include "systimer.h"
+#include "lsgump.h"
 #include "iteminfo.h"
 #include "collide.h"
 #include "u7map.h"
+#include "view.h"
 
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
-#define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
+#define TYPE_CLASS(p) (gItemTypeInfo[(p).type()].typeClass)
 #define IS_CLASS(p, f) ((int8_t) (TYPE_CLASS(p) == (f)))
-
-struct String {
-	char *str;
-	int16_t len;
-	String() { str = 0; len = 0; }
-	~String();
-};
-
-struct GumpList : DoubleList {
-	GumpList() : DoubleList() {}
-	~GumpList() { List_removeAndDestroyAll(this); }
-	void prepend(Gump *);
-	void append(Gump *);
-	void bringToFront(DoubleLink *);
-};
-
-/* floating text over the world or a dialog */
-struct Caption : Control {
-	int16_t x, y;
-	String message;
-	Timer delay;
-	Caption(int16_t, int16_t, char *);
-	uint8_t showing() { return x != -1 && !Timer_hasFinished(&delay); }
-	void draw(View *);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-};
-
-/* the save, load and options dialog */
-struct SaveGump : Control {
-	SaveGump();
-	~SaveGump();
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
 
 struct GumpFile : DataNode {
 	char *name();
@@ -104,16 +68,14 @@ struct GumpMgr {
 	GumpMgr();
 };
 
-extern View Viewport;
-
 GumpMgr GumpManager;
 GumpList OpenItemDialogsList;
-Point *PaperdollPositions[8] = { 0 };
+/* DOS read the ninth, for a downed member of a full party, from the variable after the eight: 0, 0 */
+Point *PaperdollPositions[9] = { 0 };
+static Point NinthPosition(0, 0);
 WorldGump *WorldArea = 0;
 SaveGump *OpenSaveDialog = 0;
 
-/* Built in lsgump.cpp, the only file that sees the whole class. */
-SaveGump *NewSaveGump();
 uint8_t DialogState = 0;
 Caption *BarkTexts[10] = { 0 };
 uint8_t TheftReported = 0;
@@ -201,6 +163,8 @@ GumpMgr::GumpMgr()
 		if (!PaperdollPositions[i])
 			ReportOutOfNearMemory();
 	}
+	NinthPosition.x = NinthPosition.y = 0;
+	PaperdollPositions[8] = &NinthPosition;
 	memset(BarkTexts, 0, sizeof(BarkTexts));
 }
 
@@ -329,7 +293,7 @@ uint8_t DisplayItemDialog(objref obj, uint8_t stats)
 		if (n > 8)
 			n = 7;
 		dialog->moveTo(PaperdollPositions[n]->x + 3, PaperdollPositions[n]->y + 3);
-	} else if (IS_CLASS(ITEM(obj.off), TYPE_CLASS_HUMAN)) {
+	} else if (IS_CLASS(obj, TYPE_CLASS_HUMAN)) {
 		doll = new InventoryGump(NPCRef(obj));
 		if (!doll)
 			return 0;
@@ -338,7 +302,7 @@ uint8_t DisplayItemDialog(objref obj, uint8_t stats)
 		if (n > 8)
 			n = 7;
 		dialog->moveTo(PaperdollPositions[n]->x, PaperdollPositions[n]->y);
-		int16_t who = GetGroupLeader(1);
+		int16_t who = GetGroupLeader(ALIGNMENT_GOOD);
 		if (who != -1) {
 			objref npc;
 
@@ -346,7 +310,7 @@ uint8_t DisplayItemDialog(objref obj, uint8_t stats)
 			if (npc == obj)
 				doll->protectButton.setFrame(1);
 		}
-	} else if (IS_CLASS(ITEM(obj.off), TYPE_CLASS_SPELLBOOK)) {
+	} else if (IS_CLASS(obj, TYPE_CLASS_SPELLBOOK)) {
 		book = new Spellbook(obj);
 		if (!book)
 			return 0;
@@ -403,12 +367,12 @@ void DropDraggedItem(objref obj, Panel *from, Panel *to, uint8_t quantity, uint8
 	to->setDragY(dy);
 	x = Item_getX(obj);
 	y = Item_getY(obj);
-	if (quantity && (uint8_t)Item_getQuantity(&obj) > 1 && (from != to || !gump)) {
+	if (quantity && Item_getQuantity(&obj) > 1 && (from != to || !gump)) {
 		objref dragged;
 		int16_t count;
 		int16_t total;
 
-		total = (uint8_t)Item_getQuantity(&obj);
+		total = Item_getQuantity(&obj);
 		CloneItem(&obj);
 		GetItemBeingDragged(&dragged);
 		count = RunSliderGump(0, total, 1, total, -1, -1);
@@ -470,12 +434,12 @@ void DragItem(Panel *from, MouseState *state)
 		drag.drag(state);
 	}
 	node = 0;
-	quantity = IS_CLASS(ITEM(obj.off), TYPE_CLASS_QUANTITY);
+	quantity = IS_CLASS(obj, TYPE_CLASS_QUANTITY);
 	while (List_stepForward(&OpenItemDialogsList, (DoubleLink **) &node)) {
 		result = node->dialog->handle(GetLastMouseState());
 		if (result == GUMP_NO_DROP) {
 			if (quantity) {
-				ReturnDraggedItem(from, (uint8_t)Item_getQuantity(&obj));
+				ReturnDraggedItem(from, Item_getQuantity(&obj));
 				return;
 			}
 			ReturnDraggedItem(from, -1);
@@ -579,7 +543,7 @@ int8_t RunSaveDialog(uint8_t *quit)
 	uint8_t handled = 0;
 	uint8_t result = 0;
 
-	OpenSaveDialog = NewSaveGump();
+	OpenSaveDialog = new SaveGump;
 	if (!OpenSaveDialog) {
 		ReportOutOfNearMemory();
 		return 0;
@@ -669,7 +633,7 @@ uint8_t HandleItemDialogClick(MouseState *state, objref *out)
 			dialog->Control::show();
 			dialog->drag(state);
 			dialog->dragging = 0;
-			if (IS_CLASS(ITEM(moved.off), TYPE_CLASS_HUMAN)) {
+			if (IS_CLASS(moved, TYPE_CLASS_HUMAN)) {
 				int16_t n = GetPartyMemberIndex(&NPCRef(moved));
 
 				if (n > 8)
@@ -693,7 +657,7 @@ uint8_t HandleItemDialogClick(MouseState *state, objref *out)
 			member = node->dialog->object();
 			GumpNode *found;
 			if (GetPartySize() > 1) {
-				who = GetGroupLeader(1);
+				who = GetGroupLeader(ALIGNMENT_GOOD);
 				if (who != -1) {
 					GetNpcIbo(&npc, who);
 					found = GetOpenItemDialogListNode(npc, 0);
@@ -706,8 +670,8 @@ uint8_t HandleItemDialogClick(MouseState *state, objref *out)
 			break;
 		}
 		case GUMP_CLEAR_LEADER:
-			ClearGroupLeader(1);
-			ReleaseProtectors(1, -1);
+			ClearGroupLeader(ALIGNMENT_GOOD);
+			ReleaseProtectors(ALIGNMENT_GOOD, -1);
 			break;
 		case GUMP_CAST_SPELL: {
 			objref caster;
@@ -748,7 +712,7 @@ uint8_t HandleWorldClick(MouseState *state, objref *out)
 	switch (result) {
 	case GUMP_OPEN_ITEM: {
 		objref selected = WorldArea->selected();
-		if ((uint8_t)Item_isAvatar(&NPCRef(selected)) && IsNpcUnconscious(&NPCRef(selected))) {
+		if (Item_isAvatar(&NPCRef(selected)) && IsNpcUnconscious(&NPCRef(selected))) {
 			RunSaveDialog(&ShouldExitMainGameLoop);
 		} else {
 			DisplayItemDialog(selected, 0);
@@ -814,11 +778,11 @@ void ShowItemNameCaption(objref obj, MouseState *state)
 	if (obj.valid()) {
 		x = MouseState_getX(state);
 		y = state->y;
-		shape = TYPE(ITEM(obj.off));
-		frame = FRAME(ITEM(obj.off));
-		counted = IS_CLASS(ITEM(obj.off), TYPE_CLASS_QUANTITY);
+		shape = obj.type();
+		frame = obj.frame();
+		counted = IS_CLASS(obj, TYPE_CLASS_QUANTITY);
 		if (counted)
-			quantity = (uint8_t)Item_getQuantity(&obj);
+			quantity = Item_getQuantity(&obj);
 		else
 			quantity = 0;
 		ProduceItemDisplayName(name, shape, quantity, frame);

@@ -25,8 +25,8 @@
 #include "party.h"
 #include "mapview.h"
 #include "tools.h"
-
-extern objref AvatarRef;
+#include "npcref.h"
+#include "typelist.h"
 
 extern uint8_t VerifyItemBuffer(void);
 
@@ -53,7 +53,7 @@ void DrawWorldMap(int16_t check, int16_t *shape)
 		y = Item_getY(AvatarRef).value / 16 + 5;
 	}
 	none = 0;
-	if (check == 0 || (CountHeldItems(1, none, 650, 255, 255) && CeilingZ == 15)) { /* sextant */
+	if (check == 0 || (CountHeldItems(1, none, TYPE_SEXTANT, 255, 255) && CeilingZ == 15)) {
 		DrawLine(&Viewport, x, y - 2, x, y + 2, 4);
 		DrawLine(&Viewport, x - 2, y, x + 2, y, 4);
 	}

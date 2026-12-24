@@ -49,15 +49,11 @@
 #include "keyring.h"
 #include "cheat.h"
 #include "mainctrl.h"
+#include "main.h"
 #include "action.h"
 #include "rules.h"
 #include "bgfeed.h"
-
-#define SHAPE_CLOTH_MAP     178
-#define SHAPE_JAWBONE       555
-#define SHAPE_LOCKPICK      627
-#define SHAPE_SPELLBOOK     761
-#define SHAPE_SCROLL        797
+#include "typelist.h"
 
 void CheatPlayMusic(void);
 int8_t PromptForUsecodeEvent(char *event, int16_t *index);
@@ -232,7 +228,7 @@ void ShowCheatKeys()
 
 void ShowVersion()
 {
-	BeginConversation(SHAPE_SCROLL);
+	BeginConversation(TYPE_SCROLL);
 	FarString text;
 	text.append(GameTitle);
 	text.append(TildeString);
@@ -311,7 +307,7 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'B': case 'b': case 0x130:
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				FindItemInContainer(&search, AvatarRef, 0, SHAPE_SPELLBOOK, 255, 255);
+				FindItemInContainer(&search, AvatarRef, 0, TYPE_SPELLBOOK, 255, 255);
 				if (search.found())
 					OpenAndLoopItemDialog(search.current);
 			}
@@ -319,7 +315,7 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'J': case 'j': case 0x124:
 			if (HasJawbone() && !AvatarDontMove) {
 				AreaSearch search;
-				FindItemInContainer(&search, AvatarRef, 0, SHAPE_JAWBONE, 255, 255);
+				FindItemInContainer(&search, AvatarRef, 0, TYPE_JAWBONE, 255, 255);
 				if (search.found())
 					OpenAndLoopItemDialog(search.current);
 			}
@@ -336,7 +332,7 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'M': case 'm': case 0x132:
 			if (!AvatarDontMove) {
 				objref nobody = 0;      /* anyone in the party */
-				if (CountHeldItems(1, nobody, SHAPE_CLOTH_MAP, 255, 0))
+				if (CountHeldItems(1, nobody, TYPE_CLOTH_MAP, 255, 0))
 					ShowWorldMap(0);
 			}
 			break;
@@ -393,8 +389,8 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		case 'P': case 'p':
 			if (!AvatarDontMove) {
 				AreaSearch search;
-				if (FindItemInContainer(&search, AvatarRef, 0, SHAPE_LOCKPICK, 255, 255))
-					RunUsable(1, search.current.off, SHAPE_LOCKPICK);
+				if (FindItemInContainer(&search, AvatarRef, 0, TYPE_LOCKPICK, 255, 255))
+					RunUsable(1, search.current.off, TYPE_LOCKPICK);
 			}
 			break;
 		case 0x13b:                 /* F1 */
@@ -551,10 +547,14 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 		if (HasTarget(NPCRef(AvatarRef)))
 			RemoveFromCombat(NPCRef(AvatarRef));
 	}
-	if (*steps && MovementDirection != -1) {
-		if (CurrentVehicle)
-			SteerVehicle(MovementDirection);
-		else
+	if (*steps) {
+		if (CurrentVehicle) {
+			if (MovementDirection != 255) { /* the 5 key has no direction */
+				LastBargeMove.dist = 0;
+				SteerVehicle(MovementDirection);
+				ShowSquaresSailed();
+			}
+		} else
 			StepAvatar(MovementDirection, 1);
 		--*steps;
 		if (*steps == 0)

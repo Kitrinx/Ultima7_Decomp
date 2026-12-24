@@ -16,10 +16,11 @@ static const struct {
 	int16_t value;
 } defaults[] = {
 	{"aspect", 0},          /* 0 4:3, 1 16:10, 2 16:9 */
-	{"npc_pace", 1},        /* 1 townsfolk at half speed, 0 as the originals */
+	{"npc_pace", 1},        /* 1 townsfolk at 5 steps a second at most, 0 as the originals */
 	{"runes", 1},           /* 1 signs translated, 0 in their runes */
 	{"fullscreen", 0},
 	{"frame_limit", PLAT_GAME_FPS_MAX},
+	{"smooth_walking", 0},  /* 1 shows every square walked, 0 as the originals */
 	{"volume", 10},         /* tenths of full */
 	{"sound", 0},           /* 0 best available, 1 Adlib, 2 MT32, 3 OPL3 */
 	{"filter", 0},          /* 0 fill the window, 1 pixel-exact */
@@ -30,6 +31,8 @@ static const struct {
 #define SETTING_COUNT (sizeof defaults / sizeof *defaults)
 
 static char data_dir[1024] = ".";
+/* The app thread and the game thread both use the settings. */
+static MTY_Mutex *settings_lock;
 static MTY_JSON *saved;
 static bool overridden[SETTING_COUNT];
 static int16_t overrides[SETTING_COUNT];
@@ -78,6 +81,7 @@ static void find_data_dir(const char *local)
 
 void settings_load(const char *local)
 {
+	settings_lock = MTY_MutexCreate();
 	find_data_dir(local);
 	saved = MTY_JSONReadFile(MTY_JoinPath(data_dir, "settings.json"));
 	if (saved != NULL && MTY_JSONGetType(saved) != MTY_JSON_OBJECT)
@@ -90,10 +94,12 @@ void settings_override(const char *name, int16_t value)
 {
 	int i = find(name);
 
+	MTY_MutexLock(settings_lock);
 	if (i >= 0) {
 		overridden[i] = true;
 		overrides[i] = value;
 	}
+	MTY_MutexUnlock(settings_lock);
 }
 
 int16_t plat_setting(const char *name)
@@ -101,13 +107,13 @@ int16_t plat_setting(const char *name)
 	int i = find(name);
 	int16_t value;
 
+	MTY_MutexLock(settings_lock);
 	/* keys only tests write, such as no_start_items, read from the file alone */
-	if (i < 0)
-		return MTY_JSONObjGetInt16(saved, name, &value) ? value : 0;
-	if (overridden[i])
+	if (i >= 0 && overridden[i])
 		value = overrides[i];
 	else if (!MTY_JSONObjGetInt16(saved, name, &value))
-		value = defaults[i].value;
+		value = i >= 0 ? defaults[i].value : 0;
+	MTY_MutexUnlock(settings_lock);
 	if (strcmp(name, "frame_limit") == 0 && (value < PLAT_GAME_FPS_MIN || value > PLAT_GAME_FPS_MAX))
 		value = PLAT_GAME_FPS_MAX;
 	return value;
@@ -117,10 +123,12 @@ void plat_set_setting(const char *name, int16_t value)
 {
 	int i = find(name);
 
+	MTY_MutexLock(settings_lock);
 	if (i >= 0) {
 		overridden[i] = false;
 		MTY_JSONObjSetInt(saved, name, value);
 	}
+	MTY_MutexUnlock(settings_lock);
 	if (strcmp(name, "volume") == 0)
 		audio_set_volume(value);
 }
@@ -129,6 +137,7 @@ void plat_save_settings(void)
 {
 	int16_t value;
 
+	MTY_MutexLock(settings_lock);
 	/* Every setting goes in the file, so it lists what can be changed. */
 	for (size_t i = 0; i < SETTING_COUNT; i++) {
 		if (!MTY_JSONObjGetInt16(saved, defaults[i].name, &value))
@@ -136,4 +145,5 @@ void plat_save_settings(void)
 	}
 	if (!files_make_dir(data_dir) ||!MTY_JSONWriteFile(MTY_JoinPath(data_dir, "settings.json"), saved))
 		fprintf(stderr, "u7: could not write the settings to %s\n", data_dir);
+	MTY_MutexUnlock(settings_lock);
 }

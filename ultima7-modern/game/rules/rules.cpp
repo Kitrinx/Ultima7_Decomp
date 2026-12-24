@@ -2,6 +2,7 @@
 #include "plat.h"
 #include "rules.h"
 #include "keyring.h"
+#include "typelist.h"
 
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
@@ -11,7 +12,7 @@ uint8_t TranslatesSigns(uint8_t readFlag)
 }
 
 /* tests that compare with the original ports set full_rate_animation */
-uint8_t AnimatesEveryOtherDraw(void)
+uint8_t LimitsAnimationRate(void)
 {
 	return !plat_setting("full_rate_animation");
 }
@@ -185,7 +186,7 @@ uint8_t ShapeHasEquipScript(int16_t type)
 
 uint8_t IsSealedContainer(int16_t type)
 {
-	return type == 522 || (PlayingBlackGate() && type == 798);
+	return type == TYPE_LOCKED_CHEST || (PlayingBlackGate() && type == TYPE_SEALED_BOX);
 }
 
 uint8_t ContainerRefuses(int16_t container, int16_t item)
@@ -210,9 +211,10 @@ uint8_t IsShieldShape(int16_t type)
 	static const int16_t si[] = { 490, 572, 578, 585, 586, 609, 663, 543, 729 };
 	static const int16_t bg[] = { 543, 545, 572, 578, 609, 663 };
 
-	if (PlayingBlackGate())
-		return Contains(bg, COUNT(bg), type);
-	return Contains(si, COUNT(si), type);
+	/* by the item's own game */
+	if (ShapeGame(type) == GAME_BG)
+		return Contains(bg, COUNT(bg), type & 0x3ff);
+	return Contains(si, COUNT(si), type & 0x3ff);
 }
 
 /* Black Gate's flaming oil, firedoom staff and fire sword; Serpent Isle's lit weapons. */
@@ -380,14 +382,14 @@ int16_t QuantityFrameBase(int16_t type)
 int16_t MeatFrame(int16_t type)
 {
 	switch (type) {
-	case 970: return 8;
-	case 498: return 10;
-	case 502: return 14;
-	case 500: return 9;
-	case 811: return 9;
-	case 727: return PlayingBlackGate() ? 23 : -1;
-	case 329: return PlayingBlackGate() ? -1 : 11;
-	case 754: return PlayingBlackGate() ? -1 : 9;
+	case TYPE_SHEEP: return 8;
+	case TYPE_CHICKEN: return 10;
+	case TYPE_DEER: return 14;
+	case TYPE_COW: return 9;
+	case TYPE_RABBIT: return 9;
+	case TYPE_HORSE: return PlayingBlackGate() ? 23 : -1;
+	case TYPE_BOAR: return PlayingBlackGate() ? -1 : 11;
+	case TYPE_LEOPARD: return PlayingBlackGate() ? -1 : 9;
 	}
 	return -1;
 }

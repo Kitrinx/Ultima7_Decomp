@@ -11,8 +11,6 @@ They are only the programs: you need your own copy of each game you want to
 play. Music plays as on an AdLib card, or on a Roland MT-32 if you add its ROM
 files, which are not included.
 
-The Serpent Isle port is new and has so far been tested on macOS only.
-
 
 WHAT YOU NEED
 -------------
@@ -131,7 +129,7 @@ Started from a terminal, each program accepts options (--help lists them):
   --cheat            enable the original cheat keys
   --adlib            AdLib music and effects, even when the MT-32 ROMs are there
   --roland           MT-32 music and effects (the default when the ROMs are there)
-  --mt32-short-waits skip the original's pauses after MT-32 memory writes
+  --mt32-short-waits skip pauses that only a real MT-32 needed
 
 and these environment variables:
 
@@ -144,7 +142,8 @@ Messages and errors are printed to the terminal.
 LICENSES
 --------
 
-These programs include libmatoya (MIT license), Munt's mt32emu and Nuked
-OPL3 (both GNU Lesser General Public License 2.1 or later). Their license texts
-are in the licenses folder. Ultima VII and Serpent Isle are trademarks of Electronic Arts; the
-game files are not included.
+These programs include libmatoya (MIT license), Munt's mt32emu and Nuked OPL3
+(both GNU Lesser General Public License 2.1 or later) and FreeBSD's console
+fonts (BSD license). Their license texts are in the licenses folder. Ultima
+VII and Serpent Isle are trademarks of Electronic Arts; the game files are not
+included.

@@ -2,7 +2,6 @@
  * Borland C++ 2.0 -mm -O -G -P -d rebuilds it byte for byte as C++.
  */
 
-/* path: savegame.c */
 #include "u7port.h"
 #include <string.h>
 #include "plat.h"

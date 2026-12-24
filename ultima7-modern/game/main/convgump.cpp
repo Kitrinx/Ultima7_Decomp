@@ -12,6 +12,7 @@
 #include "colbuf.h"
 #include "keywords.h"
 #include "gumps.h"
+#include "convmgr.h"
 #include "init.h"
 #include "debug.h"
 #include "u7event.h"
@@ -22,81 +23,15 @@
 
 struct View;
 
-/* a screen rectangle, corners included */
-struct Rect : Point {
-	int16_t x1, y1;
-	Rect() { x1 = 0; y1 = 0; }
-	Rect(int16_t a, int16_t b, int16_t c, int16_t d) : Point(a, b) { x1 = c; y1 = d; }
-	void set(int16_t a, int16_t b) { x = a; y = b; x1 = -1; y1 = -1; }
-	void set(int16_t a, int16_t b, int16_t c, int16_t d) { x = a; y = b; x1 = c; y1 = d; }
-	int16_t width() { return x1 - x + 1; }
-	int16_t height() { return y1 - y + 1; }
-	void moveTo(int16_t a, int16_t b) { x1 = a + (x1 - x); y1 = b + (y1 - y); x = a; y = b; }
-	int16_t contains(int16_t a, int16_t b) { return (x <= a) & (x1 >= a) & (y <= b) & (y1 >= b); }
-};
-
-/* a face, drawn at a corner of `where` */
-struct FaceGump : Control {
-	int16_t shape;
-	Rect where;
-	int16_t frame;
-	FaceGump(int16_t x, int16_t y);
-	FaceGump(const Rect &r);
-	void set(int16_t shape, int16_t frame, uint8_t absolute);
-	void moveTo(int16_t x, int16_t y);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* the answers, laid out in lines; `top` is the first line shown */
-struct AnswerPane : Control {
-	Rect bounds;
-	uint8_t lines;
-	int16_t top;
-	AnswerPane(int16_t x0, int16_t y0, int16_t x1, int16_t y1);
-	void layout();
-	void moveTo(int16_t x, int16_t y);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-	void scrollUp();
-	void scrollDown();
-};
-
-/* the gump that lists the answers */
-struct AnswerGump : Control {
-	AnswerPane options;
-	Rect bounds;
-	int16_t unusedWord;
-	AnswerGump(int16_t x0, int16_t y0, int16_t x1, int16_t y1);
-	void moveTo(int16_t x, int16_t y);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* a box of text lines, `width` characters each */
-struct TextBox : Control {
-	Rect r;
-	int16_t used;
-	char *text;
-	int16_t width;
-	int16_t height;
-	int8_t centered;
-	TextBox(const Rect &r, int16_t width, int16_t height);
-	~TextBox();
-	void add(char *s);
-	void moveTo(int16_t x, int16_t y);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-	int16_t lines();
-};
-
 /* where each answer sits: its x in the line and its line, from 1 */
 struct AnswerSpot {
 	uint8_t x;
 	uint8_t line;
 };
 
-AnswerSpot AnswerSpots[25] = { 0 };
+#define ANSWER_SPOTS    64
+
+AnswerSpot AnswerSpots[ANSWER_SPOTS] = { 0 };
 
 FaceGump::FaceGump(int16_t x, int16_t y)
 {
@@ -224,7 +159,8 @@ void AnswerPane::layout()
 	lines = 0;
 	n = 0;
 	while (OfferedAnswers.next(&a)) {
-		n++;
+		if (++n >= ANSWER_SPOTS)
+			break;
 		int16_t w = YellowTextPrinter.charWidth(0x7f) + YellowTextPrinter.textWidth(a->text) + 9;
 		int8_t full = bounds.width() < x + w;
 		int8_t both = prev && CountChar(prev->text, ' ') && CountChar(a->text, ' ');
@@ -256,7 +192,8 @@ uint8_t AnswerPane::handle(MouseState *m)
 		int16_t n = 0;
 		int16_t shown = bounds.height() / lh;
 		while (OfferedAnswers.next(&a)) {
-			n++;
+			if (++n >= ANSWER_SPOTS)
+				break;
 			if (AnswerSpots[n].line < top)
 				continue;
 			if (AnswerSpots[n].line > shown + top)
@@ -283,8 +220,6 @@ uint8_t AnswerPane::handle(MouseState *m)
 	return 0;
 }
 
-extern AnswerGump *ConversationAnswers;
-
 /* For scripted runs: answer i on offer and the middle of the box handle() tests for it. */
 extern "C" int16_t plat_tas_answer(int16_t i, char *text, int16_t size, int16_t *x, int16_t *y)
 {
@@ -301,6 +236,10 @@ extern "C" int16_t plat_tas_answer(int16_t i, char *text, int16_t size, int16_t 
 		/* the font is measured only for a click, which measures it too */
 		if (x == 0 || y == 0)
 			return 1;
+		if (n >= ANSWER_SPOTS) {
+			*x = *y = -1;
+			return 1;
+		}
 		AnswerPane &pane = ConversationAnswers->options;
 		int16_t lh = YellowTextPrinter.charHeight(0);
 		int16_t shown = pane.bounds.height() / lh;
@@ -336,7 +275,8 @@ void AnswerPane::draw(View *target)
 	n = 0;
 	last = top + bounds.height() / YellowTextPrinter.charHeight(0);
 	while (OfferedAnswers.next(&a)) {
-		n++;
+		if (++n >= ANSWER_SPOTS)
+			break;
 		if (AnswerSpots[n].line < top)
 			continue;
 		if (AnswerSpots[n].line > last) {
@@ -410,7 +350,7 @@ TextBox::TextBox(const Rect &box, int16_t w, int16_t h) : r(box)
 TextBox::~TextBox()
 {
 	if (text) {
-		delete text;
+		delete[] text;
 		text = 0;
 	}
 }

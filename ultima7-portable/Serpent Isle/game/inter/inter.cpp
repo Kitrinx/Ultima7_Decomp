@@ -89,294 +89,289 @@ void UC_Interpret(UsecodeRoutine *code, ValueStack *stack, CallStack *calls, cha
 	base = 0;
 	argc = 0;
 	OpcodeCount = 0;
-	goto next;
-run:
-	do {
-		OpcodeCount++;
-		opcode = NEXT_BYTE();
-		switch (opcode) {
-		case OP_DEBUG_LINE:
-			NEXT_WORD();
-			break;
-		case OP_DEBUG_FUNC:
-			x = NEXT_WORD();
-			y = NEXT_WORD();
-			break;
-		case OP_NULL_ROUTINE:
-			DebugPrintfAtCoordsWait(1, 1, "Null routine detected %d", id);
-			goto abort;
-		case OP_PUSH_EVENT:
-			n1 = CurrentEvent.id;
-			PUSH_INT(n1);
-			break;
-		case OP_PUSH_ITEM:
-			PUSH_INT(item);
-			break;
-		case OP_SAY_TEXT:
-		case OP_SAY_LOCAL:
-			/* append text and values until the say */
-			{
-				FarString s;
-
-				while (opcode != OP_SAY) {
-					if (opcode == OP_SAY_TEXT)
-						s.appendMemory((uint32_t)code->text(text, NEXT_WORD()));
-					else
-						s.append(&LOCAL(NEXT_WORD()));
-					opcode = NEXT_BYTE();
-				}
-				s.show();
-			}
-			break;
-		case OP_PUSH_TEXT:
-			stack->pushLinearString(code->text(text, NEXT_WORD()));
-			break;
-		case OP_PUSH_INT:
-			PUSH_INT(NEXT_WORD());
-			break;
-		case OP_PUSH_BYTE:
-			stack->pushChar(NEXT_BYTE());
-			break;
-		case OP_PUSH_LOCAL:
-			PUSH(&LOCAL(NEXT_WORD()));
-			break;
-		case OP_PUSH_FLAG:
-			PUSH_INT(GameFlags.get(NEXT_WORD()));
-			break;
-		case OP_ADD:  /* arithmetic works on the first nodes */
-		case OP_SUBTRACT:
-		case OP_DIVIDE:
-		case OP_MULTIPLY:
-		case OP_MODULO:
-		case OP_APPEND:
-			POP(a);
-			POP(b);
-			if (opcode == OP_APPEND) {
-				PUSH(&b.appendList(&a));
-				break;
-			}
-			stack->pushNode(&FIRST(&b)->calculate(opcode, *FIRST(&a)));
-			break;
-		case OP_GREATER:
-		case OP_LESS:
-		case OP_GREATER_EQUAL:
-		case OP_LESS_EQUAL:
-		case OP_NOT_EQUAL:
-		case OP_EQUAL:
-			POP(a);
-			POP(b);
-			PUSH_INT(FIRST(&b)->compare(opcode, *FIRST(&a)));
-			break;
-		case OP_IN:
-			POP(a);
-			POP(b);
-			if (a.contains(*FIRST(&b)))
-				PUSH_INT(1);
-			else
-				PUSH_INT(0);
-			break;
-		case OP_AND:
-			POP(a);
-			POP(b);
-			PUSH_INT(INT(&a) && INT(&b));
-			break;
-		case OP_OR:
-			POP(a);
-			POP(b);
-			PUSH_INT(INT(&a) || INT(&b));
-			break;
-		case OP_NOT:
-			POP(a);
-			PUSH_INT(!INT(&a));
-			break;
-		case OP_PUSH_TRUE:
-			PUSH_INT(1);
-			break;
-		case OP_PUSH_FALSE:
-			PUSH_INT(0);
-			break;
-		case OP_DEFAULT:
-			/* taken when no case matched */
-			code->skip(2);
-			n1 = NEXT_WORD();
-			if (answered == 0)
-				answered = 1;
-			else
-				code->skip(n1);
-			break;
-		case OP_CASE:
-			/* does the answer picked match any of n1 strings? */
-			found = 0;
-			n1 = NEXT_WORD();
-			n2 = NEXT_WORD();
-			for (n3 = 0; n3 < n1; n3++) {
-				POP(a);
-				if (answered == 0 && IsAnswer(answer, FIRST(&a)->text.str))
-					found = answered = 1;
-			}
-			if (found == 0)
-				code->skip(n2);
-			break;
-		case OP_MAKE_LIST:
-			/* build a list from the top n1 values */
-			a.deleteNodes();
-			n1 = NEXT_WORD();
-			for (n2 = 0; n2 < n1; n2++) {
-				POP(b);
-				count = LinkList_count(&b);
-				for (i = 1; i <= count; i++)
-					a.appendNode(*GetListNode(&b, i));
-			}
-			PUSH(&a);
-			break;
-		case OP_PUSH_ELEMENT:  /* one-based */
-			POP(a);
-			n1 = NEXT_WORD();
-			stack->pushNode(GetListNode(&LOCAL(n1), INT(&a)));
-			break;
-		case OP_JUMP_IF_FALSE:
-			POP(a);
-			if (INT(&a) == 0)
-				code->skip(NEXT_WORD());
-			else
+	while (calls->count != 0) {
+		do {
+			OpcodeCount++;
+			opcode = NEXT_BYTE();
+			switch (opcode) {
+			case OP_DEBUG_LINE:
 				NEXT_WORD();
-			break;
-		case OP_FOREACH_START:
-			/* counter 1 and the list's length, then back up to run the OP_FOREACH */
-			NEXT_BYTE();
-			n1 = NEXT_WORD();
-			n2 = NEXT_WORD();
-			LOCAL(n1) = Node(1);
-			NEXT_WORD();
-			LOCAL(n2) = Node((int16_t)LinkList_count(&LOCAL(NEXT_WORD())));
-			code->skip(-9);
-			break;
-		case OP_FOREACH:
-			/* counter n1, length n2, element n3 of list n4 */
-			n1 = NEXT_WORD();
-			n2 = NEXT_WORD();
-			n3 = NEXT_WORD();
-			n4 = NEXT_WORD();
-			if (FIRST(&LOCAL(n1))->number > FIRST(&LOCAL(n2))->number) {
+				break;
+			case OP_DEBUG_FUNC:
+				x = NEXT_WORD();
+				y = NEXT_WORD();
+				break;
+			case OP_NULL_ROUTINE:
+				DebugPrintfAtCoordsWait(1, 1, "Null routine detected %d", id);
+				goto abort;
+			case OP_PUSH_EVENT:
+				n1 = CurrentEvent.id;
+				PUSH_INT(n1);
+				break;
+			case OP_PUSH_ITEM:
+				PUSH_INT(item);
+				break;
+			case OP_SAY_TEXT:
+			case OP_SAY_LOCAL:
+				/* append text and values until the say */
+				{
+					FarString s;
+
+					while (opcode != OP_SAY) {
+						if (opcode == OP_SAY_TEXT)
+							s.appendMemory((uint32_t)code->text(text, NEXT_WORD()));
+						else
+							s.append(&LOCAL(NEXT_WORD()));
+						opcode = NEXT_BYTE();
+					}
+					s.show();
+				}
+				break;
+			case OP_PUSH_TEXT:
+				stack->pushLinearString(code->text(text, NEXT_WORD()));
+				break;
+			case OP_PUSH_INT:
+				PUSH_INT(NEXT_WORD());
+				break;
+			case OP_PUSH_BYTE:
+				stack->pushChar(NEXT_BYTE());
+				break;
+			case OP_PUSH_LOCAL:
+				PUSH(&LOCAL(NEXT_WORD()));
+				break;
+			case OP_PUSH_FLAG:
+				PUSH_INT(GameFlags.get(NEXT_WORD()));
+				break;
+			case OP_ADD:  /* arithmetic works on the first nodes */
+			case OP_SUBTRACT:
+			case OP_DIVIDE:
+			case OP_MULTIPLY:
+			case OP_MODULO:
+			case OP_APPEND:
+				POP(a);
+				POP(b);
+				if (opcode == OP_APPEND) {
+					PUSH(&b.appendList(&a));
+					break;
+				}
+				stack->pushNode(&FIRST(&b)->calculate(opcode, *FIRST(&a)));
+				break;
+			case OP_GREATER:
+			case OP_LESS:
+			case OP_GREATER_EQUAL:
+			case OP_LESS_EQUAL:
+			case OP_NOT_EQUAL:
+			case OP_EQUAL:
+				POP(a);
+				POP(b);
+				PUSH_INT(FIRST(&b)->compare(opcode, *FIRST(&a)));
+				break;
+			case OP_IN:
+				POP(a);
+				POP(b);
+				if (a.contains(*FIRST(&b)))
+					PUSH_INT(1);
+				else
+					PUSH_INT(0);
+				break;
+			case OP_AND:
+				POP(a);
+				POP(b);
+				PUSH_INT(INT(&a) && INT(&b));
+				break;
+			case OP_OR:
+				POP(a);
+				POP(b);
+				PUSH_INT(INT(&a) || INT(&b));
+				break;
+			case OP_NOT:
+				POP(a);
+				PUSH_INT(!INT(&a));
+				break;
+			case OP_PUSH_TRUE:
+				PUSH_INT(1);
+				break;
+			case OP_PUSH_FALSE:
+				PUSH_INT(0);
+				break;
+			case OP_DEFAULT:
+				/* taken when no case matched */
+				code->skip(2);
+				n1 = NEXT_WORD();
+				if (answered == 0)
+					answered = 1;
+				else
+					code->skip(n1);
+				break;
+			case OP_CASE:
+				/* does the answer picked match any of n1 strings? */
+				found = 0;
+				n1 = NEXT_WORD();
+				n2 = NEXT_WORD();
+				for (n3 = 0; n3 < n1; n3++) {
+					POP(a);
+					if (answered == 0 && IsAnswer(answer, FIRST(&a)->text.str))
+						found = answered = 1;
+				}
+				if (found == 0)
+					code->skip(n2);
+				break;
+			case OP_MAKE_LIST:
+				/* build a list from the top n1 values */
+				a.deleteNodes();
+				n1 = NEXT_WORD();
+				for (n2 = 0; n2 < n1; n2++) {
+					POP(b);
+					count = LinkList_count(&b);
+					for (i = 1; i <= count; i++)
+						a.appendNode(*GetListNode(&b, i));
+				}
+				PUSH(&a);
+				break;
+			case OP_PUSH_ELEMENT:  /* one-based */
+				POP(a);
+				n1 = NEXT_WORD();
+				stack->pushNode(GetListNode(&LOCAL(n1), INT(&a)));
+				break;
+			case OP_JUMP_IF_FALSE:
+				POP(a);
+				if (INT(&a) == 0)
+					code->skip(NEXT_WORD());
+				else
+					NEXT_WORD();
+				break;
+			case OP_FOREACH_START:
+				/* counter 1 and the list's length, then back up to run the OP_FOREACH */
+				NEXT_BYTE();
+				n1 = NEXT_WORD();
+				n2 = NEXT_WORD();
+				LOCAL(n1) = Node(1);
+				NEXT_WORD();
+				LOCAL(n2) = Node((int16_t)LinkList_count(&LOCAL(NEXT_WORD())));
+				code->skip(-9);
+				break;
+			case OP_FOREACH:
+				/* counter n1, length n2, element n3 of list n4 */
+				n1 = NEXT_WORD();
+				n2 = NEXT_WORD();
+				n3 = NEXT_WORD();
+				n4 = NEXT_WORD();
+				if (FIRST(&LOCAL(n1))->number > FIRST(&LOCAL(n2))->number) {
+					code->skip(NEXT_WORD());
+					break;
+				}
+				LOCAL(n3) = *GetListNode(&LOCAL(n4), FIRST(&LOCAL(n1))->number);
+				LOCAL(n1) = Node(FIRST(&LOCAL(n1))->number + 1);
+				code->skip(2);
+				break;
+			case OP_ANSWERED:
+				answered = 1;
+				break;
+			case OP_CONVERSE:
+				n1 = NEXT_WORD();
+				if (OfferedAnswers.head == 0)
+					goto abort;
+				ClearSecondSpeaker();
+				RunOptionsLoop();
+				answered = 0;
+				break;
+			case OP_POP_LOCAL:
+				POP(a);
+				var = NEXT_WORD();
+				LOCAL(var) = a;
+				break;
+			case OP_POP_EVENT:
+				POP(a);
+				CurrentEvent.id = INT(&a);
+				break;
+			case OP_POP_ELEMENT:
+				POP(a);
+				POP(b);
+				var = NEXT_WORD();
+				LOCAL(var).setElement(&b, INT(&a));
+				break;
+			case OP_POP_FLAG:
+				POP(a);
+				GameFlags.set(NEXT_WORD(), INT(&a));
+				break;
+			case OP_JUMP:
+				n1 = NEXT_WORD();
+				code->skip(n1);
+				break;
+			case OP_CFUNCTION:
+			case OP_CROUTINE:
+				/* engine call n1 on n2 arguments */
+				unused = 0;
+				n1 = NEXT_WORD();
+				n2 = NEXT_BYTE();
+				a.clear();
+				UC_CallIntrinsic(n1, &stack->values[stack->count], &a);
+				stack->drop(n2);
+				if (opcode == OP_CFUNCTION)
+					PUSH(&a);
+				break;
+			case OP_CALL:
+			case OP_CALL_ITEM:
+				func = NEXT_WORD();
+				id = (uint16_t)func < LINKED_ROUTINE_COUNT ? LinkedRoutines[func].id : func;
+				SAVE(item);
+				SAVE(code->position);
+				SAVE(text);
+				if (opcode == OP_CALL_ITEM) {
+					n1 = 1;
+					item = INT(&stack->values[stack->count - 1]);
+				} else
+					n1 = 0;
+				text = start = code->resolve(func, externs, n1);
+				code->position = start;
 				code->skip(NEXT_WORD());
+				SAVE(base);
+				x = stack->count;
+				y = NEXT_WORD();
+				base = x - y;
+				SAVE(nlocals);
+				SAVE(argc);
+				argc = y;
+				nlocals = NEXT_WORD();
+				stack->reserve(nlocals);
+				SAVE(externs);
+				nexterns = NEXT_WORD();
+				externs = code->position;
+				code->position += nexterns * 2;
+				break;
+			case OP_RETURN:
+			case OP_RETURN_ALT:
+			case OP_RETURN_VALUE:
+			case OP_RETURN_ZERO:
+				/* returning from the usable ends the run */
+				a.deleteNodes();
+				if (opcode == OP_RETURN_VALUE)
+					POP(a);
+				externs = RESTORE();
+				stack->reserve(-nlocals);
+				stack->drop(argc);
+				argc = RESTORE();
+				nlocals = RESTORE();
+				base = RESTORE();
+				text = RESTORE();
+				if (opcode == OP_RETURN_VALUE)
+					PUSH(&a);
+				code->position = RESTORE();
+				item = RESTORE();
+				if (opcode == OP_RETURN_ZERO)
+					PUSH_INT(0);
+				if (calls->count == 0)
+					opcode = OP_RETURN;
+				break;
+			case OP_ABORT:
+				/* abandon every function back to the usable */
+				goto abort;
+			default:
+				ReportError(0x6000);    /* bad opcode */
 				break;
 			}
-			LOCAL(n3) = *GetListNode(&LOCAL(n4), FIRST(&LOCAL(n1))->number);
-			LOCAL(n1) = Node(FIRST(&LOCAL(n1))->number + 1);
-			code->skip(2);
-			break;
-		case OP_ANSWERED:
-			answered = 1;
-			break;
-		case OP_CONVERSE:
-			n1 = NEXT_WORD();
-			if (OfferedAnswers.head == 0)
-				goto abort;
-			ClearSecondSpeaker();
-			RunOptionsLoop();
-			answered = 0;
-			break;
-		case OP_POP_LOCAL:
-			POP(a);
-			var = NEXT_WORD();
-			LOCAL(var) = a;
-			break;
-		case OP_POP_EVENT:
-			POP(a);
-			CurrentEvent.id = INT(&a);
-			break;
-		case OP_POP_ELEMENT:
-			POP(a);
-			POP(b);
-			var = NEXT_WORD();
-			LOCAL(var).setElement(&b, INT(&a));
-			break;
-		case OP_POP_FLAG:
-			POP(a);
-			GameFlags.set(NEXT_WORD(), INT(&a));
-			break;
-		case OP_JUMP:
-			n1 = NEXT_WORD();
-			code->skip(n1);
-			break;
-		case OP_CFUNCTION:
-		case OP_CROUTINE:
-			/* engine call n1 on n2 arguments */
-			unused = 0;
-			n1 = NEXT_WORD();
-			n2 = NEXT_BYTE();
-			a.clear();
-			UC_CallIntrinsic(n1, &stack->values[stack->count], &a);
-			stack->drop(n2);
-			if (opcode == OP_CFUNCTION)
-				PUSH(&a);
-			break;
-		case OP_CALL:
-		case OP_CALL_ITEM:
-			func = NEXT_WORD();
-			id = LinkedRoutines[func].id;
-			SAVE(item);
-			SAVE(code->position);
-			SAVE(text);
-			if (opcode == OP_CALL_ITEM) {
-				n1 = 1;
-				item = INT(&stack->values[stack->count - 1]);
-			} else
-				n1 = 0;
-			text = start = code->resolve(func, externs, n1);
-			code->position = start;
-			code->skip(NEXT_WORD());
-			SAVE(base);
-			x = stack->count;
-			y = NEXT_WORD();
-			base = x - y;
-			SAVE(nlocals);
-			SAVE(argc);
-			argc = y;
-			nlocals = NEXT_WORD();
-			stack->reserve(nlocals);
-			SAVE(externs);
-			nexterns = NEXT_WORD();
-			externs = code->position;
-			code->position += nexterns * 2;
-			break;
-		case OP_RETURN:
-		case OP_RETURN_ALT:
-		case OP_RETURN_VALUE:
-		case OP_RETURN_ZERO:
-			/* returning from the usable ends the run */
-			a.deleteNodes();
-			if (opcode == OP_RETURN_VALUE)
-				POP(a);
-			externs = RESTORE();
-			stack->reserve(-nlocals);
-			stack->drop(argc);
-			argc = RESTORE();
-			nlocals = RESTORE();
-			base = RESTORE();
-			text = RESTORE();
-			if (opcode == OP_RETURN_VALUE)
-				PUSH(&a);
-			code->position = RESTORE();
-			item = RESTORE();
-			if (opcode == OP_RETURN_ZERO)
-				PUSH_INT(0);
-			if (calls->count == 0)
-				opcode = OP_RETURN;
-			break;
-		case OP_ABORT:
-			/* abandon every function back to the usable */
-			goto abort;
-		default:
-			ReportError(0x6000);    /* bad opcode */
-			break;
-		}
-	} while (opcode != OP_RETURN);
-next:
-	if (calls->count != 0)
-		goto run;
-	else
-		goto abort;
+		} while (opcode != OP_RETURN);
+	}
 abort:
 	stack->clear();
 	calls->count = 0;

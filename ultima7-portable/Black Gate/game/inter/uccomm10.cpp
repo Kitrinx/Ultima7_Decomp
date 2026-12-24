@@ -21,6 +21,7 @@
 #include "type.h"
 #include "npcref.h"
 #include "midiplay.h"
+#include "u7ibuf.h"
 
 /* the flag numbers usecode tests, sets and clears */
 #define ITEM_FLAG_INVISIBLE         0
@@ -66,21 +67,9 @@ inline void SetExtended(NPCRef &&npc, uint8_t bits) { SetExtended(npc, bits); }
 inline void ClearExtended(NPCRef &&npc, uint8_t bits) { ClearExtended(npc, bits); }
 inline void ChangeActivity(NPCRef &&npc, int8_t activity) { ChangeActivity(npc, activity); }
 
-struct MonsterRef {
-	int16_t index;
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-};
-
-extern "C" uint8_t AvatarDontMove;
-extern uint8_t OinkMode;
 extern int16_t ActiveSailor;
-extern int16_t CurrentVehicle;
-extern int16_t ActiveBarge;
 
 #define NPC_FLAG(r, bits) ((uint8_t)((NPCRef(r).buffer()->status & (bits)) != 0))
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -163,7 +152,7 @@ void UC_GetItemFlag(Value *args, Value *ret)
 		result = InDungeon;
 		break;
 	case ITEM_FLAG_SOLID:
-		result = (uint8_t)gItemTypeInfo[ITEM(ref.off)->typeFrame & 0x3ff].solid;
+		result = (uint8_t)gItemTypeInfo[ref.type()].solid;
 		break;
 	case ITEM_FLAG_OINK_MODE:
 		result = OinkMode;

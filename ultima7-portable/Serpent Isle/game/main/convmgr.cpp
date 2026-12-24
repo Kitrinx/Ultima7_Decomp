@@ -30,69 +30,13 @@
 #include "voice.h"
 #include "convmgr.h"
 #include "u7point.h"
+#include "typelist.h"
 
 struct View;
 struct ConversationObject;
 
-struct Rect : Point {
-	int16_t x1, y1;
-	Rect(int16_t a, int16_t b, int16_t c, int16_t d) : Point(a, b) { x1 = c; y1 = d; }
-	int16_t width() { return x1 - x + 1; }
-};
-
-struct FaceGump : Control {
-	int16_t shape;
-	char unusedWhere[8];
-	int16_t frame;
-	FaceGump(int16_t x, int16_t y);
-	FaceGump(const Rect &r);
-	void set(int16_t shape, int16_t frame, uint8_t absolute);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* the part of the answers gump that holds the answers */
-struct AnswerPane : Control {
-	char unusedLayout[11];
-	void layout();
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* the gump that lists the answers */
-struct AnswerGump : Control {
-	AnswerPane options;
-	char unusedBounds[8];
-	int16_t unusedWord;
-	AnswerGump(int16_t x0, int16_t y0, int16_t x1, int16_t y1);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* a box of text lines, `width` characters each */
-struct TextBox : Control {
-	Rect r;
-	int16_t used;
-	char *text;
-	int16_t width;
-	int16_t height;
-	int8_t centered;
-	TextBox(const Rect &r, int16_t width, int16_t height);
-	~TextBox();
-	void add(char *s);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-	int16_t lines();
-};
-
 extern View Viewport;
 extern uint16_t &LastUsecodeFunction;
-
-#define CONVMGR_ERROR(line) AssertFail(__FILE__, line)
 
 /* faces that speak alone, in mode 4 */
 #define IS_LONE_FACE(npc) ((npc) == 256 || (npc) > 292 && (npc) < 297)
@@ -452,19 +396,19 @@ uint8_t OpenBook(int16_t type)
 
 	ConversationShown = 1;
 	switch (type) {
-	case 797:
+	case TYPE_SCROLL:
 		type = 2;
 		shape = 49;
 		break;
-	case 642:
+	case TYPE_BOOK:
 		type = 3;
 		shape = 27;
 		break;
-	case 707:
+	case TYPE_SERPENT_SCROLL:
 		type = 5;
 		shape = 49;
 		break;
-	case 705:
+	case TYPE_SERPENT_BOOK:
 		type = 6;
 		shape = 27;
 		break;
@@ -516,7 +460,7 @@ uint8_t IsOnLeftPage(void)
 void AddConversationText(char *text)
 {
 	if (SpeakingFace == -1)
-		CONVMGR_ERROR(1000);
+		AssertFail(__FILE__, 1000);
 	TextBoxes[SpeakingFace]->add(text);
 	SpeakerLineCount++;
 }
@@ -528,7 +472,7 @@ void WaitForAnswer(void)
 	MouseState m;
 
 	if (SpeakingFace == -1)
-		CONVMGR_ERROR(1017);
+		AssertFail(__FILE__, 1017);
 	AvatarFace->show();
 	ConversationAnswers->show();
 	ConversationAnswers->options.layout();

@@ -18,6 +18,7 @@
 #include "combmode.h"
 #include "mapview.h"
 #include "combpick.h"
+#include "typelist.h"
 
 /* Whether self, a monster of the given type, may attack other within distance. */
 #define CAN_ATTACK(self, other, allowTargeted, allowHelpless, type, distance) \
@@ -34,16 +35,16 @@ unsigned char far AreEnemies(objref *self, objref other)
 	int theirs = GetAlignment(&other);
 
 	switch (GetAlignment(self)) {
-	case 1:
-		if (theirs == 3 || theirs == 2)
+	case ALIGNMENT_GOOD:
+		if (theirs == ALIGNMENT_CHAOTIC || theirs == ALIGNMENT_EVIL)
 			return 1;
 		break;
-	case 2:
-		if (theirs == 3 || theirs == 1)
+	case ALIGNMENT_EVIL:
+		if (theirs == ALIGNMENT_CHAOTIC || theirs == ALIGNMENT_GOOD)
 			return 1;
 		break;
-	case 3:
-		if (theirs == 2 || theirs == 1)
+	case ALIGNMENT_CHAOTIC:
+		if (theirs == ALIGNMENT_EVIL || theirs == ALIGNMENT_GOOD)
 			return 1;
 		break;
 	}
@@ -73,11 +74,11 @@ void far RallyProtectors(NPCRef &self)
 		CombatGroups.setLeader(Item_getNpcNumber(&self));
 		MonsterRef monster = GetMonsterNumber(self);
 		switch (self.type()) {
-		case 354:
-		case 478:
-		case 691:
-		case 725:
-		case 744:
+		case TYPE_GOBLIN_KING:
+		case TYPE_IL_GOBLIN:
+		case TYPE_GOBLIN:
+		case TYPE_M_GOBLIN:
+		case TYPE_F_GOBLIN:
 			SpriteManager_barkOnItem(&gSpriteManager, self, GetGameText(1, 210), 1, 15, 0);
 			break;
 		default:

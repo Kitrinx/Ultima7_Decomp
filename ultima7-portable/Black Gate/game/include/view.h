@@ -14,7 +14,8 @@ struct Rect {
 struct View {
 	int16_t segment;
 	int32_t rowTable;
-	Rect clip;
+	struct Rect clip;
+#ifdef __cplusplus
 	View() : segment(0), rowTable(0)
 	{
 		Rect *r = &clip;
@@ -24,16 +25,21 @@ struct View {
 		r->x1 = 0;
 		r->y1 = 0;
 	}
+#endif
 };
 
-extern "C" View ScreenView;
-extern View Viewport;
+#ifdef __cplusplus
+extern "C" struct View ScreenView;
+#else
+extern struct View ScreenView;
+#endif
+extern struct View Viewport;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-void DrawLine(View *view, int16_t x0, int16_t y0, int16_t x1, int16_t y1, int8_t color);
-void FillRectangle(View *view, int16_t x0, int16_t y0, int16_t x1, int16_t y1, int8_t color);
+void DrawLine(struct View *view, int16_t x0, int16_t y0, int16_t x1, int16_t y1, int8_t color);
+void FillRectangle(struct View *view, int16_t x0, int16_t y0, int16_t x1, int16_t y1, int8_t color);
 #ifdef __cplusplus
 }
 #endif

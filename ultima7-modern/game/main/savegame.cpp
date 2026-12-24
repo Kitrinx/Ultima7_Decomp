@@ -2,7 +2,6 @@
  * Borland C++ 2.0 -mm -O -G -P -d rebuilds it byte for byte as C++.
  */
 
-/* path: savegame.c */
 #include "u7port.h"
 #include <string.h>
 #include "plat.h"
@@ -145,7 +144,8 @@ void GameFiles::getSaveTitle(int16_t n, char *title)
 	if (!f.open(getSaveFileName(n)))
 		strcpy(title, "");
 	else {
-		f.hdr.getTitle(title);
+		strncpy(title, f.hdr.title, 79);
+		title[79] = 0;
 		if (f.hdr.saveVersion != SAVE_VERSION)
 			strcpy(title, "");
 		f.close();

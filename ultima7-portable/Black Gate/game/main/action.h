@@ -22,7 +22,7 @@ struct Action {
 	uint8_t flags, cursor;
 	uint8_t *script;
 	uint8_t marked(uint8_t mask) { return flags & mask; }
-	uint8_t finished() { return cursor >= script[0]; }
+	uint8_t finished() { return script == 0 || cursor >= script[0]; }
 	uint8_t matches(uint16_t id) { return (uint16_t)target.off == id; }
 	uint8_t dueNow(int16_t tick) { return due == tick; }
 	uint8_t dueNext(int16_t tick) { return due == tick + 1; }
@@ -49,6 +49,9 @@ struct Action {
 extern Action *ActionTable;
 extern uint8_t *const EmptyScript;
 extern int16_t ActionQueueTime;
+/* What the script queue last left on DOS's stack: the flags and place of the script it ran, or the slot it
+ * emptied or moved. A flanker beside the enemy reads it as a map spot. */
+extern int16_t StraySpotX, StraySpotY;
 char * DescribeScript(char *script);
 
 #endif

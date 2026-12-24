@@ -17,8 +17,7 @@
 #include "sprite.h"
 #include "mapview.h"
 #include "weather.h"
-
-extern objref AvatarRef;
+#include "npcref.h"
 
 /* The WEATHER.DAT file in a saved game. */
 struct WeatherSaver : DataNode {
@@ -192,7 +191,7 @@ void Weather_update(Weather *p, uint8_t type, uint8_t advance)
 		break;
 	}
 	if (p->delay != 0) {
-		if ((uint8_t)(GenerateRandomIntegerInRange(chance) == 0)) {
+		if (RollChance(chance)) {
 			/* Borland evaluated arguments right to left. */
 			int16_t edgeFrame = GenerateRandomIntegerInRange(3);
 			SpriteManager_playEdgeSprite(&gSpriteManager, p->direction, RollRandom(3) + 1, 1026,

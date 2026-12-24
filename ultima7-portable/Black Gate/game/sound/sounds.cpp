@@ -17,16 +17,11 @@
 #include "gtimer.h"
 #include "u7ibuf.h"
 #include "u7sound.h"
+#include "npcref.h"
+#include "typelist.h"
 #include <new>
 
 #define CONTINUOUS_SOUNDS   12
-
-struct Stopwatch {
-	int8_t running;
-	uint32_t start, total;
-	Stopwatch() { total = start = 0; }
-	void restart() { total = 0; start = TickCount; running = 1; }
-};
 
 /* A clock strikes the hour: one chime every ten steps, as many as the hour on a twelve-hour clock. */
 inline uint8_t ChimeDue()
@@ -36,7 +31,6 @@ inline uint8_t ChimeDue()
 	return step % 10 == 0 && (uint16_t)(step / 10) <= (GameTime.getHour() + 11) % 12;
 }
 
-extern objref AvatarRef;
 extern "C" void PlaySfx(uint8_t number, int16_t volume, int16_t pan, int16_t flags);
 
 inline ItemRecord *GetItemRecord(objref ref)
@@ -119,29 +113,31 @@ void PlayItemAmbientSound(uint16_t type, int16_t frame, int16_t dx, int16_t dy)
 	pan = 64 - dx * 2;
 	switch (type) {
 	/* fire: burning weapons, oil and fields, firepits and campfires */
-	case 551: case 553: case 630: case 739: case 782: case 825: case 895:
-		if (type == 739 && frame == 0)
+	case TYPE_FIRE_SWORD: case TYPE_FIREDOOM_STAFF: case TYPE_FIRE_WAND: case TYPE_FIREPIT:
+	case TYPE_FLAMING_OIL: case TYPE_CAMPFIRE: case TYPE_FIRE_FIELD:
+		if (type == TYPE_FIREPIT && frame == 0)
 			break;
-		if (type == 825 && frame == 8)
+		if (type == TYPE_CAMPFIRE && frame == 8)
 			break;
-		if ((type == 551 || type == 553) && QuietWeapons)
+		if ((type == TYPE_FIRE_SWORD || type == TYPE_FIREDOOM_STAFF) && QuietWeapons)
 			break;
 		if (GenerateRandomIntegerInRange(100) < 60)
 			PlaySfx(GenerateRandomIntegerInRange(3) + 20, volume, pan, 2);
 		break;
 	/* surf */
-	case 612: case 613: case 632: case 699: case 736: case 751: case 808:
-	case 834: case 875: case 907: case 911: case 918: case 1012: case 1020: case 1022:
+	case TYPE_SURF_1: case TYPE_SURF_2: case TYPE_SURF_3: case TYPE_SURF_4: case TYPE_SURF_5: case TYPE_SURF_7:
+	case TYPE_SURF_8: case TYPE_SURF_9: case TYPE_SURF_10: case TYPE_SURF_11: case TYPE_SURF_12:
+	case TYPE_SURF_14: case TYPE_SURF_13: case TYPE_SURF_15: case TYPE_SURF_16:
 		if (GenerateRandomIntegerInRange(100) < 1)
 			PlaySfx(49, volume, pan, 0);
 		break;
 	/* bubbles */
-	case 334: case 335:
+	case TYPE_SWAMP_BUBBLE_1: case TYPE_SWAMP_BUBBLE_2:
 		if (frame == 1)
 			PlaySfx(GenerateRandomIntegerInRange(5) + 54, volume, pan, 0);
 		break;
 	/* grandfather clocks: tick, tock, and the chime on the hour */
-	case 695: case 252:
+	case TYPE_GRANDFATHER_CLOCK_NS: case TYPE_GRANDFATHER_CLOCK_EW:
 		if (frame == 0 && AnimationPhase == 0)
 			PlaySfx(17, volume, pan, 0);
 		else if (frame == 1 && AnimationPhase == 2)
@@ -149,69 +145,73 @@ void PlayItemAmbientSound(uint16_t type, int16_t frame, int16_t dx, int16_t dy)
 		if (ChimeDue())
 			PlaySfx(19, volume, pan, 0);
 		break;
-	case 893:                       /* pool of water */
+	case TYPE_POOL_OF_WATER:
 		RequestContinuousSound(0, volume, pan);
 		break;
-	case 794:                       /* water */
+	case TYPE_WATER_OBSTACLE:
 		RequestContinuousSound(1, volume, pan);
 		break;
-	case 157: case 776: case 777: case 779:     /* moongates */
+	case TYPE_MOONGATE_RED_EW: case TYPE_MOONGATE_RED_CORRUPTED: case TYPE_MOONGATE_BLUE_CORRUPTED:
+	case TYPE_MOONGATE_RED_NS:
 		RequestContinuousSound(2, volume, pan);
 		break;
-	case 305:                       /* the Guardian's portal */
+	case TYPE_THE_BLACK_GATE:    /* the Guardian's portal */
 		RequestContinuousSound(3, volume, pan);
 		break;
 	/* the sphere, cube and tetrahedron generators */
-	case 234: case 235: case 236: case 237:
+	case TYPE_SPHERE_GENERATOR_NW: case TYPE_SPHERE_GENERATOR_NE: case TYPE_SPHERE_GENERATOR_SW:
+	case TYPE_SPHERE_GENERATOR_SE:
 		if (frame != 7)
 			RequestContinuousSound(5, volume, pan);
 		break;
-	case 238: case 239: case 240: case 241:
+	case TYPE_CUBE_GENERATOR_NW: case TYPE_CUBE_GENERATOR_NE: case TYPE_CUBE_GENERATOR_SW:
+	case TYPE_CUBE_GENERATOR_SE:
 		if (frame != 7)
 			RequestContinuousSound(4, volume, pan);
 		break;
-	case 242: case 243: case 244: case 245:
+	case TYPE_TETRAHEDRON_GENERATOR_NW: case TYPE_TETRAHEDRON_GENERATOR_NE: case TYPE_TETRAHEDRON_GENERATOR_SW:
+	case TYPE_TETRAHEDRON_GENERATOR_SE:
 		if (frame != 7)
 			RequestContinuousSound(6, volume, pan);
 		break;
-	case 711:                       /* mill stone; its flag is never set */
+	case TYPE_MILL_STONE:    /* mill stone; its flag is never set */
 		if (frame == 0 && !MillStonePlayed)
 			PlaySfx(26, volume, pan, 1);
 		break;
-	case 934: case 941:             /* water wheels */
+	case TYPE_WATER_WHEEL_N_1: case TYPE_WATER_WHEEL_N_2:
 		if (frame == 0 && !WaterWheelPlayed) {
 			PlaySfx(59, volume, pan, 1);
 			WaterWheelPlayed = 1;
 		}
 		break;
-	case 755: case 767: case 770:   /* orreries */
+	case TYPE_ORRERY_PATHS: case TYPE_SMALL_ORRERY: case TYPE_ORRERY_VIEWER:   /* orreries */
 		RequestContinuousSound(7, volume, pan);
 		break;
 	/* a ghost, the Well of Souls, smoke and poison and sleep fields */
-	case 337: case 748: case 769: case 900: case 902:
+	case TYPE_GHOST: case TYPE_WELL_OF_SOULS: case TYPE_SMOKEBOMB: case TYPE_FIELD_POISON: case TYPE_FIELD_SLEEP:
 		RequestContinuousSound(9, volume, pan);
 		break;
-	case 768: case 1010:            /* energy field, prism */
+	case TYPE_FIELD_ENERGY: case TYPE_ENERGY_PRISM:
 		if (GenerateRandomIntegerInRange(100) < 20)
 			PlaySfx(11, volume, pan, 0);
 		break;
-	case 547: case 548: case 559: case 562:     /* magic weapons */
+	case TYPE_MAGIC_SWORD: case TYPE_HOE_OF_DESTRUCTION: case TYPE_MAGEBANE_SWORD: case TYPE_DEATH_SCYTHE:
 		if (QuietWeapons)
 			break;
 		if (GenerateRandomIntegerInRange(100) < 10)
 			PlaySfx(104, volume, pan, 0);
 		break;
-	case 168: case 230: case 786:   /* beam of light, ethereal monster, vortex cube */
+	case TYPE_BEAM_OF_LIGHT: case TYPE_ETHEREAL_MONSTER: case TYPE_VORTEX_CUBE:
 		RequestContinuousSound(10, volume, pan);
 		break;
-	case 529:                       /* slime */
+	case TYPE_SLIME:
 		if (GenerateRandomIntegerInRange(100) < 5)
 			PlaySfx(GenerateRandomIntegerInRange(5) + 54, volume, pan, 0);
 		break;
-	case 494:                       /* bee */
+	case TYPE_BEE:
 		RequestContinuousSound(11, volume, pan);
 		break;
-	case 389: case 391:             /* cavern */
+	case TYPE_LG_STALAG: case TYPE_SM_STALAG:
 		if (GenerateRandomIntegerInRange(100) < 5)
 			PlaySfx(103, volume, pan, 0);
 		break;
@@ -242,14 +242,14 @@ void PlayAmbientSounds()
 			} else {
 				/* at sea when aboard a ship with sails, else the dungeon or overland music */
 				PlayMusic(CurrentVehicle != 0 &&
-					(GetItemRecord(CurrentVehicle)->typeFrame & 0x3ff) == 251 ? 8 : InDungeon ? 52 : 6);
+					(GetItemRecord(CurrentVehicle)->typeFrame & 0x3ff) == TYPE_SAILS ? 8 : InDungeon ? 52 : 6);
 			}
 		}
 		WaterWheelPlayed = 0;
 		MillStonePlayed = 0;
 	}
 	ready = 0;
-	interval.restart();
+	interval.start();
 }
 
 void PlaySoundAt(uint8_t sound, CellCoord x, CellCoord y)

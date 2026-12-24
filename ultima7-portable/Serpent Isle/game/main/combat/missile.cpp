@@ -249,12 +249,12 @@ void MissileTracker::setFrame()
 			if (middle < 4) {
 				slope = 0;
 				if (delta != 0)
-					slope = (middleRise << 3) / delta;
+					slope = (int16_t)(middleRise << 3) / delta;
 				turn = MissileFrameTurns[major][middle];
 			} else {
 				slope = 0;
 				if (delta != 0)
-					slope = (minorRise << 3) / delta;
+					slope = (int16_t)(minorRise << 3) / delta;
 				turn = MissileFrameTurns[major][minor];
 			}
 			if (slope > 3)
@@ -396,17 +396,17 @@ uint8_t MissileTracker::update()
 				}
 				if (missile != 0)
 					Item_detach(&projectile);
-				targetHit = target.valid() && (uint8_t)IsPointInItem(target, nextX, nextY, nextZ);
+				targetHit = target.valid() && IsPointInItem(target, nextX, nextY, nextZ);
 				if (targetHit || IsBoxBlockedAt(nextX, nextY, nextZ, 1, 1, 1) || BlockedByDoor) {
 					if (targetHit)
 						state = 1;
-					if (state != 1 && !area && !(uint8_t)IsPointInItem(attacker, nextX, nextY, nextZ)) {
+					if (state != 1 && !area && !IsPointInItem(attacker, nextX, nextY, nextZ)) {
 						state = 0;
 						if (kind != 4) {
 							FindItemInArea(&found, nextX, nextY, Coord(nextX + 7), Coord(nextY + 7),
 								4, -1, -1, 255);
 							while (found.current.valid()) {
-								if ((uint8_t)IsPointInItem(found.current, nextX, nextY, nextZ))
+								if (IsPointInItem(found.current, nextX, nextY, nextZ))
 									break;
 								FindItem(&found);
 							}
@@ -440,7 +440,7 @@ uint8_t MissileTracker::update()
 				}
 				if (state == 1 && !isReturning() && weapon != 0) {
 					if (target.valid() && target != attacker &&
-						(uint8_t)IsPointInItem(target, nextX, nextY, nextZ)) {
+						IsPointInItem(target, nextX, nextY, nextZ)) {
 						if (certain || !objref(target.off).isNpc()
 							|| RollToHit(NPCRef(attacker.off), objref(target.off), 0)) {
 							int16_t weaponIndex = weapon;
@@ -475,7 +475,7 @@ uint8_t MissileTracker::update()
 		}
 		if (!hit && state != 2 && missile != 0) {
 			if (state == 1 && target.valid() && target != attacker &&
-				(uint8_t)IsPointInItem(target, prevX, prevY, prevZ)) {
+				IsPointInItem(target, prevX, prevY, prevZ)) {
 				ApplyWeaponHit(objref(attacker.off), objref(target.off), weapon, ammo, missile, 0);
 			} else {
 				ApplyHitAtCoords(objref(attacker.off), prevX, prevY, prevZ, weapon, ammo, missile);

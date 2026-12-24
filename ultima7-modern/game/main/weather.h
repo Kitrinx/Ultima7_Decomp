@@ -49,6 +49,7 @@ void Weather_start(Weather *p, int16_t storm, int16_t maximum, uint8_t speed, in
 
 void SetWeather(WeatherSet *, uint8_t);
 void UpdateWeather(WeatherSet *p, uint8_t advance);
+void DrawWeatherStill(void);
 void Weather_stop(Weather *p);
 
 #endif

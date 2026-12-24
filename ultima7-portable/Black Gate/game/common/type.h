@@ -9,8 +9,8 @@
  * uint8_t: on a wider type, the Microsoft layout (Windows) starts a new unit where GCC and clang
  * elsewhere pack on, and the record grows. */
 struct TypeInfo {
-	uint8_t hasSfx:1, strangeMovement:1, animated:1, solid:1, water:1, height:3;
-	uint8_t typeClass:4, field:1, door:1, bargePart:1, transparent:1;
+	uint8_t hasSfx:1, multipart:1, animated:1, solid:1, water:1, height:3;
+	uint8_t typeClass:4, hazard:1, door:1, bargePart:1, clickThrough:1;
 	uint8_t footprintX:3, footprintY:3, light:1, translucent:1;
 };
 #ifdef __cplusplus
@@ -76,7 +76,7 @@ inline uint8_t objref::isContainer()
 {
 	return ItemTypeClassFlags[gItemTypeInfo[type()].typeClass] & CLASS_CONTENTS;
 }
-inline uint8_t objref::multipart() { return gItemTypeInfo[type()].strangeMovement; }
+inline uint8_t objref::multipart() { return gItemTypeInfo[type()].multipart; }
 #endif
 
 #endif

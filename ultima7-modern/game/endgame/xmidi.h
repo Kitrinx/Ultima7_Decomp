@@ -25,7 +25,7 @@ struct XmidiSequence {
 		{ if (driver) AIL_set_relative_volume(driver->getHandle(), handle, percent, ms); }
 	uint8_t isDone()
 	{
-		if (driver)
+		if (driver && handle != -1)
 			return AIL_sequence_status(driver->getHandle(), handle) == SEQ_DONE;
 		else
 			return 1;

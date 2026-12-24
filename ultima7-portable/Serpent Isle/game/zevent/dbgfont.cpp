@@ -6,11 +6,13 @@
 #include "u7port.h"
 #include <stdlib.h>
 #include <string.h>
+#include "arena.h"
 #include "dbgfont.h"
+#include "vgafont14.h"
 
 #define GLYPH_HEIGHT 14     /* the 8x14 ROM font */
 
-uint8_t *RomFontGlyphs = 0;
+const uint8_t *RomFontGlyphs = 0;
 char *DebugAreaValue = 0;
 char *DebugAreaLine = 0;
 uint8_t RomTextColor = 15;
@@ -23,7 +25,8 @@ char DebugAreaBuffer[80];
 
 RomFontLoader::RomFontLoader()
 {
-	RomFontGlyphs = 0;      /* no ROM font on the host, so debug text draws nothing */
+	RomFontGlyphs = VgaFont14[0];
+	RomTextScreen = ScreenPixels();
 	DebugAreaValue = DebugAreaBuffer + strlen(DebugAreaBuffer);
 	DebugAreaLine = DebugAreaBuffer;
 }
@@ -40,10 +43,8 @@ char *GetDebugAreaText(void)
 
 void DrawRomChar(int8_t ch, int16_t x, int16_t y)
 {
-	if (RomFontGlyphs == 0 || RomTextScreen == 0)
-		return;
 	int16_t rows = GLYPH_HEIGHT;
-	uint8_t *glyph = RomFontGlyphs + ch * GLYPH_HEIGHT;
+	const uint8_t *glyph = RomFontGlyphs + ch * GLYPH_HEIGHT;
 	uint8_t *dst = RomTextScreen + x + y * RomTextPitch;
 
 	while (rows--) {

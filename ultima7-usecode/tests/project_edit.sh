@@ -107,4 +107,24 @@ printf 'Routine Big1_i {\n    ["%s"];\n}\n\nRoutine Big2_i {\n    ["%s"];\n    B
 printf 'big.use\n' >> "$dir/usecode.lnk"
 "$build" "$dir/project.u7p" "$dir/out" 2> "$dir/error.txt" > /dev/null && fail "too many bytes at once are refused"
 grep -q "to run Big2_i the engine loads 2 functions, 66037 bytes" "$dir/error.txt" || fail "that refusal gives the size"
+
+# preserve_calls keeps one routine's wrong calls, and only while the build matches expect_sha256.
+mkdir -p "$dir/keep/out"
+cp "$dir/usecode.uh" "$dir/keep"
+printf 'keep.use\n' > "$dir/keep/usecode.lnk"
+printf 'Routine Sink_i accepts a0 {\n    v1 = v0;\n}\n\nRoutine Keep_i {\n    Sink_i();\n}\n' > "$dir/keep/keep.use"
+keep() {
+    printf 'u7project 1;\nheader "usecode.uh";\nsource_root ".";\nlink "usecode.lnk";\nexpect_sha256 "%s";\n' "$1"
+    printf 'preserve_calls "%s";\n' "$2"
+}
+zeros=0000000000000000000000000000000000000000000000000000000000000000
+keep $zeros Keep_i > "$dir/keep/project.u7p"
+"$build" "$dir/keep/project.u7p" "$dir/keep/out" 2> "$dir/error.txt" > /dev/null && fail "preserved calls need the expected sha256"
+[ ! -e "$dir/keep/out/USECODE" ] || fail "that refusal writes nothing"
+digest=$(sed -n 's/.*USECODE sha256 \([0-9a-f]*\) differs.*/\1/p' "$dir/error.txt")
+keep "$digest" Keep_i > "$dir/keep/project.u7p"
+"$build" "$dir/keep/project.u7p" "$dir/keep/out" > /dev/null || fail "preserved calls build with the expected sha256"
+keep "$digest" Sink_i > "$dir/keep/project.u7p"
+"$build" "$dir/keep/project.u7p" "$dir/keep/out" 2> "$dir/error.txt" > /dev/null && fail "other routines keep their checks"
+grep -q "keep.use:6: Sink_i takes 1 arguments, not 0" "$dir/error.txt" || fail "that refusal says where"
 echo "PASS project_edit"

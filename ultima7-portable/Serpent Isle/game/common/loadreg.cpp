@@ -15,11 +15,6 @@
 #include "type.h"
 #include "mapview.h"
 
-#define ITEM_TYPE(p) ((p)->typeFrame & 0x3ff)
-#define TYPE_CLASS(p) (gItemTypeInfo[ITEM_TYPE(p)].typeClass)
-#define IS_NPC(r) ((int8_t) ((ItemTypeClassFlags[TYPE_CLASS(ITEM((r).off))] & CLASS_NPC) != 0))
-#define IS_VALID(v) ((int8_t) ((v) != 0))
-
 /* one bit per region: it has been written to a temp file */
 #define SAVED(region) ((int8_t) (SavedRegionBits[(region) / 8] & (1 << (region) % 8)))
 
@@ -73,9 +68,9 @@ void SaveRegion(uint8_t *region, int16_t slot, int8_t unload)
 			for (i = 0; i < 16; i++)
 				for (j = 0; j < 16; j++) {
 					r = ChunkItemLists[slot][i][j];
-					while (IS_VALID(r.off)) {
+					while (r.valid()) {
 						next = r.next();
-						if (IS_NPC(r)) {
+						if (r.isNpc()) {
 							npc = r;
 							Item_moveOffMap(&npc);
 						} else {
@@ -117,8 +112,8 @@ void LoadRegion(uint8_t *region, int16_t slot)
 				list.off = 0;
 				ReadItemTree(&list, fd, slot);
 				list.off = 0;
-				ChunkItemLists[slot][i][j] = ITEM(list.off)->next;
-				ITEM(list.off)->next = 0;
+				ChunkItemLists[slot][i][j] = list.ptr()->next;
+				list.ptr()->next = 0;
 			}
 		DosClose(fd);
 	}

@@ -10,6 +10,7 @@
 #include "makemojo.h"
 #include "voolook.h"
 #include "monsters.h"
+#include "u7npc.h"
 
 char MonstersFileName[] = "monsters.dat";
 MonsterTable MonsterRecords;
@@ -35,8 +36,8 @@ void MonsterTable::load(char *name)
 	record.dexterity = 10;
 	record.intelligence = 10;
 	record.combat = 10;
-	record.alignment = 0;
-	record.category = 3;
+	record.alignment = ALIGNMENT_NEUTRAL;
+	record.behavior = BEHAVIOR_AGGRESSIVE;
 	CheckMojoBounds(count, INT32_C(0));
 	CopyFarToLinear(base, &record, INT32_C(25));
 	if (!ReadMojo(fd, -INT32_C(1), INT32_C(1), MonsterCount, count, base, INT32_C(25)))

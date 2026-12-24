@@ -17,34 +17,6 @@
 #include <new>
 #include <stdarg.h>
 
-/* The sound setup from serpent.cfg and the audio switches, read the way the game reads them. */
-struct SoundConfig {
-	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int16_t musicPort;
-	int16_t speechPort;
-	int16_t irq;
-	int16_t dma;
-	int8_t speechEnabled;
-	int8_t optionEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-	int8_t getSpeechEnabled() { return speechEnabled; }
-	int8_t getOptionEnabled() { return optionEnabled; }
-	int16_t getSpeechPort() { return speechPort; }
-	int16_t getIrq() { return irq; }
-	int16_t getDma() { return dma; }
-};
-
-struct AudioOptions {
-	uint8_t music, speech, effects;
-};
-
 #include "../endgame/endview.h"
 #include "../endgame/iff.h"
 #include "../endgame/palette.h"
@@ -210,7 +182,8 @@ void ReadError()
 
 void LoadFont(View *view)
 {
-	FIND_CHUNK(DataFile, "FONT", "font1");
+	if (!FIND_CHUNK(DataFile, "FONT", "font1"))
+		ReadError();
 	FontData = FarAllocate(DataFile.chunk.size, 0, "Out of memory.");
 	DataFile.readChunk(FontData);
 	TextFont = new ShapeFont((int32_t) PointerToLinear(FontData));
@@ -258,7 +231,8 @@ void Yapper::load(char *name)
 	if (!Speech)
 		return;
 	release();
-	FIND_CHUNK(DataFile, "VOCF", name);
+	if (!FIND_CHUNK(DataFile, "VOCF", name))
+		return;
 	data = FarAllocate(DataFile.chunk.size, 0, "Out of memory.");
 	if (data) {
 		DataFile.readChunk(data);
@@ -307,6 +281,14 @@ uint8_t Yapper::isDone()
 		return sound->isDone();
 	else
 		return 1;
+}
+
+/* The FM score plays with every channel full; more than 150% only keeps the fade at the end from showing. */
+static void PlayScore(const char *driver)
+{
+	Score->play();
+	if (driver && !strcmp(driver, "static\\adlib.adv"))
+		Score->setVolume(150, 0);
 }
 
 static int16_t Run(int16_t argc, char **argv)
@@ -429,10 +411,8 @@ static int16_t Run(int16_t argc, char **argv)
 		flic.nextFrame();
 		flic.showInColor(ScreenView, &Black);
 		thunder.play();
-		/* DOS then set the AdLib volume if driver == "static\\adlib.adv": two different strings'
-		 * addresses, never equal. */
 		if (Score && Speech == 1)
-			Score->play();
+			PlayScore(driver);
 		Palette palette;
 		palette.load(0, 256, (Rgb *)flic.getPalette());
 		FadePalette fade(palette);
@@ -513,9 +493,8 @@ static int16_t Run(int16_t argc, char **argv)
 	}
 	CHECK_ESCAPE();
 
-	/* As above, the AdLib volume was never set. */
 	if (Score && Speech == 0)
-		Score->play();
+		PlayScore(driver);
 
 	/* The guards bring Lord British what they found among Batlin's belongings. */
 	{
@@ -552,7 +531,7 @@ static int16_t Run(int16_t argc, char **argv)
 			if (Jive)
 				guard.say("        Yo, homes", 185, JUSTIFY_CENTER);
 			else
-				guard.say("        My leige", 185, JUSTIFY_CENTER);
+				guard.say("        My liege", 185, JUSTIFY_CENTER);
 			CopyView(&view, CurrentView);
 			Timer_wait(&frameTimer);
 		}
@@ -652,14 +631,16 @@ static int16_t Run(int16_t argc, char **argv)
 		if (!flic.load(&DataFile, "sanctum3"))
 			ReadError();
 		Yapper guardian(1);
-		FIND_CHUNK(DataFile, "SHAP", "guardian");
+		if (!FIND_CHUNK(DataFile, "SHAP", "guardian"))
+			ReadError();
 		MemHandle mouths;
 		mouths.allocate(DataFile.chunk.size);
 		DataFile.readChunk(mouths.pointer());
 		SpeechStream *speaker = 0;
 		uint8_t *voice = 0;
 		if (Speech) {
-			FIND_CHUNK(DataFile, "VOCF", "gdian");
+			if (!FIND_CHUNK(DataFile, "VOCF", "gdian"))
+				ReadError();
 			voice = new uint8_t[DataFile.chunk.size];
 			int32_t length = DataFile.readChunk(voice);
 			speaker = new SpeechStream(SpeechDriver, voice, length, SPEECH_BUFFER);

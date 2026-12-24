@@ -9,16 +9,15 @@
 #include "item.h"
 #include "type.h"
 #include "spell.h"
+#include "typelist.h"
 
 extern unsigned char far SpellCastCounts[];
 
 #define SUB(off) ((struct SpellbookRecord far *) MK_FP(ItemBufferSegment, (off)))
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 #define IS_CLASS(rec, c) ((char) (TYPE_CLASS(rec) == (c)))
 
 #define SPELLBOOK   8   /* type class */
-#define REAGENT     842 /* type; the frame is the reagent */
 
 /* A spellbook's spell record: one bit per spell, eight to a circle. The first five circles are in
  * the book's own record, the rest in the record chained after it. */
@@ -56,7 +55,7 @@ void ReagentCounter::countReagentsInPossession(NPCRef npc)
 	if (npc.valid() && npc.isAvatar())
 		have = 1;
 	for (i = 0; i < 8; i++)
-		ReagentCounts[i] = have ? CountHeldItems(0, npc.off, REAGENT, 255, i) : 0;
+		ReagentCounts[i] = have ? CountHeldItems(0, npc.off, TYPE_REAGENT, 255, i) : 0;
 	for (spell = 0; spell < 72; spell++)
 		SpellCastCounts[spell] = getCastCount(spell);
 }
@@ -81,8 +80,8 @@ unsigned char DoesSpellbookHaveSpell(objref *book, unsigned char spell)
 	int record;
 	int innerRecord;
 
-	if (IS_CLASS(ITEM(book->off), SPELLBOOK)) {
-		record = ITEM(book->off)->data.extra;
+	if (IS_CLASS(*book, SPELLBOOK)) {
+		record = book->ptr()->data.extra;
 		if (circle < 5)
 			bits = SUB(record)->bits[circle];
 		else if (circle < 12) {
@@ -100,8 +99,8 @@ void AddSpellToSpellbook(objref *book, unsigned char spell)
 	int record;
 	int innerRecord;
 
-	if (IS_CLASS(ITEM(book->off), SPELLBOOK)) {
-		record = ITEM(book->off)->data.extra;
+	if (IS_CLASS(*book, SPELLBOOK)) {
+		record = book->ptr()->data.extra;
 		if (circle < 5)
 			SUB(record)->bits[circle] |= bit;
 		else if (circle < 12) {
@@ -111,15 +110,15 @@ void AddSpellToSpellbook(objref *book, unsigned char spell)
 	}
 }
 
-void RemoveSpellFromSpellbook(int *book, unsigned char spell)
+void RemoveSpellFromSpellbook(objref *book, unsigned char spell)
 {
 	unsigned char bit = 1 << (spell & 7);
 	int circle = spell >> 3;
 	int record;
 	int innerRecord;
 
-	if (IS_CLASS(ITEM(*book), SPELLBOOK)) {
-		record = ITEM(*book)->data.extra;
+	if (IS_CLASS(*book, SPELLBOOK)) {
+		record = book->ptr()->data.extra;
 		if (circle < 5)
 			SUB(record)->bits[circle] &= ~bit;
 		else if (circle < 12) {
@@ -130,14 +129,14 @@ void RemoveSpellFromSpellbook(int *book, unsigned char spell)
 }
 
 /* Forgets every spell. */
-void ClearSpellbook(int *book)
+void ClearSpellbook(objref *book)
 {
 	int i;
 	int record;
 	int innerRecord;
 
-	if (IS_CLASS(ITEM(*book), SPELLBOOK)) {
-		record = ITEM(*book)->data.extra;
+	if (IS_CLASS(*book, SPELLBOOK)) {
+		record = book->ptr()->data.extra;
 		for (i = 0; i < 5; i++)
 			SUB(record)->bits[i] = 0;
 		innerRecord = ITEM(record)->data.extra;
@@ -152,8 +151,8 @@ char GetSpellbookBookmark(objref *book)
 	int record;
 	int innerRecord;
 
-	if (IS_CLASS(ITEM(book->off), SPELLBOOK)) {
-		record = ITEM(book->off)->data.extra;
+	if (IS_CLASS(*book, SPELLBOOK)) {
+		record = book->ptr()->data.extra;
 		innerRecord = ITEM(record)->data.extra;
 		bookmark = SUB(innerRecord)->bookmark;
 	}
@@ -165,8 +164,8 @@ void SetSpellbookBookmark(NPCRef book, char bookmark)
 	int record;
 	int innerRecord;
 
-	if (IS_CLASS(ITEM(book.off), SPELLBOOK)) {
-		record = ITEM(book.off)->data.extra;
+	if (IS_CLASS(book, SPELLBOOK)) {
+		record = book.ptr()->data.extra;
 		innerRecord = ITEM(record)->data.extra;
 		SUB(innerRecord)->bookmark = bookmark;
 	}

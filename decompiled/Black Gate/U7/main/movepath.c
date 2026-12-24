@@ -26,6 +26,7 @@
 #include "route.h"
 #include "combatai.h"
 #include "collide.h"
+#include "typelist.h"
 
 extern Coord far Item_getX(objref &);
 extern Coord far Item_getY(objref &);
@@ -37,23 +38,16 @@ extern void far Item_move(objref *, unsigned char, int);
 extern "C" void far RunItemScript(unsigned char *, NPCRef);
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define ITEM(r) ((ItemRecord far *)MK_FP(ItemBufferSegment, (r).off))
-#define TYPE(r) (ITEM(r)->typeFrame & 0x3ff)
-#define FRAME(r) ((ITEM(r)->typeFrame & 0x7c00) >> 10)
-#define IS_NPC(r) ((char)((ItemTypeClassFlags[gItemTypeInfo[TYPE(r)].typeClass] & CLASS_NPC) != 0))
+#define IS_NPC(r) ((char)((ItemTypeClassFlags[gItemTypeInfo[(r).type()].typeClass] & CLASS_NPC) != 0))
 
 inline void SetItemTypeBits(objref *ref, int type)
 {
-	unsigned far &bits = ITEM(*ref)->typeFrame;
-
-	bits = (type & 0x3ff) | (bits & 0xfc00);
+	ref->ptr()->getTypeFrame().setType(type);
 }
 
 inline void SetItemFrameBits(objref *ref, int frame)
 {
-	unsigned far &bits = ITEM(*ref)->typeFrame;
-
-	bits = (bits & 0x83ff) | ((frame << 10) & 0x7c00);
+	ref->ptr()->getTypeFrame().setFrame(frame);
 }
 
 char PathFileName[] = "PATH.DAT";
@@ -279,12 +273,12 @@ void Route::toggleDoor()
 	char unused = 0;
 	unsigned state, newState, type;
 
-	type = TYPE(held);
+	type = held.type();
 	x = Item_getX(held);
 	y = Item_getY(held);
 	z = Item_getZ(&held);
 	moveX = moveY = 0;
-	frame = FRAME(held);
+	frame = held.frame();
 	state = frame & 3;
 	if ((state != 1 && state != 0) || (IS_NPC(actor) && !IsSentient(actor))) {
 		if (NPCRef(actor).isAvatar())
@@ -293,37 +287,37 @@ void Route::toggleDoor()
 		return;
 	}
 	switch (type) {
-	case 376: newType = 270; break;     /* door */
-	case 270: newType = 376; break;     /* door */
-	case 433:                           /* door */
+	case TYPE_DOOR_NS: newType = TYPE_DOOR_EW; break;
+	case TYPE_DOOR_EW: newType = TYPE_DOOR_NS; break;
+	case TYPE_DDOOR_NS:
 		if (state == 1)
 			moveX = 3;
 		else
 			moveY = -3;
-		newType = 432;
+		newType = TYPE_DDOOR_EW;
 		break;
-	case 432:                           /* door */
+	case TYPE_DDOOR_EW:
 		if (state == 1)
 			moveY = 3;
 		else
 			moveX = -3;
-		newType = 433;
+		newType = TYPE_DDOOR_NS;
 		break;
-	case 392: newType = 225; break;     /* Abbey door */
-	case 225: newType = 392; break;     /* Abbey door */
-	case 250:                           /* Abbey door */
+	case TYPE_ABBEY_DOOR_RIGHT_OPEN: newType = TYPE_ABBEY_DOOR_RIGHT_CLOSED; break;
+	case TYPE_ABBEY_DOOR_RIGHT_CLOSED: newType = TYPE_ABBEY_DOOR_RIGHT_OPEN; break;
+	case TYPE_ABBEY_DOOR_LEFT_OPEN:
 		if (state == 1)
 			moveX = 3;
 		else
 			moveY = -3;
-		newType = 246;
+		newType = TYPE_ABBEY_DOOR_LEFT_CLOSED;
 		break;
-	case 246:                           /* Abbey door */
+	case TYPE_ABBEY_DOOR_LEFT_CLOSED:
 		if (state == 1)
 			moveY = 3;
 		else
 			moveX = -3;
-		newType = 250;
+		newType = TYPE_ABBEY_DOOR_LEFT_OPEN;
 		break;
 	default:
 		held.off = 0;
@@ -390,15 +384,15 @@ objref Route::findDoor(Coord x, Coord y, char z, char direction)
 {
 	Coord left, right, top, bottom;
 
-	left = Coord(x - GetFootprintX(ITEM(actor)->asTypeFrame()));
-	top = Coord(y - GetFootprintY(ITEM(actor)->asTypeFrame()));
+	left = Coord(x - GetFootprintX(actor.ptr()->getTypeFrame()));
+	top = Coord(y - GetFootprintY(actor.ptr()->getTypeFrame()));
 	right = x;
 	bottom = y;
 	objref result(0);
 	AreaSearch items;
 	FindItemInArea(&items, left, top, Coord(left + 7), Coord(top + 7), 0, -1, 255, 255);
 	while (items.current.valid()) {
-		if ((unsigned char)gItemTypeInfo[ITEM(items.current)->typeFrame & 0x3ff].door) {
+		if ((unsigned char)gItemTypeInfo[items.current.type()].door) {
 			for (Coord cx = left; cx <= right; ++cx) {
 				for (Coord cy = top; cy <= bottom; ++cy) {
 					if (IsPointInItem(items.current, cx, cy, z)) {

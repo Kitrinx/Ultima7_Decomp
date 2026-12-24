@@ -113,8 +113,8 @@ void far LoadRegion(unsigned char *region, int slot)
 				list.off = 0;
 				ReadItemTree(&list, fd, slot);
 				list.off = 0;
-				ChunkItemLists[slot][i][j] = ITEM(list.off)->next;
-				ITEM(list.off)->next = 0;
+				ChunkItemLists[slot][i][j] = list.ptr()->next;
+				list.ptr()->next = 0;
 			}
 		DosClose(fd);
 	}

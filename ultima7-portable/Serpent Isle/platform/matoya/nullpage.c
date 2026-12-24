@@ -33,25 +33,28 @@
 
 #define SEGMENT_START "\0\0\0\0Borland C++ - Copyright 1991 Borland Intl."
 
-/* Padded, so a wide read that starts near the end stays inside. */
-static uint8_t segment[SEGMENT_SIZE + 64] = SEGMENT_START;
+/* Padded, so a wide read that starts near the end stays inside, and aligned for the widest vector
+ * move, which faults on an address that is not a multiple of its size. */
+static _Alignas(64) uint8_t segment[SEGMENT_SIZE + 64] = SEGMENT_START;
 /* Each logged access: where it happened and who called that, so a second path is logged too. */
 static uintptr_t logged[MAX_LOGGED][2];
-static int logged_count;
+static MTY_Atomic32 logged_count;
 
 #define CALLERS 6
 
 static bool first_logging(uintptr_t pc, uintptr_t caller)
 {
-	for (int i = 0; i < logged_count; i++) {
+	int count = MTY_Atomic32Get(&logged_count), slot;
+
+	for (int i = 0; i < count && i < MAX_LOGGED; i++) {
 		if (logged[i][0] == pc && logged[i][1] == caller)
 			return false;
 	}
-	if (logged_count < MAX_LOGGED) {
-		logged[logged_count][0] = pc;
-		logged[logged_count][1] = caller;
-		logged_count++;
-	}
+	/* With the table full, repeats can't be told from new places, so nothing more is logged. */
+	if (count >= MAX_LOGGED || (slot = MTY_Atomic32Add(&logged_count, 1) - 1) >= MAX_LOGGED)
+		return false;
+	logged[slot][0] = pc;
+	logged[slot][1] = caller;
 	return true;
 }
 
@@ -218,6 +221,14 @@ static uint64_t extend_register(uint64_t v, unsigned option)
 static bool emulate(cpu_state *ss, simd_state *ns, uint32_t insn)
 {
 	unsigned rt = insn & 31, rn = (insn >> 5) & 31;
+
+	if ((insn & 0xffffffe0) == 0xd50b7420) {
+		/* DC ZVA, which memset uses: clears the 64-byte block holding the address. */
+		uint8_t zeros[64] = {0};
+
+		access_segment(get_x(ss, rt, false) & ~UINT64_C(63), zeros, sizeof zeros, true);
+		return true;
+	}
 
 	if ((insn & 0x3a000000) == 0x28000000) {
 		/* Load/store pair. */
@@ -781,8 +792,9 @@ static void on_signal(int sig, siginfo_t *info, void *context)
 		raise(SIGTRAP);
 		return;
 	}
-	/* Only accesses below 64 KB; anything else is a real crash. */
-	if ((uintptr_t) info->si_addr < SEGMENT_SIZE && !pending.armed &&
+	/* Only accesses below 64 KB; anything else is a real crash. Linux gives address 0 and SI_KERNEL
+	 * for a wild pointer outside the address space. */
+	if (info->si_code != SI_KERNEL && (uintptr_t) info->si_addr < SEGMENT_SIZE && !pending.armed &&
 		begin_step(c, (uintptr_t) c->gregs[REG_RIP], (uintptr_t) info->si_addr))
 		return;
 #ifdef U7_ARENA_CHECK

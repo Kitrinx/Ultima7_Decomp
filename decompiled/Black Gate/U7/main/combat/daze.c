@@ -25,6 +25,7 @@
 #include "collide.h"
 #include "search.h"
 #include "daze.h"
+#include "typelist.h"
 
 inline unsigned char ItemTop(objref *r) { return Item_getZ(r) + gItemTypeInfo[r->type()].height; }
 
@@ -38,7 +39,7 @@ int far SplitCreature(objref ref)
 	while (1) {
 		int z;
 
-		if ((unsigned char)gItemTypeInfo[ref.type()].strangeMovement && HasEvenCellPlacement(ref.type())) {
+		if ((unsigned char)gItemTypeInfo[ref.type()].multipart && HasEvenCellPlacement(ref.type())) {
 			x = Coord((int)Item_getX(ref) - (1 - GenerateRandomIntegerInRange(3)) * 2);
 			y = Coord((int)Item_getY(ref) - (1 - GenerateRandomIntegerInRange(3)) * 2);
 		} else {
@@ -83,7 +84,7 @@ unsigned char far PutToSleep(NPCRef ref)
 	MonsterRef monster = MonsterLookup.get(ref.type());
 	if ((unsigned char)monster->powerSafe || (unsigned char)monster->sleepSafe)
 		return 0;
-	if (ref.type() == 529 /* slime */) {
+	if (ref.type() == TYPE_SLIME) {
 		LayDown(ref, 0);
 	} else {
 		Script script;

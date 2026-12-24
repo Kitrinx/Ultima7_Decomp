@@ -75,6 +75,7 @@ int16_t PlayDueEvents(void);
 void StopSong(void);
 void ApplySongVolume(int16_t volume);
 void MusicTimerHandler(void);
+extern void (*DriverSysexEntry)(int32_t, int16_t, void *);
 extern void (*SoundTickFirst)(void);
 void RewindSong(int16_t only);
 void * ReadFlexRecord(char *name, int16_t n, int16_t flags);

@@ -23,13 +23,7 @@
 #include "script.h"
 #include "item.h"
 #include "npcref.h"
-
-/* a script built for the action queue: its length byte, then the actions */
-struct Script {
-	uint8_t length;
-	char data[127];
-	Script() { length = 1; }
-};
+#include "typelist.h"
 
 /* runs a usable: the number follows as a word */
 #define SCRIPT_USABLE   85
@@ -37,12 +31,6 @@ struct Script {
 int16_t SpeechTrack;
 
 #define IS_NULL(v) ((uint8_t) ((v) == 0))
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-#define LORD_BRITISH_TYPE   466
-#define BATLIN_TYPE         482
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -196,8 +184,8 @@ void UC_Armageddon(void)
 
 	for (i = 1; i <= NPC_COUNT; i++) {
 		GetNpcIbo(&r, i);
-		type = ITEM(r.off)->typeFrame & 0x3ff;
-		if (type != LORD_BRITISH_TYPE && type != BATLIN_TYPE) {
+		type = r.type();
+		if (type != TYPE_LORD_BRITISH && type != TYPE_BATLIN) {
 			Item_setFrame(&r, 13);
 			Item_setHitPoints(&r, (uint8_t) -10);
 			ChangeStatus(&r, 0, NPC_DEAD);

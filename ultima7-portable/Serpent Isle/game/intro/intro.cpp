@@ -17,34 +17,6 @@
 #include <new>
 #include <stdarg.h>
 
-/* The sound setup from serpent.cfg and the audio switches, read the way the game reads them. */
-struct SoundConfig {
-	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int16_t musicPort;
-	int16_t speechPort;
-	int16_t irq;
-	int16_t dma;
-	int8_t speechEnabled;
-	int8_t optionEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-	int8_t getSpeechEnabled() { return speechEnabled; }
-	int8_t getOptionEnabled() { return optionEnabled; }
-	int16_t getSpeechPort() { return speechPort; }
-	int16_t getIrq() { return irq; }
-	int16_t getDma() { return dma; }
-};
-
-struct AudioOptions {
-	uint8_t music, speech, effects;
-};
-
 #include "../endgame/endview.h"
 #include "../endgame/iff.h"
 #include "../endgame/palette.h"

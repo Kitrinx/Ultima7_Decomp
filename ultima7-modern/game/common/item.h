@@ -26,8 +26,8 @@ extern int16_t ItemFreeList;
 extern objref DetachedItems;
 extern int16_t ItemFreeCount;
 
-#define ITEM(off) ((struct ItemRecord *)ItemAt(off))
-#define EXTRA(off) ((struct ItemExtra *)ItemAt(off))
+#define ITEM(off) ((struct ItemRecord *)ItemAt((off)))
+#define EXTRA(off) ((struct ItemExtra *)ItemAt((off)))
 
 void Item_setFrame(objref *ref, int16_t frame);
 Coord Item_getX(objref &ref);
@@ -40,7 +40,7 @@ void SetItemZAndStuff(objref *ref, ItemInfo &info);
 inline void SetItemZAndStuff(objref *ref, ItemInfo &&info) { SetItemZAndStuff(ref, info); }
 void Item_setTemporary(objref *ref);
 void Item_clearTemporary(objref *ref);
-int16_t Item_hasHitPoints(objref *ref);
+uint8_t Item_hasHitPoints(objref *ref);
 uint8_t Item_hasQuantity(objref *ref);
 uint8_t Item_hasQuality(objref *ref);
 uint8_t Item_isOkayToTake(objref *ref);
@@ -57,6 +57,7 @@ void OrItemZAndStuff(objref *ref, uint8_t value);
 void Item_markEquipped(objref *ref);
 void Item_unequip(objref *ref);
 int8_t Item_getHitPoints(objref *ref);
+inline uint8_t HasNoHealth(objref *ref) { return Item_getHitPoints(ref) <= 0; }
 void Item_setHitPoints(objref *ref, uint8_t value);
 uint8_t Item_getQualityFlags(objref *ref);
 void Item_setQualityFlags(objref *ref, uint8_t value);
@@ -103,7 +104,7 @@ uint8_t PlaceItem(objref *ref, Loc x, Loc y, int16_t z);
 uint8_t PlaceItemInContainer(objref *ref, objref container);
 uint8_t PlaceItemOffMap(objref *ref);
 uint8_t ZapDetachedItem(objref *ref);
-int16_t GetItemBeingDragged(objref *ref);
+uint8_t GetItemBeingDragged(objref *ref);
 uint8_t IsItemDetached(objref *ref);
 int16_t CountDetachedItems();
 extern "C" int16_t Item_greatestDeltaToItem(objref &ref, objref other);

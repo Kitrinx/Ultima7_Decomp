@@ -101,11 +101,9 @@ void FlexHeader::addWaste(int8_t flag, int32_t bytes)
 	waste += bytes;
 }
 
-int16_t FlexEntry::operator==(FlexEntry other)
+uint8_t FlexEntry::operator==(FlexEntry other)
 {
-	if (memcmp(this, &other, sizeof(FlexEntry)) == 0)
-		return 1;
-	return 0;
+	return memcmp(this, &other, sizeof(FlexEntry)) == 0;
 }
 
 int32_t Flex::getFileLength()
@@ -202,7 +200,7 @@ uint8_t Flex::getEntry(int16_t i, FlexEntry *entry)
 	if (i >= hdr.count) {
 		entry->size = 0;
 		entry->offset = 0;
-	} else if (DosRead(handle, (hdr.valid() ? sizeof(FlexHeader) : INT32_C(0)) + i * sizeof(FlexEntry),
+	} else if (DosRead(handle, (hdr.valid() ? sizeof(FlexHeader) : INT32_C(0)) + (uint16_t)(i * sizeof(FlexEntry)),
 		sizeof(FlexEntry), entry) != sizeof(FlexEntry))
 		ReportError(0xa904);
 	return !entry->empty();

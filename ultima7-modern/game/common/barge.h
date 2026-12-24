@@ -29,6 +29,19 @@ void LeaveVehicle();
 objref FindBargeUnder(objref item);
 
 extern uint8_t BargeAnimationDue;
+
+#define MOVED_ITEMS 512
+
+/* The last barge move, so smooth walking can show the squares between its ends. */
+struct BargeMovement {
+	int16_t dist;                   /* squares moved; 0 when there is nothing to show */
+	int16_t stepX, stepY;           /* one square of it */
+	int16_t count;
+	int16_t items[MOVED_ITEMS];     /* what moved with it, the crew included */
+	int16_t behindX, behindY;       /* how far short of the end the view is now being drawn */
+};
+extern BargeMovement LastBargeMove;
+bool IsOnMovedBarge(int16_t handle);
 TypeFrame RotateShapeQuarter(TypeFrame typeFrame);
 TypeFrame RotateShapeHalf(TypeFrame typeFrame);
 TypeFrame RotateShapeBack(TypeFrame typeFrame);

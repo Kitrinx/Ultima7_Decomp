@@ -24,8 +24,8 @@
 #include "party.h"
 #include "mapview.h"
 #include "tools.h"
-
-extern objref AvatarRef;
+#include "npcref.h"
+#include "typelist.h"
 
 /* bounds the debug screen shows as <fn and >fn */
 int16_t LowFn = 8192;
@@ -83,7 +83,7 @@ void DrawWorldMap(int16_t map, int16_t *shape)
 		break;
 	}
 	none = 0;
-	if (map == 0 || (CountHeldItems(1, none, 650, 255, 255) && CeilingZ == 15 && map == 1)) { /* sextant */
+	if (map == 0 || (CountHeldItems(1, none, TYPE_SEXTANT, 255, 255) && CeilingZ == 15 && map == 1)) {
 		DrawLine(&Viewport, x, y - 2, x, y + 2, 4);
 		DrawLine(&Viewport, x - 2, y, x + 2, y, 4);
 	}

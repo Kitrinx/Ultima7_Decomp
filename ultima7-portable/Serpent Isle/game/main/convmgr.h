@@ -1,10 +1,77 @@
 #ifndef CONVMGR_H
 #define CONVMGR_H
 
-struct AnswerGump;
+#include "gumps.h"
+
 struct ConvMgr;
-struct FaceGump;
-struct TextBox;
+
+/* A screen rectangle, corners included. */
+struct Rect : Point {
+	int16_t x1, y1;
+	Rect() { x1 = 0; y1 = 0; }
+	Rect(int16_t a, int16_t b, int16_t c, int16_t d) : Point(a, b) { x1 = c; y1 = d; }
+	void set(int16_t a, int16_t b) { x = a; y = b; x1 = -1; y1 = -1; }
+	void set(int16_t a, int16_t b, int16_t c, int16_t d) { x = a; y = b; x1 = c; y1 = d; }
+	int16_t width() { return x1 - x + 1; }
+	int16_t height() { return y1 - y + 1; }
+	void moveTo(int16_t a, int16_t b) { x1 = a + (x1 - x); y1 = b + (y1 - y); x = a; y = b; }
+	int16_t contains(int16_t a, int16_t b) { return (x <= a) & (x1 >= a) & (y <= b) & (y1 >= b); }
+};
+
+/* A face, drawn at a corner of `where`. */
+struct FaceGump : Control {
+	int16_t shape;
+	Rect where;
+	int16_t frame;
+	FaceGump(int16_t x, int16_t y);
+	FaceGump(const Rect &r);
+	void set(int16_t shape, int16_t frame, uint8_t absolute);
+	void moveTo(int16_t x, int16_t y);
+	uint8_t handle(MouseState *);
+	void draw(View *);
+};
+
+/* The answers, laid out in lines; `top` is the first line shown. */
+struct AnswerPane : Control {
+	Rect bounds;
+	uint8_t lines;
+	int16_t top;
+	AnswerPane(int16_t x0, int16_t y0, int16_t x1, int16_t y1);
+	void layout();
+	void moveTo(int16_t x, int16_t y);
+	uint8_t handle(MouseState *);
+	void draw(View *);
+	void scrollUp();
+	void scrollDown();
+};
+
+/* The gump that lists the answers. */
+struct AnswerGump : Control {
+	AnswerPane options;
+	Rect bounds;
+	int16_t unusedWord;
+	AnswerGump(int16_t x0, int16_t y0, int16_t x1, int16_t y1);
+	void moveTo(int16_t x, int16_t y);
+	uint8_t handle(MouseState *);
+	void draw(View *);
+};
+
+/* A box of text lines, `width` characters each. */
+struct TextBox : Control {
+	Rect r;
+	int16_t used;
+	char *text;
+	int16_t width;
+	int16_t height;
+	int8_t centered;
+	TextBox(const Rect &r, int16_t width, int16_t height);
+	~TextBox();
+	void add(char *s);
+	void moveTo(int16_t x, int16_t y);
+	uint8_t handle(MouseState *);
+	void draw(View *);
+	int16_t lines();
+};
 
 extern ConvMgr ConversationManager;
 extern int16_t ConversationMode;

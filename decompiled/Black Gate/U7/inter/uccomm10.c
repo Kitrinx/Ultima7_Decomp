@@ -148,7 +148,7 @@ void far UC_GetItemFlag(Value *args, Value *ret)
 		result = InDungeon;
 		break;
 	case ITEM_FLAG_SOLID:
-		result = (unsigned char)gItemTypeInfo[ITEM(ref.off)->typeFrame & 0x3ff].solid;
+		result = (unsigned char)gItemTypeInfo[ref.type()].solid;
 		break;
 	case ITEM_FLAG_OINK_MODE:
 		result = OinkMode;

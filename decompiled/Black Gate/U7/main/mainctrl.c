@@ -43,6 +43,7 @@
 #include "npcref.h"
 #include "mainctrl.h"
 #include "cheat.h"
+#include "typelist.h"
 
 
 
@@ -182,7 +183,7 @@ void far ShowCheatKeys()
 
 void far ShowVersion()
 {
-	BeginConversation(797); /* scroll */
+	BeginConversation(TYPE_SCROLL);
 	FarString text;
 	text.append(GameTitle);
 	text.append(TildeString);
@@ -313,7 +314,7 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 				Coord x, y;
 				int z;
 				HavePlayerSelect(&selected, &x, &y, &z);
-				if ((selected.ptr()->typeFrame & 0x3ff) == 607) {   /* path */
+				if (selected.type() == TYPE_PATH) {
 					HidePointer();
 					for (i = 1; i < 12; i++)
 						ConsoleBlankLine(1, i);
@@ -327,8 +328,8 @@ void far ProcessKey(unsigned key, int mouseX, int mouseY, unsigned char *steps)
 					ShowPointer();
 				} else {
 					CheatPrintfAtCoordsWait(1, 1, "Ref = %d, @%x %x %x\nType = %d, Frame = %d, Qual = %d)",
-						selected.off, x.value, y.value, z, selected.ptr()->typeFrame & 0x3ff,
-						(selected.ptr()->typeFrame & 0x7c00) >> 10, Item_getQuality(&selected));
+						selected.off, x.value, y.value, z, selected.type(),
+						selected.frame(), Item_getQuality(&selected));
 				}
 			}
 			break;

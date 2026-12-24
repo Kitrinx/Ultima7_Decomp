@@ -18,24 +18,18 @@
 #include "keyring.h"
 #include "search.h"
 #include "uccomm12.h"
-
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
-#define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define IS_NPC(rec) ((int8_t) ((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
-#define IS_DEAD(n) ((int8_t) (((n)->status & NPC_DEAD) != 0))
-#define FLAG(v, m) ((uint8_t) ((v) & (m)))
+#include "typelist.h"
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
 /* 0x5c: stop an item's scripts */
 void UC_HaltScheduled(Value *args)
 {
-	int16_t obj = GetItemRef(GetListNode(args - 1, 1));
+	int16_t obj = ITEM_ARG(args - 1);
 	objref r = obj;
 
-	if ((int8_t)r.valid())
-		HaltItemScripts(obj, (int8_t)(objref(AvatarRef.off).off == r.off) && IS_DEAD(GetNpcBufferForIbo(&r)) ? 0 : 1);
+	if (r.valid())
+		HaltItemScripts(obj, r == AvatarRef && IsDead(&r) ? 0 : 1);
 }
 
 /* 0x3b: the time of day, in three-hour periods */
@@ -48,13 +42,12 @@ void UC_GetTime(Value *args, Value *ret)
 void UC_IsNPCNear(Value *args, Value *ret)
 {
 	int16_t result = 1;
-	int16_t obj = GetItemRef(GetListNode(args - 1, 1));
+	int16_t obj = ITEM_ARG(args - 1);
 	objref target = obj;
 
-	if ((int8_t)target.valid()) {
+	if (target.valid()) {
 		if ((int8_t)gCamera.isOnScreen(Item_getX(target), Item_getY(target))) {
-			if (IS_NPC(ITEM(target.off)) && (IsNpcUnconscious(&NPCRef((objref &)target))
-				|| FLAG(Item_getQualityFlags(&NPCRef((objref &)target)), QUALITY_INVISIBLE)))
+			if (target.isNpc() && (NPCRef(target).unconscious() || NPCRef(target).invisible()))
 				result = 0;
 		} else
 			result = 0;
@@ -66,7 +59,7 @@ void UC_IsNPCNear(Value *args, Value *ret)
 void UC_CanVisit(Value *args, Value *ret)
 {
 	int16_t result = 1;
-	int16_t obj = GetItemRef(GetListNode(args - 1, 1));
+	int16_t obj = ITEM_ARG(args - 1);
 	objref target = obj;
 
 	if (!target.valid() || !CanVisit(&target))
@@ -76,32 +69,32 @@ void UC_CanVisit(Value *args, Value *ret)
 
 void UC_KeyringContains(Value *args, Value *ret)
 {
-	uint8_t key = GetListNode(args - 1, 1)->toInt();
+	uint8_t key = ARG(args - 1, 1);
 
 	ret->appendInt(KeyRing.contains(key));
 }
 
 void UC_KeyringAdd(Value *args)
 {
-	uint8_t key = GetListNode(args - 1, 1)->toInt();
+	uint8_t key = ARG(args - 1, 1);
 
 	KeyRing.add(key);
 }
 
 void UC_RemoveItemsInArea(Value *args)
 {
-	int16_t type = GetListNode(args - 1, 1)->toInt();
-	int16_t frame = GetListNode(args - 2, 1)->toInt();
-	Coord x0 = GetListNode(args - 3, 1)->toInt();
-	Coord y0 = GetListNode(args - 3, 2)->toInt();
-	Coord x1 = GetListNode(args - 4, 1)->toInt();
-	Coord y1 = GetListNode(args - 4, 2)->toInt();
+	int16_t type = ARG(args - 1, 1);
+	int16_t frame = ARG(args - 2, 1);
+	Coord x0 = ARG(args - 3, 1);
+	Coord y0 = ARG(args - 3, 2);
+	Coord x1 = ARG(args - 4, 1);
+	Coord y1 = ARG(args - 4, 2);
 	objref current;
 	AreaSearch search;
 
-	if (type == 275) {
+	if (type == TYPE_EGG) {
 		FindItemInArea(&search, x0, y0, x1, y1, 16, type, -1, frame);
-		while ((uint8_t)(TYPE_CLASS(search.current.ptr()) == TYPE_CLASS_EGG)) {
+		while ((uint8_t)(gItemTypeInfo[search.current.type()].typeClass == TYPE_CLASS_EGG)) {
 			if (search.current.frame() == frame) {
 				current = search.current;
 				FindItem(&search);
@@ -111,7 +104,7 @@ void UC_RemoveItemsInArea(Value *args)
 		}
 	} else {
 		FindItemInArea(&search, x0, y0, x1, y1, 0, type, -1, frame);
-		while ((int8_t)search.current.valid()) {
+		while (search.current.valid()) {
 			if (search.current.frame() == frame) {
 				current = search.current;
 				FindItem(&search);

@@ -1,19 +1,19 @@
 # Paperdoll pictures
 
-Our own pictures for Black Gate's paperdoll, for the items and people Serpent Isle's art does
-not cover. They ship with the program; no game art goes here.
+These are the pictures added to Black Gate's paperdoll for items and people that Serpent Isle's art
+does not cover. They ship with the program, so don't put any art from the games here.
 
-The `gwc-*.png` pictures are Grant W. Chapman's art
-(github.com/GrantWChapman/Ultima-VII-Artwork), used with his permission. They are converted from
-his .shp files, with their hotspots, and their `pictures.txt` lines sit between the marked lines;
-change them in the converter, not by hand.
+The `gwc-*.png` pictures are
+[Grant W. Chapman's art](https://github.com/GrantWChapman/Ultima-VII-Artwork), used with his
+permission. They were converted from his `.shp` files and keep the same hotspots. Their lines in
+`pictures.txt` are grouped between two marker comments.
 
 ## Files
 
 - One PNG per frame: 8-bit indexed, in the games' palette 0 (both games have the same one).
-  Index 255 is clear. Only the indexes are read; keep all 256 palette entries in order (turn off
-  any "optimise palette" option in the paint program).
-- `pictures.txt`: one line per frame:
+  Index 255 is transparent. The game uses only the index numbers, so keep all 256 palette entries
+  in order. If your paint program has an option to optimise the palette, turn it off.
+- `pictures.txt` has one line per frame:
 
   ```text
   # name          frame  x   y   file
@@ -21,14 +21,14 @@ change them in the converter, not by hand.
   ```
 
   `name` becomes `DOLLPIC_<NAME>` in `game/main/dollpics.h` (letters, digits, `_`). `frame`
-  runs from 0 with no gaps. `x y` is the hotspot: the pixel that lands on the doll's point for
-  that part. Each name gets one of the picture numbers Serpent Isle leaves empty, in the order
-  names first appear; code uses the name, never the number.
+  counts up from 0 with no gaps. `x y` is the hotspot, the pixel that is placed on the doll's
+  attachment point for that part. Each name is given a picture number that Serpent Isle doesn't
+  use, in the order the names first appear. In code, use the name and never the number.
 
-- `derived.txt`: pictures the game makes at run time from one of Serpent Isle's, read from the
-  player's own files (no SI pixels are stored here): one line each, the name, the SI picture,
-  the frames to leave empty (`2-7`, `0,3` or `-`) and colour runs to move (`118-131:73` moves
-  118..131 to 73..86):
+- `derived.txt` lists pictures the game makes when it runs, by recolouring one of Serpent Isle's
+  from the player's own files. No Serpent Isle art is stored here. Each line gives the name, the
+  Serpent Isle picture number, the frames to leave empty (`2-7`, `0,3` or `-` for none) and the
+  ranges of colours to change (`118-131:73` changes colours 118–131 to 73–86):
 
   ```text
   # name           SI picture  empty frames  colour runs moved
@@ -37,8 +37,9 @@ change them in the converter, not by hand.
 
 ## Adding a picture
 
-1. Draw the frames. For size, frames and hotspot, study the Serpent Isle picture used the same
-   way (written as PNGs from your own game files, to a scratch folder outside the repo):
+1. Draw the frames. To see what size, frames and hotspot you need, look at a Serpent Isle picture
+   that is used the same way. These commands save one, and the palette, as PNGs from your own game
+   files. Save them outside the repository:
 
    ```sh
    python3 ultima7-modern/tools/dollart.py reference <Serpent Isle folder> 128 /tmp/head
@@ -46,12 +47,15 @@ change them in the converter, not by hand.
    ```
 
 2. Add the lines to `pictures.txt` and run `python3 ultima7-modern/tools/dollart.py`. It writes
-   `game/main/dollpics.{h,cpp}`; commit those with the PNGs. `--check` fails if they are stale.
-3. Name the picture in code: items in `BgOwnPictures` in `game/main/dollart.cpp` (with the
-   SI item whose arm pose and slot rules it follows), Black Gate
-   companions' heads by NPC number in `game/main/dollheads.cpp`.
+   `game/main/dollpics.{h,cpp}`; commit those with the PNGs. To check that they are up to
+   date, add `--check`.
+3. Use the picture's name in the code. Items go in `BgOwnPictures` in `game/main/dollart.cpp`, along
+   with the Serpent Isle item whose arm pose and slot rules they follow. The heads of Black Gate
+   companions go in `game/main/dollheads.cpp`, by NPC number.
 
-## Frames by use (as Serpent Isle's)
+## Which frames each part needs
+
+These match Serpent Isle's own pictures.
 
 | Use | Frames | Example |
 | --- | --- | --- |
@@ -61,5 +65,5 @@ change them in the converter, not by hand.
 | Neck | one frame per item frame | 0 amulet |
 | Weapon or held item | 0 in the hand, 1 on the back or belt | 107 sword |
 
-All parts of the body (base body, arms, body armour, legs) share one point, so their hotspots
-must agree; a head's hotspot is the head's point.
+The base body, arms, body armour and legs all share one attachment point, so their hotspots must
+agree. Heads have an attachment point of their own.

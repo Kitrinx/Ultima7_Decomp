@@ -16,6 +16,9 @@
 #include "item.h"
 #include "mapview.h"
 #include "sprite.h"
+#include "bltshape.h"
+
+extern int16_t MakeShapeFromImage(int16_t);
 
 struct Point {
 	int16_t x0, y0;
@@ -31,21 +34,18 @@ struct Rect : Point {
 struct Sprite {
 	int16_t shape;
 	uint8_t mode;
-	int16_t lifetime;
-	int16_t textHeight;
-	int16_t xOffset, yOffset;
-	int16_t item;
+	int16_t lifetime, textHeight, xOffset, yOffset, item;
 	uint8_t frame;
 	Coord x, y;
 	int16_t dx, dy;
 	uint8_t flags;
+	Sprite() { shape = -1; }
+	uint8_t active() { return shape != -1; }
+	uint8_t isText() { return textHeight != 0; }
+	void offset(int16_t x, int16_t y) { xOffset = x; yOffset = y; }
 };
 
 struct View { int16_t id; int32_t rowTable; Rect bounds; };
-
-extern int16_t MakeShapeFromImage(int16_t);
-extern void ShapeManager_drawInViewport(ShapeManager *, int16_t, int16_t, int16_t, int16_t, int8_t, int16_t);
-extern int16_t ShapeManager_getFrameCount(ShapeManager *shapes, int16_t shape);
 
 #define IS_VALID(n) ((int8_t)((n) != 0))
 #define SIGN(v) ((v) > 0 ? 1 : (v) < 0 ? -1 : 0)
@@ -200,7 +200,7 @@ int16_t Sprite_initMovingEffect(Sprite *s, Coord x, Coord y, int16_t dx, int16_t
 
 void Sprite_free(Sprite *s)
 {
-	if ((int8_t)(s->shape != -1)) {
+	if (s->active()) {
 		/* shapes built from text or images live in these blocks */
 		if ((s->shape >= FIRST_FILE_BLOCK && s->shape < FIRST_BLOCK) ||
 			(s->shape >= FIRST_BLOCK && s->shape < SHAPE_HANDLES)) {
@@ -244,7 +244,7 @@ void Sprite_getScreenPos(Sprite *s, int16_t *x, int16_t *y)
 	int16_t width, height;
 	if (IS_VALID(s->textHeight) && IS_VALID(s->item)) {
 		objref owner(s->item);
-		gShapeManager.getFrameSize(&width, &height, ITEM(owner.off)->typeFrame & 0x3ff, s->frame);
+		gShapeManager.getFrameSize(&width, &height, owner.type(), s->frame);
 		width = -width;
 		height = -(height + s->textHeight + 2);
 		if (GetMagnitude(width - s->xOffset) > 2) {
@@ -267,7 +267,7 @@ void Sprite_move(Sprite *s)
 void Sprite_update(Sprite *s, int8_t advance)
 {
 	int16_t x, y;
-	if ((int8_t)(s->shape != -1) == 0) {
+	if (!s->active()) {
 		return;
 	}
 	if (s->item != 0 && (int8_t)(GetItemKind(&objref(s->item)) >= LOCATION_CONTAINED)) {

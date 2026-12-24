@@ -18,14 +18,11 @@
 #include "u7manage.h"
 #include "bltshape.h"
 #include "rules.h"
+#include "typelist.h"
 
 static const uint8_t BakedFoodFramesStart[6] = { 0, 2, 3, 4, 5, 6 };
 uint8_t BakedFoodFrames[6];
 
-extern int8_t FindItemInArea(AreaSearch *, Loc, Loc, int16_t, int16_t, int8_t, int16_t);
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FACING(p) ((uint8_t) (NPC(p)->status & 7))
 
 /* Bake: make dough from flour, carry it to the oven, turn it into bread and take the bread away. */
@@ -51,17 +48,17 @@ void RunBakeSchedule(objref *npc)
 		break;
 	case 10:
 		if (PlayingBlackGate())
-			frame = GenerateRandomIntegerInRange(ShapeManager_getFrameCount(&gShapeManager, 863 /* kitchen items */));
+			frame = GenerateRandomIntegerInRange(ShapeManager_getFrameCount(&gShapeManager, TYPE_KITCHEN_ITEM));
 		else
 			frame = KitchenFrame(GenerateRandomIntegerInRange(5));
-		Npc_pushSchedule(npc, WORK_MOVE_ITEM, MakeTypeFrame(863 /* kitchen items */, frame),
-			RollChance(2) ? 1003 /* table */ : 1018 /* table */, 0);
+		Npc_pushSchedule(npc, WORK_MOVE_ITEM, MakeTypeFrame(TYPE_KITCHEN_ITEM, frame),
+			RollChance(2) ? TYPE_TABLE_2x4x2 : TYPE_TABLE_4x2x2, 0);
 		break;
 	case 11:
 		CUR_SCHED(npc).state = 1;
 		break;
 	case 20:
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, 831 /* baking hearth */, -1, 0);
+		Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_BAKING_HEARTH, -1, 0);
 		break;
 	case 21:
 		PostScheduleScript(npc, MakeScript(SCRIPT_WAIT, GenerateRandomIntegerInRange(9) + 12, SCRIPT_END));
@@ -70,12 +67,12 @@ void RunBakeSchedule(objref *npc)
 		CUR_SCHED(npc).state = 1;
 		break;
 	case 30:
-		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc), 25, 0, 831 /* baking hearth */, 0xff, 0xff);
+		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_BAKING_HEARTH, 0xff, 0xff);
 		if (nearby.found()) {
 			FindItemInArea(&nearby,
 				Coord(Item_getX(nearby.current) - 1), Item_getY(nearby.current),
 				Coord(Item_getX(nearby.current) - 1), Item_getY(nearby.current),
-				0, 377 /* food item */, 0xff, 0xff);
+				0, TYPE_FOOD, 0xff, 0xff);
 			if (nearby.found())
 				CUR_SCHED(npc).state++;
 			else
@@ -86,26 +83,26 @@ void RunBakeSchedule(objref *npc)
 		}
 		break;
 	case 31:
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, 831 /* baking hearth */, -1, 0);
+		Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_BAKING_HEARTH, -1, 0);
 		break;
 	case 32:
 		if (IsBlocked(npc))
 			CUR_SCHED(npc).state = 1;
 		else
-			Npc_pushSchedule(npc, WORK_MOVE_ITEM, 377 /* food item */,
-				RollChance(2) ? 633 /* table */ : 1003 /* table */, 0);
+			Npc_pushSchedule(npc, WORK_MOVE_ITEM, TYPE_FOOD,
+				RollChance(2) ? TYPE_TABLE_3x3x2 : TYPE_TABLE_2x4x2, 0);
 		break;
 	case 33:
 		CUR_SCHED(npc).state = 1;
 		break;
 	case 40:
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, MakeTypeFrame(863 /* kitchen items */, 13), -1, 0);
+		Npc_pushSchedule(npc, WORK_GOTO_ITEM, MakeTypeFrame(TYPE_KITCHEN_ITEM, 13), -1, 0);
 		break;
 	case 41:
 		/* no flour within reach: bring some */
 		if (IsBlocked(npc)) {
-			created = CreateCarriedItem(MakeTypeFrame(863 /* kitchen items */, 13), *npc);
-			Npc_pushSchedule(npc, WORK_DROP_ITEM, MakeTypeFrame(863 /* kitchen items */, 13), -1, 0);
+			created = CreateCarriedItem(MakeTypeFrame(TYPE_KITCHEN_ITEM, 13), *npc);
+			Npc_pushSchedule(npc, WORK_DROP_ITEM, MakeTypeFrame(TYPE_KITCHEN_ITEM, 13), -1, 0);
 		} else
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2, SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2,
 				SCRIPT_END));
@@ -113,20 +110,20 @@ void RunBakeSchedule(objref *npc)
 	case 42:
 		PostScheduleScript(npc, MakeScript(SCRIPT_BEND_FRAME, SCRIPT_WAIT, 2, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
 			SCRIPT_END));
-		created = CreateCarriedItem(MakeTypeFrame(863 /* kitchen items */, 0), *npc);
+		created = CreateCarriedItem(MakeTypeFrame(TYPE_KITCHEN_ITEM, 0), *npc);
 		break;
 	case 43:
-		Npc_pushSchedule(npc, WORK_DROP_ITEM, MakeTypeFrame(863 /* kitchen items */, 0),
-			RollChance(2) ? 1003 /* table */ : 1018 /* table */, 0);
+		Npc_pushSchedule(npc, WORK_DROP_ITEM, MakeTypeFrame(TYPE_KITCHEN_ITEM, 0),
+			RollChance(2) ? TYPE_TABLE_2x4x2 : TYPE_TABLE_4x2x2, 0);
 		break;
 	case 44:
 		if (IsBlocked(npc))
 			CUR_SCHED(npc).state = 1;
 		else
-			Npc_pushSchedule(npc, WORK_GRAB_ITEM, MakeTypeFrame(863 /* kitchen items */, 0), -1, 0);
+			Npc_pushSchedule(npc, WORK_GRAB_ITEM, MakeTypeFrame(TYPE_KITCHEN_ITEM, 0), -1, 0);
 		break;
 	case 45:
-		while (DeleteCarriedItem(npc, 863 /* kitchen items */))
+		while (DeleteCarriedItem(npc, TYPE_KITCHEN_ITEM))
 			;
 		if (IsBlocked(npc))
 			CUR_SCHED(npc).state = 1;
@@ -137,7 +134,7 @@ void RunBakeSchedule(objref *npc)
 		break;
 	case 46:
 		Npc_pushSchedule(npc, WORK_DROP_ITEM, MakeTypeFrame(DoughShape(), DoughFrame(0)),
-			RollChance(2) ? 1003 /* table */ : 1018 /* table */, 0);
+			RollChance(2) ? TYPE_TABLE_2x4x2 : TYPE_TABLE_4x2x2, 0);
 		break;
 	case 47:
 		PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_WAIT, 8, SCRIPT_READY_FRAME, SCRIPT_WAIT, 5,
@@ -152,13 +149,13 @@ void RunBakeSchedule(objref *npc)
 		break;
 	case 48:
 		Npc_pushSchedule(npc, WORK_MOVE_ITEM, MakeTypeFrame(DoughShape(), DoughFrame(1)),
-			831 /* baking hearth */, 0);
+			TYPE_BAKING_HEARTH, 0);
 		break;
 	case 49:
 		CUR_SCHED(npc).state = 1;
 		break;
 	case 50:
-		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc), 25, 0, 831 /* baking hearth */, 0xff, 0xff);
+		FindNearestItem(&nearby, Item_getX(*npc), Item_getY(*npc), 25, 0, TYPE_BAKING_HEARTH, 0xff, 0xff);
 		if (nearby.found()) {
 			FindItemInArea(&selected,
 				Coord(Item_getX(nearby.current) - 1), Item_getY(nearby.current),
@@ -169,7 +166,7 @@ void RunBakeSchedule(objref *npc)
 				y = Item_getY(selected.current);
 				z = Item_getZ(&selected.current);
 				Item_delete(&selected.current);
-				created = CreateCarriedItem(377 /* food item */, *npc);
+				created = CreateCarriedItem(TYPE_FOOD, *npc);
 				Item_setFrame(&created, BakedFoodFrames[GenerateRandomIntegerInRange(6)]);
 				Item_move(&created, x, y, z);
 				CUR_SCHED(npc).state = 1;
@@ -188,9 +185,9 @@ void RunBakeSchedule(objref *npc)
 		break;
 	case 70:
 		/* tidy up: drop whatever kitchen items and food are still carried */
-		while (DeleteCarriedItem(npc, 863 /* kitchen items */))
+		while (DeleteCarriedItem(npc, TYPE_KITCHEN_ITEM))
 			;
-		while (DeleteCarriedItem(npc, 377 /* food item */))
+		while (DeleteCarriedItem(npc, TYPE_FOOD))
 			;
 		while (PlayingBlackGate() && DeleteCarriedItem(npc, DoughShape()))
 			;

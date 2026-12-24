@@ -15,16 +15,9 @@
 #include "voolook.h"
 #include "trigger.h"
 #include "actqueue.h"
+#include "npcref.h"
 
 #define EGG(r) ((EggRecord *)ItemAt(ITEM((r).off)->data.extra))
-
-struct Script {
-	uint8_t length, data[127];
-	Script() { length = 1; }
-	uint8_t valid() { return length != 0; }
-};
-
-extern objref AvatarRef;
 
 inline uint8_t IsUnderRoof(objref r) { return IsUnderMountain(r); }
 

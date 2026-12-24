@@ -42,22 +42,6 @@
 #include "preload.h"
 #undef atoi
 
-struct AudioOptions {
-	uint8_t music, speech, effects;
-};
-
-struct SoundConfig {
-	int8_t device;
-	int16_t musicPort, speechPort, irq, dma;
-	uint8_t speechEnabled;
-	SoundConfig();
-	void readConfig(char *name);
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-};
-
 extern uint16_t _ovrbuffer;
 
 static char * FormatToFar(char *, char *, ...);
@@ -66,8 +50,6 @@ inline int8_t UpperCase(int8_t c)
 {
 	return c >= 'a' && c <= 'z' ? c + ('A' - 'a') : c;
 }
-
-struct WorldMask { WorldMask(); };
 
 int16_t CursorX = 0, CursorY = 0;
 uint8_t CursorDrawn = 0, CursorTracking = 0;
@@ -234,7 +216,7 @@ uint8_t GetAudioOptions(uint8_t *music, uint8_t *speech, uint8_t *effects)
 	*music = 0;
 	*speech = 0;
 	*effects = 0;
-	if (!(uint8_t)SoundSetup.hasMusic() && !SoundSetup.speechEnabled) {
+	if (!SoundSetup.hasMusic() && !SoundSetup.speechEnabled) {
 		return 0;
 	}
 	*music = *speech = *effects = AUDIO_ON;
@@ -261,7 +243,7 @@ static char * FormatToFar(char *destination, char *format, ...)
 
 uint8_t SetAudioState(uint8_t music, uint8_t speech, uint8_t effects)
 {
-	if (!(uint8_t)SoundSetup.hasMusic() && !SoundSetup.speechEnabled) {
+	if (!SoundSetup.hasMusic() && !SoundSetup.speechEnabled) {
 		return 0;
 	}
 	DataFile options;
@@ -301,10 +283,10 @@ extern "C" void ConfigureSound(char *configuration, char *preferences)
 {
 	SoundSetup.readConfig(configuration);
 	MusicDevice = 0;
-	if ((uint8_t)SoundSetup.isAdlib() != 0 || (uint8_t)SoundSetup.isSoundBlaster() != 0) {
+	if (SoundSetup.isAdlib() || SoundSetup.isSoundBlaster()) {
 		MusicDevice = 2;
 	}
-	if ((uint8_t)SoundSetup.isRoland() != 0) {
+	if (SoundSetup.isRoland()) {
 		MusicDevice = 1;
 	}
 	if (SoundSetup.speechEnabled) {
@@ -316,7 +298,7 @@ extern "C" void ConfigureSound(char *configuration, char *preferences)
 	} else {
 		SpeechOn = 0;
 	}
-	if ((uint8_t)SoundSetup.hasMusic() != 0) {
+	if (SoundSetup.hasMusic()) {
 		EnableMusic(1);
 		EnableSfx(1);
 	}

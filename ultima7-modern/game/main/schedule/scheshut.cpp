@@ -16,12 +16,9 @@
 #include "usehook.h"
 #include "search.h"
 #include "text.h"
+#include "movepath.h"
 #include "rules.h"
-
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "typelist.h"
 
 /*
  * Walk to the nearest shutters in the wrong state for the hour and use them: open by day, closed by
@@ -40,7 +37,7 @@ void DoWorkCheckShutters(objref *npc)
 
 	switch (CUR_SCHED(npc).state) {
 	case 0:
-		if (npc->type() == 772 /* parrot */) {
+		if (npc->type() == TYPE_PARROT) {
 			CUR_SCHED(npc).state = 4;
 			break;
 		}
@@ -51,8 +48,8 @@ void DoWorkCheckShutters(objref *npc)
 		}
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
-		type = 291 /* shutters */;
-		otherType = 290 /* shutters */;
+		type = TYPE_CLOSED_SHUTTER_NS;
+		otherType = TYPE_CLOSED_SHUTTER_EW;
 		/* frames 0-3 are closed shutters and 4-7 open ones */
 		if (IsDaytime())
 			frame = 3;
@@ -60,8 +57,8 @@ void DoWorkCheckShutters(objref *npc)
 			frame = 7;
 		if (!ShuttersOpenByFrame()) {
 			if (!IsDaytime()) {
-				type = 372 /* open shutters */;
-				otherType = 322 /* open shutters */;
+				type = TYPE_OPEN_SHUTTER_EW;
+				otherType = TYPE_OPEN_SHUTTER_NS;
 			}
 			frame = 0xff;
 		}
@@ -110,7 +107,11 @@ void DoWorkCheckShutters(objref *npc)
 			else
 				shutters = objref(second);
 		}
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, shutters.type(), -1, 0);
+		if (ShuttersOpenByFrame()) {
+			CUR_SCHED(npc).counter = shutters.frame();
+			Npc_pushSchedule(npc, WORK_GOTO_ITEM, MakeTypeFrame(shutters.type(), shutters.frame()), -1, 0);
+		} else
+			Npc_pushSchedule(npc, WORK_GOTO_ITEM, shutters.type(), -1, 0);
 		break;
 	case 1:
 		if (IsBlocked(npc))
@@ -123,8 +124,9 @@ void DoWorkCheckShutters(objref *npc)
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
 		facing = NPC(npc)->facing();
-		/* the type the walk ended at is in result */
-		FindNearestItem(&nearby, x, y, 3, 0, NPC(npc)->result, 0xff, 0xff);
+		/* the type the walk ended at is in result, the frame of the shutters picked in counter */
+		frame = ShuttersOpenByFrame() ? CUR_SCHED(npc).counter : 0xff;
+		FindNearestItem(&nearby, x, y, 3, 0, NPC(npc)->result, 0xff, frame);
 		if (nearby.found()) {
 			/* "These should be closed." and two more at night, else "Ah, 'tis better!" and two more */
 			if (!IsDaytime())

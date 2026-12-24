@@ -30,6 +30,7 @@
 #include "armor.h"
 #include "damage.h"
 #include "item.h"
+#include "typelist.h"
 
 extern "C" void far HandleNpcHit(objref, NPCRef, char);
 
@@ -59,7 +60,7 @@ extern "C" unsigned char far RollToHit(NPCRef attacker, objref target, int bonus
 	if (!target.isNpc())
 		return 1;
 	if (target.multipart()) {
-		target = GetStrangeMoverTarget(target);
+		target = GetMultipartTarget(target);
 	}
 	int defence = NPCRef(target).combat();
 	if (NPCRef(target).flag(NPC_PROTECTED))
@@ -127,7 +128,7 @@ int far FindWeaponAmmo(objref npc, int weaponNumber, objref far &ammo)
 			}
 		}
 		/* a triple crossbow fires three bolts */
-		if (type == 723 /* bolt */ && weapon->projectile == 948)
+		if (type == TYPE_BOLT && weapon->projectile == TYPE_TRIPLE_BOLT)
 			count /= 3;
 		if (count == 0)
 			ammo = 0;
@@ -176,7 +177,7 @@ int far DealDamage(unsigned char strength, int damage, int type, objref target, 
 	int total = 0;
 
 	if (target.multipart()) {
-		target = GetStrangeMoverTarget(target);
+		target = GetMultipartTarget(target);
 	}
 	if (damage == 127) {           /* always lethal, no rolls */
 		total = 127;
@@ -247,7 +248,7 @@ int far ReduceHealth(objref target, int damage, int type, objref attacker)
 	AreaSearch items;
 
 	if (!target.isNpc()) {
-		if (kind == 1 && target.type() == 704 /* powder keg */ && hp != 0) {
+		if (kind == 1 && target.type() == TYPE_POWDER_KEG && hp != 0) {
 			BreakHitItem(target);
 		} else if (remaining != 0 && kind != 3 && kind != 4) {
 			if (remaining <= damage)
@@ -289,19 +290,20 @@ int far ReduceHealth(objref target, int damage, int type, objref attacker)
 		/* plain wounds may bleed, unless the monster has no blood */
 		if (kind == 0 && !(details.extraFlags & 0x40) && GenerateRandomIntegerInRange(10) < damage) {
 			npc.buffer()->typeFlagsHigh = npc.buffer()->typeFlagsHigh | 4;
-			int width = GetFootprintX(target.ptr()->asTypeFrame());
-			int depth = GetFootprintY(target.ptr()->asTypeFrame());
+			int width = GetFootprintX(target.ptr()->getTypeFrame());
+			int depth = GetFootprintY(target.ptr()->getTypeFrame());
 			int size = gItemTypeInfo[target.type()].height;
 			Coord x, y;
 			x = Item_getX(target) - width - size + 2 + GenerateRandomIntegerInRange(size * 2 + width - 2);
 			y = Item_getY(target) - depth - size + 2 + GenerateRandomIntegerInRange(size * 2 + depth - 2);
 			if (!Item_getZ(&target)) {
-				if (!Find(&items, x, y, 0, 912 /* blood */, 0xff, 0xff)) {
-					if (CreateItem(&blood, TypeFrame(912 | GenerateRandomIntegerInRange(4) << 10 & 0x7c00 | /* Borland: left operand first, random(4) frame then random(2) flip */
+				if (!Find(&items, x, y, 0, TYPE_BLOOD_TRAILS, 0xff, 0xff)) {
+					if (CreateItem(&blood,
+						TypeFrame(TYPE_BLOOD_TRAILS | GenerateRandomIntegerInRange(4) << 10 & 0x7c00 | /* Borland: left operand first, random(4) frame then random(2) flip */
 														((char)GenerateRandomIntegerInRange(2) ? 0x8000 : 0)), x, y, 0))
 						Item_setTemporary(&blood);
 				} else {
-					items.current.ptr()->asTypeFrame().setFlipFrame(GenerateRandomIntegerInRange(4) + /* Borland: existing blood rolls random(2) for flip, then random(4) for frame */
+					items.current.ptr()->getTypeFrame().setFlipFrame(GenerateRandomIntegerInRange(4) + /* Borland: existing blood rolls random(2) for flip, then random(4) for frame */
 						(GenerateRandomIntegerInRange(2) ? 0x8000 : 0));
 				}
 			}

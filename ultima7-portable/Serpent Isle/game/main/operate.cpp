@@ -10,20 +10,15 @@
 #include "sortitem.h"
 #include "npcpath.h"
 #include "type.h"
+#include "u7ibuf.h"
 #include "legalmov.h"
 #include "actitem.h"
+#include "movepath.h"
+#include "typelist.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
-#define IS_SOLID(rec) ((int8_t) gItemTypeInfo[TYPE(rec)].solid)
+#define IS_SOLID(rec) ((int8_t) gItemTypeInfo[(rec).type()].solid)
 
 /* A type number with its frame bits. */
-struct TypeNumber {
-	uint16_t bits;
-	TypeNumber(uint16_t type) { bits = type; }
-	int16_t height() { return gItemTypeInfo[bits & 0x3ff].height; }
-};
-
 /* Where to stand to operate a type, and which way to face. */
 struct OperateSpot {
 	int8_t dx;
@@ -32,16 +27,19 @@ struct OperateSpot {
 	uint8_t dir;
 };
 
-extern int16_t DiscardedPathLength[2];
-
 /* The types that can be operated; the spots for entry n run from OperateSpotStarts[n] up to
  * OperateSpotStarts[n + 1]. Each spot's comment names its type. */
 static const int16_t OperableTypes[58] = {
-	431, 991, 719, 810, 642, 470, 1011, 377, 717, 696, 889, 995, 340, 739,
-	668, 602, 735, 597, 860, 722, 261, 651, 698, 851, 654, 653, 403, 971,
-	623, 994, 1003, 633, 1018, 872, 944, 300, 616, 681, 628, 863, 1024, 831,
-	1000, 407, 675, 697, 679, 423, 283, 624, 618, 526, 336, 338, 997, 291,
-	290, 890
+	TYPE_BELLOWS, TYPE_ANVIL, TYPE_WATER_TROUGH_NS, TYPE_BUCKET, TYPE_BOOK, TYPE_WELL, TYPE_BED_NS, TYPE_FOOD,
+	TYPE_PLATE, TYPE_BED_EW, TYPE_LAMP_POST, TYPE_CAULDRON, TYPE_POTION, TYPE_FIREPIT, TYPE_SWORD_BLANK,
+	TYPE_SWORD_2H, TYPE_ARCHERY_TARGET, TYPE_BOW, TYPE_FENCING_DUMMY, TYPE_ARROW, TYPE_LOOM,
+	TYPE_SPINNING_WHEEL, TYPE_SHEARS, TYPE_CLOTH, TYPE_SPINDLE_OF_THREAD, TYPE_BALE_OF_WOOL,
+	TYPE_CLOTHES_BEING_MADE, TYPE_TABLE_3x5x2, TYPE_HAMMER, TYPE_TONGS, TYPE_TABLE_2x4x2, TYPE_TABLE_3x3x2,
+	TYPE_TABLE_4x2x2, TYPE_STOVE, TYPE_POT, TYPE_COOKING_UTENSILS, TYPE_BOTTLE, TYPE_JAR, TYPE_CUP,
+	TYPE_KITCHEN_ITEM, 1024, TYPE_BAKING_HEARTH, TYPE_TABLE_3x2x2, TYPE_DESK_EW, TYPE_DESK_ITEM, TYPE_PODIUM,
+	TYPE_DRAWERS_NS, TYPE_CROPS, TYPE_DESK_NS, TYPE_PICK, TYPE_SCYTHE, TYPE_LIT_LAMP_POST, TYPE_LIGHTSOURCE,
+	TYPE_LIT_LIGHTSOURCE, TYPE_SPENT_LIGHTSOURCE, TYPE_CLOSED_SHUTTER_NS, TYPE_CLOSED_SHUTTER_EW,
+	TYPE_TABLE_5x3x2
 };
 static const uint8_t OperateSpotStarts[59] = {
 	0, 1, 2, 4, 8, 12, 13, 16, 20, 24, 27, 31, 35, 39, 43, 45, 47, 48, 50, 51,
@@ -134,11 +132,11 @@ uint8_t Operate::findUseSpot(objref *npc, objref target, int16_t *spotX, int16_t
 	y0 = Item_getY(*npc);
 	startZ = Item_getZ(npc);
 	RemoveTypeFromCollision(*npc);
-	type = TYPE(ITEM(target.off));
+	type = target.type();
 	*spotX = Item_getX(target).value;
 	*spotY = Item_getY(target).value;
 	*spotZ = Item_getZ(&target);
-	if (type == 873)   /* chair */
+	if (type == TYPE_CHAIR)
 		count = 1;
 	else {
 		for (i = 0; i < 58; i++)
@@ -151,16 +149,16 @@ uint8_t Operate::findUseSpot(objref *npc, objref target, int16_t *spotX, int16_t
 	for (j = 0; j < count; j++) {
 		x.value = *spotX;
 		y.value = *spotY;
-		if (type == 873) { /* chair */
-			x += DirDeltaX[(FRAME(ITEM(target.off)) & 3) * 2];
-			y += DirDeltaY[(FRAME(ITEM(target.off)) & 3) * 2];
+		if (type == TYPE_CHAIR) {
+			x += DirDeltaX[(target.frame() & 3) * 2];
+			y += DirDeltaY[(target.frame() & 3) * 2];
 			zlo = 0;
 			zhi = 0;
-		} else if (type == 697) {  /* podium */
-			if (FRAME(ITEM(target.off)) == 0) {
+		} else if (type == TYPE_PODIUM) {
+			if (target.frame() == 0) {
 				x += -1;
 				y += 0;
-			} else if (FRAME(ITEM(target.off)) == 2) {
+			} else if (target.frame() == 2) {
 				x += -1;
 				y += -1;
 			} else
@@ -188,16 +186,16 @@ uint8_t Operate::findUseSpot(objref *npc, objref target, int16_t *spotX, int16_t
 			zhi = 15;
 		found = 0;
 		for (z = zlo; z <= zhi; z++) {
-			if (CanTypeMoveTo(x, y, z, ITEM(npc->off)->typeFrame)) {
+			if (CanTypeMoveTo(x, y, z, npc->ptr()->typeFrame)) {
 				found = 1;
 				break;
 			}
 		}
 		if (found) {
-			if (type == 873)   /* chair */
-				*dir = (FRAME(ITEM(target.off)) & 3) * 2;
-			else if (type == 697)  /* podium */
-				*dir = FRAME(ITEM(target.off)) ? 4 : 2;
+			if (type == TYPE_CHAIR)
+				*dir = (target.frame() & 3) * 2;
+			else if (type == TYPE_PODIUM)
+				*dir = target.frame() ? 4 : 2;
 			else
 				*dir = OperateSpots[OperateSpotStarts[i] + j].dir;
 			if (topType == -1 || CanTypeMoveTo(x + DirDeltaX[*dir], y + DirDeltaY[*dir],
@@ -207,15 +205,15 @@ uint8_t Operate::findUseSpot(objref *npc, objref target, int16_t *spotX, int16_t
 					*spotX = x.value;
 					*spotY = y.value;
 					*spotZ = z;
-					if (IS_SOLID(ITEM(npc->off)))
-						AddTypeToCollision(x0, y0, startZ, ITEM(npc->off)->typeFrame);
+					if (IS_SOLID(*npc))
+						AddTypeToCollision(x0, y0, startZ, npc->ptr()->typeFrame);
 					return 1;
 				}
 			}
 		}
 	}
-	if (IS_SOLID(ITEM(npc->off)))
-		AddTypeToCollision(x0, y0, startZ, ITEM(npc->off)->typeFrame);
+	if (IS_SOLID(*npc))
+		AddTypeToCollision(x0, y0, startZ, npc->ptr()->typeFrame);
 	return 0;
 }
 

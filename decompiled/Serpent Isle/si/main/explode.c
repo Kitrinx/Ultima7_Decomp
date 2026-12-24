@@ -2,7 +2,6 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
-#include <dos.h>
 #include "lowlevel.h"
 #include "itemrec.h"
 #include "objref.h"
@@ -20,16 +19,15 @@
 #include "weapons.h"
 #include "ammo.h"
 #include "item.h"
+#include "typelist.h"
 
-#undef ITEM
-#define ITEM(ref) ((ItemRecord far *)MK_FP(ItemBufferSegment, (ref).off))
-#define IS_NPC(ref) \
-	((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[ITEM(ref)->typeFrame & 0x3ff].typeClass] & CLASS_NPC) != 0))
+#define IS_NPC(ref) ((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[(ref).type()].typeClass] & CLASS_NPC) != 0))
 #define NPC_FLAG(ref, flag) ((unsigned char)((GetNpcBufferForIbo(&NPCRef(ref))->status & (flag)) != 0))
 
 /* each explosive type has an effect and a sound; each effect has a radius */
 unsigned char ExplosionRadii[62] = { 3, 3, 3, 3, 7, 7, 3, 14, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 3, 3, 0, 6, 2 };
-int ExplosiveTypes[] = { 554, 856, 32, 621, 704, 639, 399, 287, -1 };
+int ExplosiveTypes[] = { TYPE_BURST_ARROW, TYPE_FIRE_BOLT, TYPE_W_EXPLOSION, TYPE_MAGIC_DELAYED_EXPLOSION,
+	TYPE_POWDER_KEG, TYPE_MAGIC_DEATH_VORTEX, TYPE_MAGIC_ENERGY_MIST, TYPE_MAGIC_SWORDSTRIKE, -1 };
 unsigned char ExplosionEffects[] = { 19, 5, 4, 4, 4, 8, 13, 23, 5 };
 char ExplosionSounds[] = { 40, 65, 41, 42, 42, -128, 65, 20, -1 };
 
@@ -89,7 +87,7 @@ void Explode(objref attacker, Loc x, Loc y, int width, int weaponNum, int ammoNu
 	}
 
 	if (explosive) {
-		if (type == 639) {  /* death vortex */
+		if (type == TYPE_MAGIC_DEATH_VORTEX) {
 			if (projectile.valid()) {
 				int frame = Item_getQuality(&projectile);
 				frame = (frame + 1) & 15;

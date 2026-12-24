@@ -41,6 +41,7 @@
 #include "u7ibuf.h"
 #include "mapview.h"
 #include "crime.h"
+#include "typelist.h"
 
 /* the file object that loads and saves the combat state with a game */
 struct CombatSaver : DataNode {
@@ -48,13 +49,6 @@ struct CombatSaver : DataNode {
 	void load(char *);
 	void save(char *);
 };
-
-#define NPC(p) GetNpcBufferForIbo(p)
-inline uint8_t IsParalyzed(objref *p) { return (NPC(p)->status & NPC_PARALYZED) != 0; }
-inline uint8_t IsAsleep(objref *p) { return (NPC(p)->status & NPC_ASLEEP) != 0; }
-inline uint8_t HasNoHealth(objref *p) { return (int8_t)Item_getHitPoints(p) <= 0; }
-#define CUR_SCHED(p) NPC(p)->schedules[NPC(p)->currentSchedule]
-inline uint8_t IsKindAtLeast(ItemInfo &info, uint8_t value) { return info.kind() >= value; }
 inline uint8_t IsCharmed(objref *p) { return (NPC(p)->status & NPC_CHARMED) != 0; }
 inline uint8_t GetInitialAlignment(objref *p) { return (NPC(p)->status & 0x60) >> 5; }
 inline void StartSchedule(NPCRef &npc, int8_t type)
@@ -152,8 +146,8 @@ int16_t Combat::sumGroupHealth(uint8_t group)
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&npc, i);
 		if (npc.valid() && CanVisit(&npc) && GetAlignment(&npc) == group &&
-			(int8_t)Item_getHitPoints(&npc) >= 0)
-			total += (int8_t)Item_getHitPoints(&npc);
+			Item_getHitPoints(&npc) >= 0)
+			total += Item_getHitPoints(&npc);
 	}
 	return total;
 }
@@ -305,7 +299,7 @@ placed:
 			Item_delete(&npc);
 			return 0;
 		}
-		RandomizeCreature(npc, ITEM(npc.off)->typeFrame);
+		RandomizeCreature(npc, npc.ptr()->typeFrame);
 		Item_setTemporary(&npc);
 		NPC(&npc)->setAlignment(alignment);
 		Npc_setSchedule(&npc, work);
@@ -319,8 +313,8 @@ placed:
 			Npc_setTarget(&npc, Item_getNpcNumber(&AvatarRef), 1);
 		if (nearby && !(uint8_t)(Item_getQualityFlags(&npc) & QUALITY_BUSY)) {
 			ActionQueue.run(ActionQueue.add(npc, (char *)MakeScript(
-				type == 528 /* skeleton */ ? SCRIPT_KNEEL_FRAME : SCRIPT_STAND_FRAME, SCRIPT_END)));
-			if (type == 528 /* skeleton */)
+				type == TYPE_SKELETON ? SCRIPT_KNEEL_FRAME : SCRIPT_STAND_FRAME, SCRIPT_END)));
+			if (type == TYPE_SKELETON)
 				ActionQueue.add(npc, (char *)MakeScript(SCRIPT_WAIT, GenerateRandomIntegerInRange(16) + 15,
 					SCRIPT_LIE_FRAME, SCRIPT_WAIT, 3, SCRIPT_BEND_FRAME, SCRIPT_WAIT, 3, SCRIPT_STAND_FRAME,
 					SCRIPT_WAIT, 3, SCRIPT_END));
@@ -343,7 +337,7 @@ void Combat::makeArrivalEffect(Coord x, Coord y, int16_t z, int16_t low, int16_t
 
 	x = x & ~1;
 	y = y & ~1;
-	if (CreateItem(&effect, 895 /* fire field */, x, y, z)) {
+	if (CreateItem(&effect, TYPE_FIRE_FIELD, x, y, z)) {
 		Item_setFrame(&effect, 0);
 		Item_setTemporary(&effect);
 		if (low != -1)
@@ -354,14 +348,14 @@ void Combat::makeArrivalEffect(Coord x, Coord y, int16_t z, int16_t low, int16_t
 		return;
 	dx = GetDelta(x, CellWindowX);
 	dy = GetDelta(y, CellWindowY);
-	if (!(uint8_t)gItemTypeInfo[CellBuffer[dy][dx] & 0x3ff].water) {
+	if (!(uint8_t)gItemTypeInfo[CellBufferAt(dy, dx) & 0x3ff].water) {
 		for (j = 0; j < 8; j += 2) {
-			if (CreateItem(&effect, 224 /* dust */, x + DirDeltaX[j], y + DirDeltaY[j], z)) {
+			if (CreateItem(&effect, TYPE_FLAT_BURN_MARK, x + DirDeltaX[j], y + DirDeltaY[j], z)) {
 				Item_setFrame(&effect, frames[j >> 1]);
 				Item_setTemporary(&effect);
 			}
 		}
-		if (CreateItem(&effect, 224 /* dust */, x, y, z)) {
+		if (CreateItem(&effect, TYPE_FLAT_BURN_MARK, x, y, z)) {
 			Item_setFrame(&effect, 5);
 			Item_setTemporary(&effect);
 		}
@@ -392,7 +386,7 @@ void CharmNpc(objref *npc, uint8_t side)
 {
 	int16_t type;
 
-	type = MonsterLookup.get(ITEM(npc->off)->typeFrame & 0x3ff);
+	type = MonsterLookup.get(npc->type());
 	if ((uint8_t)MonsterRecords.get(type)->powerSafe || (uint8_t)MonsterRecords.get(type)->charmSafe ||
 		IsDead(npc))
 		return;

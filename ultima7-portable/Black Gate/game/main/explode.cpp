@@ -20,36 +20,19 @@
 #include "missile.h"
 #include "weapons.h"
 #include "ammo.h"
+#include "item.h"
+#include "typelist.h"
 
-#define ITEM(ref) ((ItemRecord *)ItemAt((ref).off))
-#define IS_NPC(ref) \
-	((uint8_t)((ItemTypeClassFlags[gItemTypeInfo[ITEM(ref)->typeFrame & 0x3ff].typeClass] & CLASS_NPC) != 0))
-#define NPC_FLAG(ref, flag) ((uint8_t)((GetNpcBufferForIbo(&NPCRef(ref))->status & (flag)) != 0))
-
-struct WeaponRef {
-	int16_t index;
-	WeaponRef(int16_t n) { index = n; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-	uint8_t passesBlockers() { return WeaponRecords.get(index)->passesBlockers; }
-};
-
-struct AmmoRef {
-	int16_t index;
-	AmmoRef(int16_t n) { index = n; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-	uint8_t passesBlockers() { return AmmoRecords.get(index)->passesBlockers; }
-	uint8_t removeOnStop() { return AmmoRecords.get(index)->removeOnStop; }
-	uint8_t keepOnStop() { return AmmoRecords.get(index)->keepOnStop; }
-};
+#define IS_NPC(ref) ((uint8_t)((ItemTypeClassFlags[gItemTypeInfo[(ref).type()].typeClass] & CLASS_NPC) != 0))
+#define NPC_FLAG(ref, flag) ((uint8_t)((NPCRef(ref).buffer()->status & (flag)) != 0))
 
 /* each explosive type has an effect and a sound; each effect has a radius */
 extern const uint8_t ExplosionRadii[] = { 3, 3, 3, 3, 7, 7, 3, 14, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 3, 3, 0, 6, 2 };
-extern const int16_t ExplosiveTypes[] = { 554, 769, 565, 856, 78, 621, 704, 639, 399, 702, 287, -1 };
+extern const int16_t ExplosiveTypes[] = { TYPE_BURST_ARROW, TYPE_SMOKEBOMB, TYPE_STARBURST, TYPE_FIRE_BOLT,
+	TYPE_EXPLOSION, TYPE_MAGIC_DELAYED_EXPLOSION, TYPE_POWDER_KEG, TYPE_MAGIC_DEATH_VORTEX,
+	TYPE_MAGIC_ENERGY_MIST, TYPE_CANNON, TYPE_MAGIC_SWORDSTRIKE, -1 };
 extern const uint8_t ExplosionEffects[] = { 19, 6, 18, 5, 4, 4, 4, 8, 13, 4, 23, 5 };
 extern const char ExplosionSounds[] = { 7, 36, 7, 65, 8, 9, 9, 63, 65, 9, 65, -1 };
-
-extern uint8_t Item_getQuality(objref *ref);
-extern void Item_setQuality(objref *, int8_t);
 
 inline int16_t PlaySprite(SpriteManager *manager, CellCoord x, CellCoord y, int16_t dx, int16_t dy, int16_t shape, int8_t frame,
 	int16_t lifetime, int8_t mode)
@@ -107,7 +90,7 @@ void Explode(objref attacker, Loc x, Loc y, int16_t width, int16_t weaponNum, in
 	}
 
 	if (explosive) {
-		if (type == 639) {  /* death vortex */
+		if (type == TYPE_MAGIC_DEATH_VORTEX) {
 			if (projectile.valid()) {
 				int16_t frame = Item_getQuality(&projectile);
 				frame = (frame + 1) & 15;
@@ -125,7 +108,7 @@ void Explode(objref attacker, Loc x, Loc y, int16_t width, int16_t weaponNum, in
 		while (found.current.valid()) {
 			if (attacker.off != found.current.off &&
 				!(IS_NPC(found.current) && NPC_FLAG(found.current, NPC_DEAD)) &&
-				!(explosive && (uint8_t)(objref(AvatarRef.off).off == attacker.off) && IS_NPC(found.current) &&
+				!(explosive && attacker == AvatarRef && IS_NPC(found.current) &&
 					NPC_FLAG(found.current, NPC_IN_PARTY)) &&
 				(area || CheckLineOfFire(found.current, x, y, width)))
 				target.off = found.current.off;

@@ -29,68 +29,12 @@
 #include "sprite.h"
 #include "voice.h"
 #include "convmgr.h"
-
-struct View;
-struct ConversationObject;
-
-struct Rect : Point {
-	int16_t x1, y1;
-	Rect(int16_t a, int16_t b, int16_t c, int16_t d) : Point(a, b) { x1 = c; y1 = d; }
-	int16_t width() { return x1 - x + 1; }
-};
-
-struct FaceGump : Control {
-	int16_t shape;
-	char unusedWhere[8];
-	int16_t frame;
-	FaceGump(int16_t x, int16_t y);
-	FaceGump(const Rect &r);
-	void set(int16_t shape, int16_t frame, int8_t absolute);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* the part of the answers gump that holds the answers */
-struct AnswerPane : Control {
-	char unusedLayout[11];
-	void layout();
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* the gump that lists the answers */
-struct AnswerGump : Control {
-	AnswerPane options;
-	char unusedBounds[8];
-	int16_t unusedWord;
-	AnswerGump(int16_t x0, int16_t y0, int16_t x1, int16_t y1);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* a box of text lines, `width` characters each */
-struct TextBox : Control {
-	Rect r;
-	int16_t used;
-	char *text;
-	int16_t width;
-	int16_t height;
-	int8_t centered;
-	TextBox(const Rect &r, int16_t width, int16_t height);
-	~TextBox();
-	void add(char *s);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-	int16_t lines();
-};
+#include "typelist.h"
 
 extern View Viewport;
 
-#define CONVMGR_ERROR(line) AssertFail(__FILE__, line)
+struct View;
+struct ConversationObject;
 
 /* the one object of this class resets the conversation state at start-up */
 struct ConvMgr {
@@ -314,7 +258,7 @@ uint8_t OpenBook(int16_t type)
 	int16_t shape;
 
 	ConversationShown = 1;
-	if (type == 797) {
+	if (type == TYPE_SCROLL) {
 		type = 2;
 		shape = 55;
 	} else {
@@ -368,7 +312,7 @@ uint8_t IsOnLeftPage(void)
 void AddConversationText(char *text)
 {
 	if (SpeakingFace == -1)
-		CONVMGR_ERROR(640);
+		AssertFail(__FILE__, 640);
 	TextBoxes[SpeakingFace]->add(text);
 	SpeakerLineCount++;
 }
@@ -380,7 +324,7 @@ void WaitForAnswer(void)
 	MouseState m;
 
 	if (SpeakingFace == -1)
-		CONVMGR_ERROR(657);
+		AssertFail(__FILE__, 657);
 	AvatarFace->show();
 	ConversationAnswers->show();
 	ConversationAnswers->options.layout();
@@ -436,7 +380,7 @@ void ClearTextBox(int16_t n)
 void GetTextBoxSize(int16_t *width, int16_t *lines)
 {
 	if (SpeakingFace == -1)
-		CONVMGR_ERROR(732);
+		AssertFail(__FILE__, 732);
 	*width = TextBoxes[SpeakingFace]->r.width();
 	*lines = TextBoxes[SpeakingFace]->lines();
 }

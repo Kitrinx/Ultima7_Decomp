@@ -48,20 +48,12 @@
 #include "type.h"
 #include "preload.h"
 #include "systimer.h"
+#include "lsgump.h"
 #include "iteminfo.h"
 #include "collide.h"
 #include "u7map.h"
 #include "slider.h"
 #include "rules.h"
-
-/* the save, load and options dialog */
-struct SaveGump : Control {
-	SaveGump();
-	~SaveGump();
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
 
 struct GumpFile : DataNode {
 	char *name();

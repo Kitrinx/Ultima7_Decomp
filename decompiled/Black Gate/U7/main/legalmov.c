@@ -3,7 +3,6 @@
  * Original folder unknown.
  */
 
-#include <dos.h>
 #include "typefram.h"
 #include "lowlevel.h"
 #include "iteminfo.h"
@@ -23,8 +22,7 @@
 
 #define SOLID(n) ((unsigned char)gItemTypeInfo[n].solid)
 #define WATER(n) ((unsigned char)gItemTypeInfo[n].water)
-#define HAZARD(n) ((unsigned char)gItemTypeInfo[n].field)
-#define ITEM(r) ((ItemRecord far *)MK_FP(ItemBufferSegment, (r).off))
+#define HAZARD(n) ((unsigned char)gItemTypeInfo[n].hazard)
 #define IS_NPC(type) ((unsigned char)((ItemTypeClassFlags[gItemTypeInfo[type].typeClass] & CLASS_NPC) != 0))
 
 MovementState::MovementState() : itemType(0), x(0), y(0)
@@ -37,13 +35,13 @@ MovementState::MovementState() : itemType(0), x(0), y(0)
 
 void MovementState::setItem(objref object)
 {
-	itemType = ITEM(object)->typeFrame & 0x3ff;
+	itemType = object.type();
 	oldX = x = Item_getX(object);
 	oldY = y = Item_getY(object);
 	oldZ = z = Item_getZ(&object);
 	zChange = 0;
 	state = 1;
-	if (IS_NPC(ITEM(object)->typeFrame & 0x3ff))
+	if (IS_NPC(object.type()))
 		movement = GetNpcBufferForIbo(&NPCRef(object.off))->typeFlags;
 	else
 		movement = NPC_WALK;
@@ -203,12 +201,12 @@ unsigned char far CanItemMoveTo(CellCoord x, CellCoord y, int z, ItemId item)
 {
 	unsigned char clear = 0;
 	objref object(item.off);
-	TypeFrame typeFrame(ITEM(object)->typeFrame);
+	TypeFrame typeFrame(object.ptr()->typeFrame);
 	unsigned char movement;
 	int column, row, mapX, mapY, startX, startY, width, height;
 	unsigned terrain;
 
-	if (IS_NPC(ITEM(object)->typeFrame & 0x3ff)) {
+	if (IS_NPC(object.type())) {
 		movement = GetNpcBufferForIbo(&NPCRef(item.off))->typeFlags;
 	} else
 		movement = NPC_WALK;

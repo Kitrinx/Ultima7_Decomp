@@ -133,7 +133,7 @@ void far RemoveFromCombat(NPCRef &self)
 	StopPaths(self);
 	if (dead)
 		CombatGroups.movePoints[npc] = 0;
-	if ((align == 2 || align == 3) && work == WORK_COMBAT && CombatGroups.countEnemies() == 0)
+	if ((align == ALIGNMENT_EVIL || align == ALIGNMENT_CHAOTIC) && work == WORK_COMBAT && CombatGroups.countEnemies() == 0)
 		CombatGroups.playEndMusic();
 }
 

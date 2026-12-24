@@ -38,9 +38,9 @@
 #include "u7ibuf.h"
 #include "mapview.h"
 #include "crimeov1.h"
+#include "typelist.h"
 
 unsigned char CrimeUsecodeOff = 0;     /* never referenced */
-#define NPC_TYPE(n) (ITEM((n).off)->typeFrame & 0x3ff)
 
 inline unsigned char IsKindAtLeast(ItemInfo far &info, unsigned char value)
 {
@@ -55,7 +55,7 @@ int Combat::countHostileGuards()
 	for (i = 0; i < NPC_COUNT; i++) {
 		GetNpcIbo(&npc, i);
 		if (npc.valid() && Item_greatestDeltaToItem(npc, AvatarRef) < 31 &&
-			CUR_SCHED(&npc).kind == WORK_ARREST && GetAlignment(&npc) == 3)
+			CUR_SCHED(&npc).kind == WORK_ARREST && GetAlignment(&npc) == ALIGNMENT_CHAOTIC)
 			count++;
 	}
 	return count;
@@ -82,7 +82,7 @@ void far ReportCrime(int thing, char hostile, char runUsable)
 			(Item_greatestDeltaToItem(npc, AvatarRef) <= 20 ||
 			 owner.valid() && Item_greatestDeltaToItem(npc, owner) <= 20) &&
 			!IsInParty(&npc) && !IsInMode(&npc, ATTACK_FLEE) && IsSentient(npc) &&
-			GetAlignment(&npc) == 0 && !(unsigned char)(NPC(&npc)->typeFlagsHigh & 0x40) &&
+			GetAlignment(&npc) == ALIGNMENT_NEUTRAL && !(unsigned char)(NPC(&npc)->typeFlagsHigh & 0x40) &&
 			NPC(&npc)->workType != WORK_WAIT))
 			continue;
 		if (IsParalyzed(&npc) || HasNoHealth(&npc) || IsDead(&npc))
@@ -106,17 +106,17 @@ void far ReportCrime(int thing, char hostile, char runUsable)
 		monster.index = GetMonsterNumber(npc);
 		if ((unsigned char)(Item_getQualityFlags(&AvatarRef) & QUALITY_INVISIBLE) &&
 			!(unsigned char)monster->seeInvisible) {
-			switch (NPC_TYPE(npc)) {
-			case 478: case 354: case 691: case 725: case 744:
+			switch (npc.type()) {
+			case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 				SpriteManager_barkOnItem(&gSpriteManager, npc,
 					GetGameText(1, 200), 3, 15, 0);
 				break;
-			case 250: case 392:
+			case TYPE_MONK: case TYPE_XENKA_NPC:
 				if (Item_getNpcNumber(&npc) != 208 && Item_getNpcNumber(&npc) != 210 && Item_getNpcNumber(&npc) != 214)
 					SpriteManager_barkOnItem(&gSpriteManager, npc,
 						GetGameText(1, 133), 3, 15, 0);
 				break;
-			case 298:
+			case TYPE_PENGUIN:
 				SpriteManager_barkOnItem(&gSpriteManager, npc,
 					GetGameText(1, 227), 3, 15, 0);
 				break;
@@ -128,17 +128,17 @@ void far ReportCrime(int thing, char hostile, char runUsable)
 			continue;
 		}
 		if (hostile && !woken) {
-			switch (NPC_TYPE(npc)) {
-			case 478: case 354: case 691: case 725: case 744:
+			switch (npc.type()) {
+			case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 				SpriteManager_barkOnItem(&gSpriteManager, npc,
 					GetGameText(1, 201), 3, 15, 0);
 				break;
-			case 250: case 392:
+			case TYPE_MONK: case TYPE_XENKA_NPC:
 				if (Item_getNpcNumber(&npc) != 208 && Item_getNpcNumber(&npc) != 210 && Item_getNpcNumber(&npc) != 214)
 					SpriteManager_barkOnItem(&gSpriteManager, npc,
 						GetGameText(1, GenerateRandomIntegerInRange(4) + 236), 3, 15, 0);
 				break;
-			case 298:
+			case TYPE_PENGUIN:
 				SpriteManager_barkOnItem(&gSpriteManager, npc,
 					GetGameText(1, 229), 3, 15, 0);
 				break;
@@ -147,7 +147,7 @@ void far ReportCrime(int thing, char hostile, char runUsable)
 					SpriteManager_barkOnItem(&gSpriteManager, npc,
 						GetGameText(1, GenerateRandomIntegerInRange(3) + 60), 5, 15, 0);
 			}
-			if (NPC_TYPE(npc) != 250 && NPC_TYPE(npc) != 392 && NPC(&npc)->workType != WORK_WAIT) {
+			if (npc.type() != TYPE_MONK && npc.type() != TYPE_XENKA_NPC && NPC(&npc)->workType != WORK_WAIT) {
 				Npc_setSchedule(&npc, WORK_COMBAT);
 				CUR_SCHED(&npc).state = 1;
 				Npc_setTarget(&npc, Item_getNpcNumber(&AvatarRef), 1);
@@ -155,12 +155,12 @@ void far ReportCrime(int thing, char hostile, char runUsable)
 			alerted = 1;
 		} else {
 			if (woken) {
-				switch (NPC_TYPE(npc)) {
-				case 478: case 354: case 691: case 725: case 744:
+				switch (npc.type()) {
+				case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 					SpriteManager_barkOnItem(&gSpriteManager, npc,
 						GetGameText(1, 202), 3, 15, 0);
 					break;
-				case 250: case 392:
+				case TYPE_MONK: case TYPE_XENKA_NPC:
 					if (Item_getNpcNumber(&npc) != 208 && Item_getNpcNumber(&npc) != 210 &&
 						Item_getNpcNumber(&npc) != 214)
 						SpriteManager_barkOnItem(&gSpriteManager, npc,
@@ -172,16 +172,16 @@ void far ReportCrime(int thing, char hostile, char runUsable)
 							GetGameText(1, GenerateRandomIntegerInRange(6) + 149), 3, 15, 0);
 				}
 			} else {
-				switch (NPC_TYPE(npc)) {
-				case 478: case 354: case 691: case 725: case 744:
+				switch (npc.type()) {
+				case TYPE_IL_GOBLIN: case TYPE_GOBLIN_KING: case TYPE_GOBLIN: case TYPE_M_GOBLIN: case TYPE_F_GOBLIN:
 					SpriteManager_barkOnItem(&gSpriteManager, npc,
 						GetGameText(1, 203), 3, 15, 0);
 					break;
-				case 298:
+				case TYPE_PENGUIN:
 					SpriteManager_barkOnItem(&gSpriteManager, npc,
 						GetGameText(1, 228), 3, 15, 0);
 					break;
-				case 250: case 392:
+				case TYPE_MONK: case TYPE_XENKA_NPC:
 					if (Item_getNpcNumber(&npc) != 208 && Item_getNpcNumber(&npc) != 210 &&
 						Item_getNpcNumber(&npc) != 214)
 						SpriteManager_barkOnItem(&gSpriteManager, npc,
@@ -266,7 +266,7 @@ void far GatherRegionalGuards(char *count, char required, unsigned char *quiet)
 		if (IsRegionalGuard(i, quiet) && CUR_SCHED(&npc).kind != WORK_ARREST) {
 			if (*count < required && NPC(&npc)->workType != WORK_WAIT) {
 				(*count)++;
-				NPC(&npc)->setAlignment(3);
+				NPC(&npc)->setAlignment(ALIGNMENT_CHAOTIC);
 				Npc_setTarget(&npc, Item_getNpcNumber(&AvatarRef), 1);
 				Npc_pushSchedule(&npc, WORK_ARREST, -1, -1, 0);
 			}
@@ -274,24 +274,24 @@ void far GatherRegionalGuards(char *count, char required, unsigned char *quiet)
 		}
 		char fight = 0;
 		char hostile = 0;
-		if (x > 1232 && x < 1392 && y > 2160 && y < 2272 && NPC_TYPE(npc) != 228) {
+		if (x > 1232 && x < 1392 && y > 2160 && y < 2272 && npc.type() != TYPE_PIKEMAN) {
 			fight = 1;
 			hostile = 1;
 		}
-		if (x > 848 && x < 1152 && y > 1632 && y < 1968 && NPC_TYPE(npc) != 381) {
+		if (x > 848 && x < 1152 && y > 1632 && y < 1968 && npc.type() != TYPE_FAWN_GUARD) {
 			fight = 1;
 			if (Item_getNpcNumber(&npc) != 53)
 				hostile = 1;
 		}
 		if (x > 2101 && x < 2496 && y > 1717 && y < 2128) {
 			fight = 1;
-			if (NPC_TYPE(npc) != 744 && NPC_TYPE(npc) != 725 && NPC_TYPE(npc) != 747)
+			if (npc.type() != TYPE_F_GOBLIN && npc.type() != TYPE_M_GOBLIN && npc.type() != TYPE_M_AUTOMATON)
 				hostile = 1;
 		}
 		if (x > 1941 && x < 2112 && y > 1288 && y < 1392 && i == 35) {
 			Npc_setSchedule(&npc, 21);
 			CUR_SCHED(&npc).state = 1;
-			CombatGroups.spawnGroup(528, 3, required, 0, 10, 1, 0, 0, objref(-1), 0);
+			CombatGroups.spawnGroup(TYPE_SKELETON, ALIGNMENT_CHAOTIC, required, 0, 10, 1, 0, 0, objref(-1), 0);
 			PlaySfx(39, 255, 64);
 		}
 		if (fight) {
@@ -327,33 +327,33 @@ unsigned char far IsRegionalGuard(int number, unsigned char *quiet)
 	int x = Item_getX(AvatarRef);
 	int y = Item_getY(AvatarRef);
 	if (x > 848 && x < 1152 && y > 1632 && y < 1968 &&
-		(NPC_TYPE(npc) == 381 || Item_getNpcNumber(&npc) == 53))
+		(npc.type() == TYPE_FAWN_GUARD || Item_getNpcNumber(&npc) == 53))
 		return 1;
 	if (x > 973 && x < 1184 && y > 821 && y < 896) {
 		*quiet = 1;
-		if (NPC_TYPE(npc) == 862)
+		if (npc.type() == TYPE_GWANI)
 			return 1;
 	}
-	if (x > 1232 && x < 1392 && y > 2160 && y < 2272 && NPC_TYPE(npc) == 228)
+	if (x > 1232 && x < 1392 && y > 2160 && y < 2272 && npc.type() == TYPE_PIKEMAN)
 		return 1;
 	if (x > 672 && x < 1136 && y > 2432 && y < 2800) {
 		NPCRef namedGuard;
 		GetNpcIbo(&namedGuard, 263);
-		if (NPC_TYPE(npc) != 299)
+		if (npc.type() != TYPE_CANTRA)
 			return 1;
 	}
 	if (x > 2101 && x < 2496 && y > 1717 && y < 2128 &&
-		(NPC_TYPE(npc) == 259 || NPC_TYPE(npc) == 461))
+		(npc.type() == TYPE_M_RANGER || npc.type() == TYPE_F_RANGER))
 		return 1;
 	if (x > 517 && x < 704 && y > 512 && y < 672) {
 		*quiet = 1;
-		if (NPC_TYPE(npc) == 298)
+		if (npc.type() == TYPE_PENGUIN)
 			return 1;
 	}
 	if (x > 1941 && x < 2112 && y > 1288 && y < 1392) {
 		if (number == 36)
 			return 1;
-		if (NPC_TYPE(npc) == 528)
+		if (npc.type() == TYPE_SKELETON)
 			return 1;
 	}
 	return 0;
@@ -371,11 +371,11 @@ void far SpawnRegionalGuards(objref *origin, unsigned action)
 		hostile = 1;
 	}
 	if (x > 2101 && x < 2496 && y > 1717 && y < 2128)
-		CombatGroups.spawnGroup(259, 3, count, 0, 10, hostile, 0, 0, objref(-1), 0);
+		CombatGroups.spawnGroup(TYPE_M_RANGER, ALIGNMENT_CHAOTIC, count, 0, 10, hostile, 0, 0, objref(-1), 0);
 	else if (x > 848 && x < 1152 && y > 1632 && y < 1968)
-		CombatGroups.spawnGroup(381, 3, count, 0, 10, hostile, 0, 0, objref(-1), 0);
+		CombatGroups.spawnGroup(TYPE_FAWN_GUARD, ALIGNMENT_CHAOTIC, count, 0, 10, hostile, 0, 0, objref(-1), 0);
 	else if (x > 672 && x < 1136 && y > 2432 && y < 2800)
-		CombatGroups.spawnGroup(228, 3, count, 0, 10, hostile, 0, 0, objref(-1), 0);
+		CombatGroups.spawnGroup(TYPE_PIKEMAN, ALIGNMENT_CHAOTIC, count, 0, 10, hostile, 0, 0, objref(-1), 0);
 }
 
 void far SetGuardsOnAvatar()

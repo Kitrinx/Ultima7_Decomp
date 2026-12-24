@@ -21,6 +21,7 @@
 #include "monsters.h"
 #include "npcref.h"
 #include "text.h"
+#include "typelist.h"
 
 struct EquipmentEntry {
 	int type;
@@ -28,7 +29,6 @@ struct EquipmentEntry {
 	unsigned char rest[2];
 };
 struct EquipmentList { EquipmentEntry entries[10]; };
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 
 void far RandomizeCreature(objref ref, TypeFrame far &appearance)
 {
@@ -80,7 +80,7 @@ void far RandomizeCreature(objref ref, TypeFrame far &appearance)
 	else
 		NPC(&ref)->typeFlags = NPC(&ref)->typeFlags & ~0x10;
 	if (record.ethereal) {
-		if ((unsigned char)gItemTypeInfo[TYPE(ITEM(ref.off))].solid) {
+		if ((unsigned char)gItemTypeInfo[ref.type()].solid) {
 			CheatPrintfWait(GetGameText(3, 238), Item_getNpcNumber(&ref));
 			NPC(&ref)->typeFlags = NPC(&ref)->typeFlags | 0x10;
 		} else
@@ -92,7 +92,7 @@ void far RandomizeCreature(objref ref, TypeFrame far &appearance)
 void far EquipCreatureByType(objref *ref)
 {
 	int index;
-	unsigned type = TYPE(objref(ref->off).ptr());
+	unsigned type = objref(ref->off).type();
 
 	CheckMojoBounds(1024L, (long)type);
 	index = PeekWord(MonsterLookup.addr + type * 2);
@@ -147,14 +147,14 @@ unsigned char far EquipCreature(objref ref, int monsterIndex)
 					if (Item_hasQuantity(&item)) {
 						Item_setQuantity(item, GenerateRandomIntegerInRange(list.entries[i].count) + 1, 0);
 					} else {
-						if (list.entries[i].type == 377 /* food item */) {
+						if (list.entries[i].type == TYPE_FOOD) {
 							Item_setFrame(&item, GetMeatFrame(GetItemType(ref)));
 						}
 						for (remaining = list.entries[i].count - 1; remaining > 0; remaining--) {
 							if (CreateItemInContainer(&item, list.entries[i].type, ref)) {
 								Item_setTemporary(&item);
 								Item_setOkayToTake(&item);
-								if (list.entries[i].type == 377 /* food item */)
+								if (list.entries[i].type == TYPE_FOOD)
 									Item_setFrame(&item, GetMeatFrame(GetItemType(ref)));
 							} else {
 								break;
@@ -170,7 +170,7 @@ unsigned char far EquipCreature(objref ref, int monsterIndex)
 					else if (!(unsigned char)ReadyRecords.get(ReadyLookup.get(list.entries[i].type))->spell)
 						needsContainer = 1;
 				} else if (!(unsigned char)ReadyRecords.get(ReadyLookup.get(list.entries[i].type))->spell &&
-					list.entries[i].type != 377 /* food item */) {
+					list.entries[i].type != TYPE_FOOD) {
 					needsContainer = 1;
 				}
 			}
@@ -184,11 +184,11 @@ unsigned char far EquipCreature(objref ref, int monsterIndex)
 		char quality = 0;
 		AreaSearch items;
 		switch (GenerateRandomIntegerInRange(5)) {
-		case 0: containerType = 800; break;
-		case 1: containerType = 522; quality = 0; break;
-		case 2: containerType = 522; quality = -1; break;
-		case 3: containerType = 801; break;
-		case 4: containerType = 802; break;
+		case 0: containerType = TYPE_CHEST; break;
+		case 1: containerType = TYPE_LOCKED_CHEST; quality = 0; break;
+		case 2: containerType = TYPE_LOCKED_CHEST; quality = -1; break;
+		case 3: containerType = TYPE_BACKPACK; break;
+		case 4: containerType = TYPE_BAG; break;
 		}
 		if (CreateItemInContainer(&item, containerType, ref)) {
 			Item_setQuality(&item, quality);
@@ -197,7 +197,7 @@ unsigned char far EquipCreature(objref ref, int monsterIndex)
 			FindItemInContainer(&items, ref, 0x102, -1, 0xff, 0xff);
 			while (items.current.valid()) {
 				if (items.current == item ||
-					(unsigned char)ReadyRecords.get(ReadyLookup.get(items.current.ptr()->typeFrame & 0x3ff))->spell)
+					(unsigned char)ReadyRecords.get(ReadyLookup.get(items.current.type()))->spell)
 					FindItem(&items);
 				else {
 					Item_moveIntoContainer(&items.current, item);

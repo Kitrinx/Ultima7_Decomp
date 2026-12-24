@@ -57,12 +57,10 @@ struct ItemCounter {
 	void run();
 };
 
-
-#define ITEM(off) ((ItemRecord far *)MK_FP(ItemBufferSegment, (off)))
-#define TYPE_CLASS(p) (gItemTypeInfo[(p)->typeFrame & 0x3ff].typeClass)
-#define CLASS_FLAGS(p) (ItemTypeClassFlags[TYPE_CLASS(p)])
-#define KIND(p) ((unsigned char)((unsigned char)CLASS_FLAGS(p) & CLASS_RECORDS))
-#define IS_NPC(p) ((unsigned char)((CLASS_FLAGS(p) & CLASS_NPC) != 0))
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
+#define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
+#define KIND(rec) ((unsigned char)((unsigned char)CLASS_FLAGS(rec) & CLASS_RECORDS))
+#define IS_NPC(rec) ((unsigned char)((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
 
 char ItemCheck::isBadRef(objref r)
 {
@@ -107,7 +105,7 @@ void ItemCheck::markFreeList()
 			break;
 		}
 		count++;
-		unusedPrev = &ITEM(cur.off)->next;
+		unusedPrev = &cur.ptr()->next;
 		cur = cur.next();
 	}
 	if (count != ItemFreeCount)
@@ -139,9 +137,9 @@ char ItemCheck::markItem(objref r)
 		if (isRecordUsed(r) != 0)
 			return 1;
 		map[i] |= MARK_ITEM;
-		kind = KIND(ITEM(r.off));
+		kind = KIND(r);
 		if (kind > 0) {
-			extra = ITEM(r.off)->data.extra;
+			extra = r.ptr()->data.extra;
 			if (isRecordUsed(extra) != 0) {
 				map[i] &= ~MARK_ITEM;
 				return 1;
@@ -195,7 +193,7 @@ void ItemCheck::markChunkLists()
 				while (cur.valid()) {
 					if (markItem(cur) != 0)
 						break;
-					if (!IS_NPC(ITEM(cur.off))) {
+					if (!IS_NPC(cur)) {
 						markContents(cur);
 					}
 					prev = (objref far *)MK_FP(ItemBufferSegment, cur.off);
@@ -237,7 +235,7 @@ void ItemCheck::markDetached()
 			return;
 		i = (unsigned)cur.off >> 3;
 		map[i] |= MARK_DETACHED;
-		if (!IS_NPC(ITEM(cur.off))) {
+		if (!IS_NPC(cur)) {
 			markContents(cur);
 		}
 		unusedPrev = (int far *)MK_FP(ItemBufferSegment, cur.off);
@@ -309,12 +307,12 @@ char ItemCounter::countItem(objref itemRef, unsigned char includeNpcs)
 	int kind;
 	int extra;
 
-	if (!includeNpcs && IS_NPC(ITEM(itemRef.off)))
+	if (!includeNpcs && IS_NPC(itemRef))
 		return 0;
 	count++;
-	kind = KIND(ITEM(itemRef.off));
+	kind = KIND(itemRef);
 	if (kind > 0) {
-		extra = ITEM(itemRef.off)->data.extra;
+		extra = itemRef.ptr()->data.extra;
 		count++;
 		if (kind == 3) {
 			extra = ITEM(extra)->data.extra;
@@ -353,7 +351,7 @@ void ItemCounter::countChunkLists()
 				while (cur.valid()) {
 					if (countItem(cur, 0) != 0)
 						break;
-					if (!IS_NPC(ITEM(cur.off))) {
+					if (!IS_NPC(cur)) {
 						countContents(cur);
 					}
 					cur = cur.next();
@@ -383,7 +381,7 @@ void ItemCounter::countDetached()
 	while (cur.valid()) {
 		if (countItem(cur, 0) != 0)
 			break;
-		if (!IS_NPC(ITEM(cur.off))) {
+		if (!IS_NPC(cur)) {
 			countContents(cur);
 		}
 		cur = cur.next();
@@ -405,7 +403,7 @@ void CheckEquippedTypes(char *bad)
 			unusedCount = 0;
 			for (j = 0; j < 12; j++) {
 				held = objref(GetItemInSlot(npc, j));
-				if (held.valid() && ITEM(held.off)->typeFrame == 0)
+				if (held.valid() && held.ptr()->typeFrame == 0)
 					*bad = 1;
 			}
 		}

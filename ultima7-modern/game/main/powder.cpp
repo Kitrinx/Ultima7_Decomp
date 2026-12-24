@@ -14,18 +14,10 @@
 #include "random.h"
 #include "explode.h"
 #include "search.h"
-
-#define FRAME(ref) Item_frame(ref)
-
-struct Script {
-	uint8_t length;
-	char data[127];
-	Script() { length = 1; }
-};
+#include "npcref.h"
+#include "typelist.h"
 
 uint8_t PowderKegExploding = 0;
-
-extern objref AvatarRef;
 
 /* Sets off every powder keg within 5 cells, each after a delay by distance, and blows away about
  * half the doors within 6. */
@@ -36,18 +28,18 @@ void ExplodePowderKeg(objref source)
 	AreaSearch items;
 
 	PowderKegExploding = 1;
-	weapon = WeaponLookup.get(704);     /* powder keg */
+	weapon = WeaponLookup.get(TYPE_POWDER_KEG);
 	Item_setQuality(&source, 1);
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 5), Coord(Item_getY(source) - 5),
 		Coord(Item_getX(source) + 5), Coord(Item_getY(source) + 5),
-		0, 704, 0, 255);    /* powder keg */
+		0, TYPE_POWDER_KEG, 0, 255);
 	while (items.found()) {
 		int16_t delay = Item_greatestDeltaToItem(source, items.current) + 2;
 		Script command;
 
 		AppendScriptByte(&command.length, SCRIPT_USECODE);
-		AppendScriptWord(&command.length, 704);     /* the powder keg's usable */
+		AppendScriptWord(&command.length, TYPE_POWDER_KEG);    /* the powder keg's usable */
 		Item_setQuality(&items.current, 1);
 		ActionQueue.add(delay, items.current.off, (char *)&command);
 		FindItem(&items);
@@ -55,12 +47,12 @@ void ExplodePowderKeg(objref source)
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 6), Coord(Item_getY(source) - 6),
 		Coord(Item_getX(source) + 6), Coord(Item_getY(source) + 6),
-		0, 432, 255, 255);  /* door */
+		0, TYPE_DDOOR_EW, 255, 255);
 	while (items.found()) {
 		uint16_t frame;
 
 		removed = 0;
-		frame = FRAME(items.current);
+		frame = items.current.frame();
 		if (GenerateRandomIntegerInRange(2) &&
 			((frame >= 0 && frame <= 2) || (frame >= 4 && frame <= 6))) {
 			removed = items.current.off;
@@ -73,12 +65,12 @@ void ExplodePowderKeg(objref source)
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 6), Coord(Item_getY(source) - 6),
 		Coord(Item_getX(source) + 6), Coord(Item_getY(source) + 6),
-		0, 433, 255, 255);  /* door */
+		0, TYPE_DDOOR_NS, 255, 255);
 	while (items.found()) {
 		uint16_t frame;
 
 		removed = 0;
-		frame = FRAME(items.current);
+		frame = items.current.frame();
 		if (GenerateRandomIntegerInRange(2) &&
 			((frame >= 0 && frame <= 2) || (frame >= 4 && frame <= 6))) {
 			removed = items.current.off;
@@ -91,12 +83,12 @@ void ExplodePowderKeg(objref source)
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 6), Coord(Item_getY(source) - 6),
 		Coord(Item_getX(source) + 6), Coord(Item_getY(source) + 6),
-		0, 270, 255, 255);  /* door */
+		0, TYPE_DOOR_EW, 255, 255);
 	while (items.found()) {
 		uint16_t frame;
 
 		removed = 0;
-		frame = FRAME(items.current);
+		frame = items.current.frame();
 		if (GenerateRandomIntegerInRange(2) &&
 			((frame >= 0 && frame <= 2) || (frame >= 8 && frame <= 10) || (frame >= 16 && frame <= 18))) {
 			removed = items.current.off;
@@ -109,12 +101,12 @@ void ExplodePowderKeg(objref source)
 	FindItemInArea(&items,
 		Coord(Item_getX(source) - 6), Coord(Item_getY(source) - 6),
 		Coord(Item_getX(source) + 6), Coord(Item_getY(source) + 6),
-		0, 376, 255, 255);  /* door */
+		0, TYPE_DOOR_NS, 255, 255);
 	while (items.found()) {
 		uint16_t frame;
 
 		removed = 0;
-		frame = FRAME(items.current);
+		frame = items.current.frame();
 		if (GenerateRandomIntegerInRange(2) &&
 			((frame >= 0 && frame <= 2) || (frame >= 8 && frame <= 10) || (frame >= 16 && frame <= 18))) {
 			removed = items.current.off;

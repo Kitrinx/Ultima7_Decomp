@@ -21,18 +21,13 @@
 #include "npcref.h"
 #include "gtimer.h"
 #include "sche.h"
+#include "movepath.h"
 #include "rules.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
-extern int16_t DiscardedPathLength[2];
+#include "typelist.h"
 
 /* frames of the plant a patroller lays on a grave */
 static const char GraveFlowerFramesStart[5] = { 1, 2, 3, 6, 7 };
 char GraveFlowerFrames[5];
-
-extern objref AvatarRef;
 
 /* Wake every patroller waiting at a stop (state 30). */
 void ResumeWaitingPatrols()
@@ -63,7 +58,7 @@ void RunPatrolSchedule(objref *npc)
 		break;
 	case 1:
 		FindNearestItem(&marker, Item_getX(*npc), Item_getY(*npc),
-			25, 0x80, 607 /* path */, 0xff, 0xff);
+			25, 0x80, TYPE_PATH, 0xff, 0xff);
 		if (marker.current.valid())
 			++CUR_SCHED(npc).state;
 		else
@@ -95,9 +90,9 @@ void RunPatrolSchedule(objref *npc)
 					CUR_SCHED(npc).y = 1;
 			}
 			FindNearestItem(&marker, Item_getX(*npc), Item_getY(*npc),
-				25, 0x80, 607 /* path */, 0xff, CUR_SCHED(npc).x);
+				25, 0x80, TYPE_PATH, 0xff, CUR_SCHED(npc).x);
 			if (marker.current.valid()) {
-				CUR_SCHED(npc).counter = (uint16_t) (uint8_t) Item_getQuality(&marker.current);
+				CUR_SCHED(npc).counter = (uint16_t) Item_getQuality(&marker.current);
 				result = StartPath(*npc, Item_getX(marker.current), Item_getY(marker.current),
 					Item_getZ(&marker.current), 100, DiscardedPathLength, 0);
 				if (result == 0)
@@ -133,8 +128,8 @@ void RunPatrolSchedule(objref *npc)
 			case 4:
 				if (MournersLayFlowers()) {
 					CUR_SCHED(npc).state = 2;
-					Npc_pushSchedule(npc, WORK_PAY_RESPECTS, 715 /* tombstone */,
-						MakeTypeFrame(999 /* plant */, GraveFlowerFrames[GenerateRandomIntegerInRange(5)]), 0);
+					Npc_pushSchedule(npc, WORK_PAY_RESPECTS, TYPE_TOMBSTONE,
+						MakeTypeFrame(TYPE_POTTED_PLANT, GraveFlowerFrames[GenerateRandomIntegerInRange(5)]), 0);
 					return;
 				}
 			case 5:
@@ -250,7 +245,7 @@ void RunPatrolSchedule(objref *npc)
 		CUR_SCHED(npc).state = 3;
 		break;
 	case 20:
-		Npc_pushSchedule(npc, WORK_READY_HAND, 623 /* hammer */, 1, 0);
+		Npc_pushSchedule(npc, WORK_READY_HAND, TYPE_HAMMER, 1, 0);
 		break;
 	case 21:
 		PostScheduleScript(npc, MakeScript(SCRIPT_READY_FRAME, SCRIPT_WAIT, 2, SCRIPT_RAISE1_FRAME, SCRIPT_WAIT, 2,

@@ -50,7 +50,9 @@ int16_t IffFile::findChunk(const char *id)
 		if (isId(id)) {
 			found = 1;
 			break;
-		} else
+		} else if (chunk.id[0] == 0)
+			break;
+		else
 			skipChunk();
 		if (atFormEnd())
 			break;
@@ -58,10 +60,23 @@ int16_t IffFile::findChunk(const char *id)
 	return found;
 }
 
+/* Reads what the file has; the rest of the buffer becomes zeros. */
+static int32_t ReadOrZero(int16_t handle, int32_t offset, int32_t size, void *buffer)
+{
+	int32_t count;
+
+	plat_file_seek(handle, offset, PLAT_SEEK_SET);
+	count = plat_file_read(handle, buffer, size);
+	if (count < 0)
+		count = 0;
+	if (count < size)
+		memset((uint8_t *) buffer + count, 0, size - count);
+	return count;
+}
+
 void IffFile::read(int32_t size, void *buffer)
 {
-	plat_file_seek(handle, offset, PLAT_SEEK_SET);
-	plat_file_read(handle, buffer, size);
+	ReadOrZero(handle, offset, size, buffer);
 	offset += size;
 }
 
@@ -78,8 +93,7 @@ int32_t IffFile::readChunk(void *buffer)
 {
 	int32_t count;
 
-	plat_file_seek(handle, offset, PLAT_SEEK_SET);
-	count = plat_file_read(handle, buffer, chunk.size);
+	count = ReadOrZero(handle, offset, chunk.size, buffer);
 	offset = chunk.end;
 	return count;
 }
@@ -98,12 +112,21 @@ void IffFile::readSize()
 	chunk.size = (int32_t) ((uint32_t) bytes[0] << 24 | bytes[1] << 16 | bytes[2] << 8 | bytes[3]);
 }
 
-/* Chunks are padded to an even length. */
+/* Chunks are padded to an even length. A size past the end of the file is cut there; there, or at a
+ * negative size, the id is left empty. */
 void IffFile::readHeader()
 {
+	int32_t left;
+
 	chunk.start = offset;
 	readId();
 	readSize();
+	left = max(plat_file_length(handle) - offset, 0);
+	if (chunk.size < 0) {
+		chunk.id[0] = 0;
+		chunk.size = 0;
+	} else if (chunk.size > left)
+		chunk.size = left;
 	chunk.end = offset + chunk.size + (chunk.size & 1);
 }
 
@@ -138,7 +161,7 @@ void IffFile::leaveForm()
 	depth--;
 }
 
-void FindNamedChunk(IffFile *file, const char *id, const char *name)
+int16_t FindNamedChunk(IffFile *file, const char *id, const char *name)
 {
 	char text[9];
 
@@ -152,6 +175,7 @@ void FindNamedChunk(IffFile *file, const char *id, const char *name)
 		} else
 			break;
 	}
+	return file->isId(id);
 }
 
 }

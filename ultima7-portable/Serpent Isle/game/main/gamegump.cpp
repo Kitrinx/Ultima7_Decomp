@@ -37,9 +37,7 @@ struct Rect : Point {
 
 uint8_t HackMoverEnabled = 0;
 
-#define TYPE(r) ((r).ptr()->typeFrame & 0x3ff)
-#define TYPE_CLASS(r) (gItemTypeInfo[TYPE(r)].typeClass)
-#define IS_VALID(r) ((uint8_t) ((r).off != 0))
+#define TYPE_CLASS(r) (gItemTypeInfo[(r).type()].typeClass)
 #define IS_CLASS(r, f) ((uint8_t) (TYPE_CLASS(r) == (f)))
 
 objref WorldGump::object()
@@ -91,7 +89,7 @@ uint8_t WorldGump::handle(MouseState *state)
 	int16_t mx, my;
 
 	FindItemAtScreenPoint(&obj, MouseState_getX(state), state->y, &MainWorldView, &gShapeManager, 1);
-	if (!IS_VALID(obj)) {
+	if (!obj.valid()) {
 		if (PickingItem && state->action == MOUSE_CLICK)
 			return GUMP_PICK_GROUND;
 		return GUMP_HANDLED;
@@ -160,11 +158,11 @@ uint8_t WorldGump::accepts(objref dragged, int16_t x, int16_t y)
 	uint8_t moved = 0;
 
 	FindItemAtScreenPoint(&target, x, y, &MainWorldView, &gShapeManager, 1);
-	if (IS_VALID(target) && !IS_CLASS(target, TYPE_CLASS_HUMAN) && !IS_CLASS(target, TYPE_CLASS_MONSTER)
+	if (target.valid() && !IS_CLASS(target, TYPE_CLASS_HUMAN) && !IS_CLASS(target, TYPE_CLASS_MONSTER)
 		&& !CanStackWith(&target, dragged)) {
-		int16_t rise = (uint8_t) (Item_getZ(&target) + gItemTypeInfo[TYPE(target)].height) * 4;
-		int16_t w = GetFootprintX(*(TypeFrame *)&target.ptr()->typeFrame);
-		int16_t h = GetFootprintY(*(TypeFrame *)&target.ptr()->typeFrame);
+		int16_t rise = (uint8_t) (Item_getZ(&target) + gItemTypeInfo[target.type()].height) * 4;
+		int16_t w = GetFootprintX(target.ptr()->getTypeFrame());
+		int16_t h = GetFootprintY(target.ptr()->getTypeFrame());
 		int16_t tx, ty;
 
 		WorldCoordsToScreen(Item_getX(target), Item_getY(target), &tx, &ty);
@@ -181,7 +179,7 @@ uint8_t WorldGump::accepts(objref dragged, int16_t x, int16_t y)
 		}
 	}
 	PickWorldCoordsOnItem(x, y, &wx, &wy, &wz, &target, 1);
-	if (IS_VALID(target)) {
+	if (target.valid()) {
 		if (!CanAvatarReach(target, 0)) {
 			ReportNoCanDo(7);
 			return 0;
@@ -219,7 +217,7 @@ uint8_t WorldGump::accepts(objref dragged, int16_t x, int16_t y)
 				MarkItemOkayToTake(t);
 			}
 			Item_setQuantity(target,
-				(uint8_t)Item_getQuantity(&target) + (uint8_t)Item_getQuantity(&dragged), 0);
+				Item_getQuantity(&target) + Item_getQuantity(&dragged), 0);
 			Item_clearTemporary(&target);
 			ZapDetachedItem(&dragged);
 			return 1;

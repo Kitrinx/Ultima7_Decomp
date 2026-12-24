@@ -28,14 +28,9 @@
 #include "usehook.h"
 #include "u7sound.h"
 #include "npcref.h"
-
+#include "typelist.h"
 
 #define TYPE_CLASS(ref) (gItemTypeInfo[(ref).type()].typeClass)
-
-#define MYSTERIOUS_CRAFT_TYPE   267
-#define BRITANNIA_TYPE          765     /* the orrery's centre */
-#define PLANET_TYPE             988
-#define MEDALLION_TYPE          955     /* frame 1 is the Fellowship's */
 
 /* an NPC's alignment, in status bits 3 and 4 */
 #define NPC_ALIGNMENT   0x18
@@ -105,7 +100,7 @@ void far UC_PlayMusic(Value *args)
 		PlayMusic(track);
 	objref ref;
 	ref = objref(object);
-	if (ref.valid() && ref.type() != MYSTERIOUS_CRAFT_TYPE)
+	if (ref.valid() && ref.type() != TYPE_MYSTERIOUS_CRAFT)
 		SpriteManager_playSpriteForItem(&gSpriteManager, object, 0, 0, -2, -2, 1048, 0, -1, 5);
 }
 
@@ -116,19 +111,19 @@ void far UC_SetOrrery(Value *args)
 	Coord nearX = ARG(args - 1, 1);
 	Coord nearY = ARG(args - 1, 2);
 
-	if (!FindNearestItem(&items, nearX, nearY, 25, 0x10, BRITANNIA_TYPE, 255, 255))
+	if (!FindNearestItem(&items, nearX, nearY, 25, 0x10, TYPE_ORRERY_PLANET_BRITANNIA, 255, 255))
 		CheatPrintfWait("Called orrery code but there's no britannia near.");
 	int phase = ARG(args - 2, 1);
 	Coord x = Item_getX(items.current);
 	Coord y = Item_getY(items.current);
 	objref planets[8];
 	TypeFrame appearance;
-	appearance.setType(PLANET_TYPE);
-	FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, PLANET_TYPE, 255, 255);
+	appearance.setType(TYPE_ORRERY_PLANET);
+	FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, 255, 255);
 	while (items.current.valid()) {
 		if (items.current.frame() != 8) {
 			Item_delete(&items.current);
-			FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, PLANET_TYPE, 255, 255);
+			FindItemInArea(&items, x - 25, y - 25, x + 25, y + 25, 0, TYPE_ORRERY_PLANET, 255, 255);
 		} else {
 			FindItem(&items);
 		}
@@ -168,7 +163,7 @@ void far UC_WearingFellowship(Value *, Value *ret)
 {
 	objref ref = GetItemInSlot(AvatarRef, 4);
 
-	ret->appendInt(ref.type() == MEDALLION_TYPE && ref.frame() == 1);
+	ret->appendInt(ref.type() == TYPE_AMULET && ref.frame() == 1);
 }
 
 /* 0x68 */
@@ -240,7 +235,7 @@ void far UC_SetItemFrameRot(Value *args)
 	int object = ITEM_ARG(args - 1);
 	objref ref = object;
 
-	ref.ptr()->asTypeFrame().setFlipFrame(ARG(args - 2, 1));
+	ref.ptr()->getTypeFrame().setFlipFrame(ARG(args - 2, 1));
 }
 
 /* 0x3c: an NPC's alignment */

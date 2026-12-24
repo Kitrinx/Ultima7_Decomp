@@ -40,25 +40,11 @@
 #include "mapview.h"
 #include "crimeov1.h"
 #include "rules.h"
+#include "typelist.h"
 
 uint8_t CrimeUsecodeOff = 0;     /* never referenced */
+#define BARK_TYPE(n) (HasSiCreatureBarks() ? (n).type() : 0)
 
-struct MonsterRef {
-	int16_t index;
-	MonsterRef() {}
-	MonsterRef(int16_t n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	uint8_t none() { return index == 0; }
-};
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) NPC(p)->schedules[NPC(p)->currentSchedule]
-#define NPC_TYPE(n) Item_shape(n)
-#define BARK_TYPE(n) (HasSiCreatureBarks() ? NPC_TYPE(n) : 0)
-
-inline uint8_t IsAsleep(objref *p) { return (NPC(p)->status & NPC_ASLEEP) != 0; }
-inline uint8_t IsParalyzed(objref *p) { return (NPC(p)->status & NPC_PARALYZED) != 0; }
-inline uint8_t HasNoHealth(objref *p) { return (int8_t)Item_getHitPoints(p) <= 0; }
 inline uint8_t IsKindAtLeast(ItemInfo &info, uint8_t value)
 {
 	return info.kind() >= value;
@@ -74,11 +60,11 @@ int16_t Combat::countHostileGuards()
 		GetNpcIbo(&npc, i);
 		if (!HasRegionalGuards()) {
 			/* Black Gate counts the guards it spawned */
-			if (i >= 256 && npc.valid() && CanVisit(&npc) && npc.type() == BG_GUARD_SHAPE &&
-				GetAlignment(&npc) == 3)
+			if (i >= 256 && npc.valid() && CanVisit(&npc) && npc.type() == TYPE_GUARD_RED_NEUTRAL &&
+				GetAlignment(&npc) == ALIGNMENT_CHAOTIC)
 				count++;
 		} else if (npc.valid() && Item_greatestDeltaToItem(npc, AvatarRef) < 31 &&
-			CUR_SCHED(&npc).kind == WORK_ARREST && GetAlignment(&npc) == 3)
+			CUR_SCHED(&npc).kind == WORK_ARREST && GetAlignment(&npc) == ALIGNMENT_CHAOTIC)
 			count++;
 	}
 	return count;
@@ -105,8 +91,8 @@ void ReportCrime(int16_t thing, int8_t hostile, int8_t runUsable)
 			(Item_greatestDeltaToItem(npc, AvatarRef) <= 20 ||
 			 owner.valid() && Item_greatestDeltaToItem(npc, owner) <= 20) &&
 			!IsInParty(&npc) && !IsInMode(&npc, ATTACK_FLEE) && IsSentient(npc) &&
-			GetAlignment(&npc) == 0 && !(uint8_t)(NPC(&npc)->typeFlagsHigh & 0x40) &&
-			NPC(&npc)->workType != WORK_WAIT && !IsDeepSleepingSpirit(NPC_TYPE(npc))))
+			GetAlignment(&npc) == ALIGNMENT_NEUTRAL && !(uint8_t)(NPC(&npc)->typeFlagsHigh & 0x40) &&
+			NPC(&npc)->workType != WORK_WAIT && !IsDeepSleepingSpirit(npc.type())))
 			continue;
 		if (IsParalyzed(&npc) || HasNoHealth(&npc) || IsDead(&npc))
 			continue;
@@ -170,7 +156,7 @@ void ReportCrime(int16_t thing, int8_t hostile, int8_t runUsable)
 					SpriteManager_barkOnItem(&gSpriteManager, npc,
 						GetGameText(1, GenerateRandomIntegerInRange(3) + 60), 5, 15, 0);
 			}
-			if (NPC_TYPE(npc) != 250 && NPC_TYPE(npc) != 392 && NPC(&npc)->workType != WORK_WAIT) {
+			if (npc.type() != TYPE_MONK && npc.type() != TYPE_XENKA_NPC && NPC(&npc)->workType != WORK_WAIT) {
 				Npc_setSchedule(&npc, WORK_COMBAT);
 				CUR_SCHED(&npc).state = 1;
 				Npc_setTarget(&npc, Item_getNpcNumber(&AvatarRef), 1);
@@ -244,7 +230,7 @@ static void SpawnGuards(uint8_t quiet)
 	if (n + count > PartySize + 2)
 		n = PartySize - count + 2;
 	if (n > 0) {
-		CombatGroups.spawnGroup(BG_GUARD_SHAPE, 3, n, 0, 10, !quiet, 0, 0, objref(-1), 0);
+		CombatGroups.spawnGroup(TYPE_GUARD_RED_NEUTRAL, ALIGNMENT_CHAOTIC, n, 0, 10, !quiet, 0, 0, objref(-1), 0);
 		if (quiet)
 			SetGuardsOnAvatar();
 		else if (!SpecialMusicPlaying)
@@ -299,7 +285,7 @@ void GatherRegionalGuards(char *count, int8_t required, uint8_t *quiet)
 		if (IsRegionalGuard(i, quiet) && CUR_SCHED(&npc).kind != WORK_ARREST) {
 			if (*count < required && NPC(&npc)->workType != WORK_WAIT) {
 				(*count)++;
-				NPC(&npc)->setAlignment(3);
+				NPC(&npc)->setAlignment(ALIGNMENT_CHAOTIC);
 				Npc_setTarget(&npc, Item_getNpcNumber(&AvatarRef), 1);
 				Npc_pushSchedule(&npc, WORK_ARREST, -1, -1, 0);
 			}
@@ -307,24 +293,24 @@ void GatherRegionalGuards(char *count, int8_t required, uint8_t *quiet)
 		}
 		int8_t fight = 0;
 		int8_t hostile = 0;
-		if (x > 1232 && x < 1392 && y > 2160 && y < 2272 && NPC_TYPE(npc) != 228) {
+		if (x > 1232 && x < 1392 && y > 2160 && y < 2272 && npc.type() != TYPE_PIKEMAN) {
 			fight = 1;
 			hostile = 1;
 		}
-		if (x > 848 && x < 1152 && y > 1632 && y < 1968 && NPC_TYPE(npc) != 381) {
+		if (x > 848 && x < 1152 && y > 1632 && y < 1968 && npc.type() != TYPE_FAWN_GUARD) {
 			fight = 1;
 			if (Item_getNpcNumber(&npc) != 53)
 				hostile = 1;
 		}
 		if (x > 2101 && x < 2496 && y > 1717 && y < 2128) {
 			fight = 1;
-			if (NPC_TYPE(npc) != 744 && NPC_TYPE(npc) != 725 && NPC_TYPE(npc) != 747)
+			if (npc.type() != TYPE_F_GOBLIN && npc.type() != TYPE_M_GOBLIN && npc.type() != TYPE_M_AUTOMATON)
 				hostile = 1;
 		}
 		if (x > 1941 && x < 2112 && y > 1288 && y < 1392 && i == 35) {
 			Npc_setSchedule(&npc, 21);
 			CUR_SCHED(&npc).state = 1;
-			CombatGroups.spawnGroup(528, 3, required, 0, 10, 1, 0, 0, objref(-1), 0);
+			CombatGroups.spawnGroup(TYPE_SKELETON, ALIGNMENT_CHAOTIC, required, 0, 10, 1, 0, 0, objref(-1), 0);
 			PlaySfx(39, 255, 64);
 		}
 		if (fight) {
@@ -360,33 +346,33 @@ uint8_t IsRegionalGuard(int16_t number, uint8_t *quiet)
 	int16_t x = Item_getX(AvatarRef);
 	int16_t y = Item_getY(AvatarRef);
 	if (x > 848 && x < 1152 && y > 1632 && y < 1968 &&
-		(NPC_TYPE(npc) == 381 || Item_getNpcNumber(&npc) == 53))
+		(npc.type() == TYPE_FAWN_GUARD || Item_getNpcNumber(&npc) == 53))
 		return 1;
 	if (x > 973 && x < 1184 && y > 821 && y < 896) {
 		*quiet = 1;
-		if (NPC_TYPE(npc) == 862)
+		if (npc.type() == TYPE_GWANI)
 			return 1;
 	}
-	if (x > 1232 && x < 1392 && y > 2160 && y < 2272 && NPC_TYPE(npc) == 228)
+	if (x > 1232 && x < 1392 && y > 2160 && y < 2272 && npc.type() == TYPE_PIKEMAN)
 		return 1;
 	if (x > 672 && x < 1136 && y > 2432 && y < 2800) {
 		NPCRef namedGuard;
 		GetNpcIbo(&namedGuard, 263);
-		if (NPC_TYPE(npc) != 299)
+		if (npc.type() != TYPE_CANTRA)
 			return 1;
 	}
 	if (x > 2101 && x < 2496 && y > 1717 && y < 2128 &&
-		(NPC_TYPE(npc) == 259 || NPC_TYPE(npc) == 461))
+		(npc.type() == TYPE_M_RANGER || npc.type() == TYPE_F_RANGER))
 		return 1;
 	if (x > 517 && x < 704 && y > 512 && y < 672) {
 		*quiet = 1;
-		if (NPC_TYPE(npc) == 298)
+		if (npc.type() == TYPE_PENGUIN)
 			return 1;
 	}
 	if (x > 1941 && x < 2112 && y > 1288 && y < 1392) {
 		if (number == 36)
 			return 1;
-		if (NPC_TYPE(npc) == 528)
+		if (npc.type() == TYPE_SKELETON)
 			return 1;
 	}
 	return 0;
@@ -404,11 +390,11 @@ void SpawnRegionalGuards(objref *origin, uint16_t action)
 		hostile = 1;
 	}
 	if (x > 2101 && x < 2496 && y > 1717 && y < 2128)
-		CombatGroups.spawnGroup(259, 3, count, 0, 10, hostile, 0, 0, objref(-1), 0);
+		CombatGroups.spawnGroup(TYPE_M_RANGER, ALIGNMENT_CHAOTIC, count, 0, 10, hostile, 0, 0, objref(-1), 0);
 	else if (x > 848 && x < 1152 && y > 1632 && y < 1968)
-		CombatGroups.spawnGroup(381, 3, count, 0, 10, hostile, 0, 0, objref(-1), 0);
+		CombatGroups.spawnGroup(TYPE_FAWN_GUARD, ALIGNMENT_CHAOTIC, count, 0, 10, hostile, 0, 0, objref(-1), 0);
 	else if (x > 672 && x < 1136 && y > 2432 && y < 2800)
-		CombatGroups.spawnGroup(228, 3, count, 0, 10, hostile, 0, 0, objref(-1), 0);
+		CombatGroups.spawnGroup(TYPE_PIKEMAN, ALIGNMENT_CHAOTIC, count, 0, 10, hostile, 0, 0, objref(-1), 0);
 }
 
 void SetGuardsOnAvatar()
@@ -423,7 +409,7 @@ void SetGuardsOnAvatar()
 			PlayMusic(SoundNumber(MUSIC_GUARDS));
 		for (i = 256; i < NPC_COUNT; i++) {
 			GetNpcIbo(&npc, i);
-			if (npc.valid() && CanVisit(&npc) && npc.type() == BG_GUARD_SHAPE &&
+			if (npc.valid() && CanVisit(&npc) && npc.type() == TYPE_GUARD_RED_NEUTRAL &&
 				NPC(&npc)->workType == WORK_COMBAT && !IsNpcUnconscious(&npc) && !IsInMode(&npc, ATTACK_FLEE)) {
 				Npc_setSchedule(&npc, WORK_COMBAT);
 				CUR_SCHED(&npc).state = 1;

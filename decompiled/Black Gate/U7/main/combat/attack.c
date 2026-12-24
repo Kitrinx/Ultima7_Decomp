@@ -27,8 +27,6 @@
 #include "mapview.h"
 #include "crime.h"
 
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
-
 unsigned char SchedulePeriod;
 unsigned char AvatarStepRequested, AutorouteActive;
 /* Declared char where it is defined; this module reads it unsigned. */
@@ -90,7 +88,7 @@ void far KeepNearAvatar(objref *npc)
 	if (wasReady) {
 		if (moved)
 			CombatGroups.someoneActed = 1;
-		else if (FRAME(ITEM(npc->off)) != 0 && FRAME(ITEM(npc->off)) != 16
+		else if (npc->frame() != 0 && npc->frame() != 16
 			&& !(Item_getQualityFlags(npc) & QUALITY_BUSY))
 			PostScheduleScript(npc, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 	}
@@ -266,7 +264,7 @@ void far UpdateCombatNPCs()
 							if (PrepareAttack(&actor)
 								&& (!(Item_getQualityFlags(&pursuer) & QUALITY_INVISIBLE) || dist <= 3))
 								TakeCombatTurn(&actor);
-							else if (FRAME(ITEM(actor.off)) != 0 && FRAME(ITEM(actor.off)) != 16
+							else if (actor.frame() != 0 && actor.frame() != 16
 								&& !(Item_getQualityFlags(&actor) & QUALITY_BUSY))
 								ActionQueue.add(actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 						}
@@ -323,7 +321,7 @@ void far UpdateCombatNPCs()
 							farAX = lineX + k;
 							farAY = dx * farAX / dy + intercept;
 						}
-						if (CanTypeMoveTo(farAX, farAY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(farAX, farAY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					for (k = reach; k >= 1; k--) {
@@ -334,7 +332,7 @@ void far UpdateCombatNPCs()
 							farBX = lineX - k;
 							farBY = dx * farBX / dy + intercept;
 						}
-						if (CanTypeMoveTo(farBX, farBY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(farBX, farBY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					lineX = ownX;
@@ -349,7 +347,7 @@ void far UpdateCombatNPCs()
 							nearAX = lineX + k;
 							nearAY = dx * nearAX / dy + intercept;
 						}
-						if (CanTypeMoveTo(nearAX, nearAY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(nearAX, nearAY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					for (k = reach; k >= 1; k--) {
@@ -360,7 +358,7 @@ void far UpdateCombatNPCs()
 							nearBX = lineX - k;
 							nearBY = dx * nearBX / dy + intercept;
 						}
-						if (CanTypeMoveTo(nearBX, nearBY, Item_getZ(&actor), ITEM(actor.off)->typeFrame))
+						if (CanTypeMoveTo(nearBX, nearBY, Item_getZ(&actor), actor.ptr()->typeFrame))
 							break;
 					}
 					for (n = 0; n < NPC_COUNT; n++) {
@@ -424,7 +422,7 @@ void far UpdateCombatNPCs()
 								} else if (RollChance(10))
 									SetAttackMode(actor, ATTACK_NEAREST);
 							}
-						} else if (FRAME(ITEM(actor.off)) != 0 && FRAME(ITEM(actor.off)) != 16)
+						} else if (actor.frame() != 0 && actor.frame() != 16)
 							PostScheduleScript(&actor, MakeScript(SCRIPT_STAND_FRAME, SCRIPT_END));
 					} else {
 						SetAttackMode(actor, ATTACK_NEAREST);

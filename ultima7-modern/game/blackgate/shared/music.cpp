@@ -10,10 +10,6 @@
 #include "errors.h"
 #include "music.h"
 
-namespace BgSound {
-extern void (*DriverSysexEntry)(int32_t, int16_t, void *);
-}
-
 namespace BgShared {
 
 #define MUSIC_DEVICE_THIRD  3       /* a driver U7 no longer offers */

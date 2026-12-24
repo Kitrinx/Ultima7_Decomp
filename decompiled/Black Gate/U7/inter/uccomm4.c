@@ -26,6 +26,7 @@
 #include "camera.h"
 #include "mapview.h"
 #include "spell.h"
+#include "typelist.h"
 
 #define USECODE_TIMER_COUNT 12
 
@@ -34,10 +35,6 @@
 
 /* the item in element 1 of the usecode value at v */
 #define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
-
-/* the two body types */
-#define BODY_TYPE       400
-#define OTHER_BODY_TYPE 414
 
 extern GameTimer UsecodeTimers[USECODE_TIMER_COUNT];
 
@@ -235,9 +232,9 @@ void UC_GetDeadParty(Value *args, Value *ret)
 		frame = (npc & 0x180) >> 7;
 		for (int kind = 0; kind <= 1; ++kind) {
 			if (kind == 0)
-				type = BODY_TYPE;
+				type = TYPE_NPC_BODY_1;
 			else
-				type = OTHER_BODY_TYPE;
+				type = TYPE_NPC_BODY_2;
 			FindItemInArea(&items, left, top, right, bottom, 0, type, frame, 255);
 			while (items.found()) {
 				if (Item_getQuantity(&items.current) == quality) {

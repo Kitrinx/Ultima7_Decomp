@@ -14,6 +14,9 @@
 #include "u7event.h"
 #include "bltshape.h"
 #include "systimer.h"
+#include "camera.h"
+
+extern View Viewport;
 
 struct View;
 
@@ -22,9 +25,6 @@ struct Rect : Point {
 	Rect(int16_t x0, int16_t y0, int16_t x1, int16_t y1) : Point(x0, y0) { right = x1; bottom = y1; }
 	int16_t contains(int16_t px, int16_t py) { return (px >= x) & (px <= right) & (py >= y) & (py <= bottom); }
 };
-
-extern View Viewport;
-extern void CopyFrameBuffer();
 
 uint8_t RepeatButton::handle(MouseState *mouse)
 {
@@ -99,7 +99,7 @@ void SliderGump::draw(View *destination)
 		int16_t thumbY = y + 6;
 		ShapeManager_draw(&gShapeManager, destination, thumbX, thumbY, thumbShape, 0, 0, 0);
 		ShapeManager_draw(&gShapeManager, destination, x + 128, y + 16, endShape, 0, 0, 0);
-		char number[4];
+		char number[7];
 		itoa(value, number, 10);
 		text.print(x + 108, y + 15, number);
 		text.target = previous;

@@ -22,15 +22,9 @@
 #include "target.h"
 #include "gumpmgr.h"
 #include "partymov.h"
+#include "npcref.h"
 
 extern "C" void PlaySfx(uint8_t number, int16_t volume, int16_t pan, int16_t flags);
-extern objref AvatarRef;
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -58,7 +52,7 @@ void UC_SetItemFrame(Value *args)
 	int16_t item = ITEM_ARG(args - 1);
 	objref ref = item;
 
-	ref.ptr()->asTypeFrame().setFlipFrame(ARG(args - 2, 1));
+	ref.ptr()->getTypeFrame().setFlipFrame(ARG(args - 2, 1));
 }
 
 /* 0x14 */

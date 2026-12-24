@@ -29,6 +29,7 @@
 #include "weapons.h"
 #include "ammo.h"
 #include "item.h"
+#include "typelist.h"
 
 int StrikeTargetX, StrikeTargetY, StrikeTargetZ;
 int AttackTargetZ;
@@ -193,8 +194,8 @@ char far StrikeItem(objref actor, objref target)
 	if (weapon.isNull())
 		weapon = -1;
 	StrikeTargetItem = target;
-	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
-	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
+	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->getTypeFrame()) >> 1));
+	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->getTypeFrame()) >> 1));
 	StrikeTargetZ = Item_getZ(&target) + gItemTypeInfo[target.type()].height / 2;
 	return ResolveAttack(actor, weapon.index);
 }
@@ -217,8 +218,8 @@ unsigned char far StrikeItemWithWeapon(objref actor, objref target, int weapon)
 	if (!target.valid())
 		return 0;
 	StrikeTargetItem = target;
-	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
-	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
+	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->getTypeFrame()) >> 1));
+	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->getTypeFrame()) >> 1));
 	StrikeTargetZ = Item_getZ(&target) + gItemTypeInfo[target.type()].height / 2;
 	return ResolveAttack(actor, weapon);
 }
@@ -394,10 +395,10 @@ static char far ResolveAttack(objref actor, int number)
 		!details.autoHit && !ammo.autoHit && !RollToHit(actor, StrikeTargetItem, bonus))
 		return 0;
 	if (details.damage)
-		PlaySoundAtItem(details.type == 604 ? 95 : 125, StrikeTargetItem);    /* Glass Sword */
+		PlaySoundAtItem(details.type == TYPE_GLASS_SWORD ? 95 : 125, StrikeTargetItem);
 	if (weapon.none())
 		ApplyMonsterHit(actor, StrikeTargetItem, damage);
-	else if (details.type == 704)   /* powder keg */
+	else if (details.type == TYPE_POWDER_KEG)
 		ExplodePowderKeg(StrikeTargetItem);
 	else
 		ApplyWeaponHit(actor, StrikeTargetItem, number, ammoIndex.index, 0, 0);

@@ -113,9 +113,7 @@ void ShowQuotes(uint32_t stepTicks, int16_t unused)
 			(*line)->setAlign(ALIGN_CENTRE);
 			(*line)->setSpacing(1);
 			(*line)->setOwnImage(image.get());
-			if (next >= text.getCount())
-				break;
-			(*line)->setText(text.getLine(next++));
+			(*line)->setText(next < text.getCount() ? text.getLine(next++) : (char *) "");
 		}
 	}
 	done = 0;
@@ -241,9 +239,7 @@ void ShowCredits(uint32_t stepTicks, int16_t unused)
 			(*line)->setAlign(ALIGN_CENTRE);
 			(*line)->setSpacing(1);
 			(*line)->setOwnImage(image.get());
-			if (next >= text.getCount())
-				break;
-			(*line)->setText(text.getLine(next++));
+			(*line)->setText(next < text.getCount() ? text.getLine(next++) : (char *) "");
 			y += (*line)->isText() ? spacing : (*line)->imageHeight();
 		}
 	}

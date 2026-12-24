@@ -25,7 +25,6 @@
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-extern objref AvatarRef;
 int16_t NearestPathDistance[2];
 
 /* Saves and restores the routes in progress. */
@@ -203,7 +202,7 @@ uint8_t CanFindPath(objref npc, Coord x, Coord y, int8_t z, int16_t *distance, i
 {
 	int16_t avatar;
 	int16_t found;
-	int16_t length;
+	int16_t length = 0;
 	Route *r;
 
 	if (npc == AvatarRef)
@@ -292,6 +291,8 @@ Route::Route(objref who, Coord x, Coord y, int8_t z, int8_t buildPath, int8_t av
 	destY = y;
 	destZ = z;
 	planCount = 0;
+	ready = 0;
+	/* only square footprints get a route */
 	if (GetFootprintX(Item_typeFrame(actor)) == GetFootprintY(Item_typeFrame(actor)))
 		plan(0, buildPath, avoid, stepLimit, length, 0);
 	limit = *length;
@@ -373,7 +374,7 @@ uint8_t Route::plan(uint8_t usePath, int8_t buildPath, int8_t avoid, int16_t lim
 				return 0;
 			if (w.tryStep(savedDir, avoid))
 				continue;
-			if (!s.add(w.x, w.x, w.z))    /* passes x for y, an original bug */
+			if (!s.add(w.x, w.y, w.z))
 				return 0;
 			detour = 0;
 			tries = 0;
@@ -718,7 +719,12 @@ void Route::load(char *name)
 	index = f.readWord();
 	failures = f.readWord();
 	count = f.readWord();
-	if (count && !path.allocate(count))
+	if (index < 0 || index >= count) {
+		/* no such waypoint: walk() plans again */
+		index = 0;
+		failures = 4;
+	}
+	if (count > 0 && !path.allocate(count))
 		ReportOutOfFarMemory();
 	for (i = 0; i < count; i++) {
 		f.read((char *) &w, INT32_C(5));

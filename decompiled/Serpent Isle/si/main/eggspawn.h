@@ -6,8 +6,8 @@ struct Coord;
 struct EggRecord;
 struct objref;
 
-extern unsigned char CategoryAttackModes[5][4];
-extern unsigned char CategoryAttackOdds[5][4];
+extern unsigned char BehaviorAttackModes[5][4];
+extern unsigned char BehaviorAttackOdds[5][4];
 extern int SpawnGroupLeader;
 unsigned char far SpawnMonster(int source, TypeFrame far &typeFrame, Coord &x, Coord &y, int z,
 	unsigned char alignment, char workType, int *count, int);

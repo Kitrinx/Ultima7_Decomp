@@ -3,6 +3,8 @@
 
 struct Schedules;
 
+#define MAX_SCHEDULE_ENTRIES 1000
+
 extern Schedules ScheduleTable;
 
 void InitSchedules(void);

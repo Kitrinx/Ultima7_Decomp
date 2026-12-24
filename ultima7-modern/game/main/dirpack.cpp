@@ -19,12 +19,10 @@
 #define NAME_SIZE   13      /* an 8.3 name and its terminator */
 #define NO_BLOCK    0x7fff
 
-
-
 int32_t GetArchivedFileSize(char *name)
 {
 	FlexEntry entry;
-	int32_t size;
+	int32_t size = 0;
 	Flex archive;
 	char filename[NAME_SIZE];
 	int16_t i;
@@ -35,6 +33,7 @@ int32_t GetArchivedFileSize(char *name)
 			size = entry.size - NAME_SIZE;
 			entry.size = NAME_SIZE;
 			archive.readEntry(&entry, filename, 0);
+			filename[NAME_SIZE - 1] = 0;
 			if (stricmp(name, filename) == 0)
 				break;
 		}
@@ -55,7 +54,7 @@ SaveGameFile::SaveGameFile()
 
 SaveGameFile::~SaveGameFile()
 {
-	delete slots;
+	delete[] slots;
 }
 
 void SaveGameFile::flush()
@@ -137,7 +136,10 @@ void SaveGameFile::extractPending(char *directory)
 		if (slots[i] != NO_BLOCK) {
 			CacheEntry *block = gShapeManager.entry(slots[i]);
 			char filename[NAME_SIZE];
+			if (block->size < NAME_SIZE)
+				ReportInvalidSaveGame();
 			CopyLinearToFar(filename, block->address, (int32_t)NAME_SIZE);
+			filename[NAME_SIZE - 1] = 0;
 			int16_t fd = CreateFileOrFail(BuildPath(directory, filename, 0));
 			if (!WriteHandleFromVoodoo(fd, -INT32_C(1), block->size - NAME_SIZE, block->address + NAME_SIZE))
 				ReportInvalidSaveGame();

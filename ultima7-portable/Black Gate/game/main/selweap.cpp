@@ -22,46 +22,10 @@
 #include "weapons.h"
 #include "ammo.h"
 #include "armor.h"
+#include "item.h"
+#include "typelist.h"
 
 inline uint16_t WeaponRange(objref &who, int16_t weapon) { return GetWeaponRange(who, weapon); }
-
-extern uint8_t Item_moveIntoContainer(objref *ref, objref container);
-extern uint8_t Item_getQuantity(objref *ref);
-
-struct ArmorRecord { int16_t type; int8_t protection; char unusedField1[7]; };
-
-struct WeaponRef {
-	int16_t index;
-	WeaponRef() {}
-	WeaponRef(int16_t n) { index = n; }
-	void operator=(int16_t n) { index = n; }
-	uint8_t empty() { return index == 0; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-};
-
-struct MonsterRef {
-	int16_t index;
-	MonsterRef() {}
-	void operator=(int16_t n) { index = n; }
-};
-
-struct AmmoRef {
-	int16_t index;
-	AmmoRef() {}
-	AmmoRef(int16_t n) { index = n; }
-	void operator=(int16_t n) { index = n; }
-	uint8_t empty() { return index == 0; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-};
-
-struct ArmorRef {
-	int16_t index;
-	ArmorRef(int16_t n) { index = n; }
-	uint8_t empty() { return index == 0; }
-	ArmorRecord *operator->() { return ArmorRecords.get(index); }
-};
-
-extern uint8_t Item_getCharges(objref *ref);
 
 /* Scores a weapon for who (held, or who's own attack when held is empty); -1 when unusable. */
 int16_t RateWeapon(objref who, objref held, int16_t minimum)
@@ -80,7 +44,7 @@ int16_t RateWeapon(objref who, objref held, int16_t minimum)
 
 	if (!held.valid()) {
 		weaponIndex = GetWeaponNumber(who);
-		if (weaponIndex.empty()) {
+		if (weaponIndex.isNull()) {
 			monsterIndex = GetMonsterNumber(who);
 			MonsterRecords.read(monsterIndex.index, &monsterData);
 			range = monsterData.range;
@@ -92,7 +56,7 @@ int16_t RateWeapon(objref who, objref held, int16_t minimum)
 		}
 	} else
 		weaponIndex = GetWeaponNumber(held);
-	if (weaponIndex.empty() || (held.valid() && held.type() == 702))    /* cannon */
+	if (weaponIndex.isNull() || (held.valid() && held.type() == TYPE_CANNON))
 		return -1;
 	WeaponRecords.read(weaponIndex.index, &weaponData);
 	score = weaponData.damage;
@@ -136,7 +100,7 @@ int16_t RateWeapon(objref who, objref held, int16_t minimum)
 				break;
 			}
 			ammoIndex = GetAmmoNumber(equipped);
-			if (!ammoIndex.empty()) {
+			if (!ammoIndex.isNull()) {
 				AmmoRecords.read(ammoIndex.index, &ammoData);
 				if (ammoData.family == weaponData.ammo) {
 					count = Item_getQuantity(&equipped);
@@ -154,7 +118,7 @@ int16_t RateWeapon(objref who, objref held, int16_t minimum)
 		FindItemInContainer(&items, who, 0, -1, 255, 255);
 		while (items.current.valid()) {
 			ammoIndex = GetAmmoNumber(items.current);
-			if (!ammoIndex.empty()) {
+			if (!ammoIndex.isNull()) {
 				AmmoRecords.read(ammoIndex.index, &ammoData);
 				if (ammoData.family == weaponData.ammo)
 					count += Item_getQuantity(&items.current);
@@ -186,7 +150,7 @@ uint8_t SelectWeapon(objref who, uint8_t randomize, int16_t mode)
 	occupied = 0;
 
 	current = objref(GetItemInSlot(who, 1));
-	if (current.valid() && IsInParty(&who) && current.type() != 702) {  /* cannon */
+	if (current.valid() && IsInParty(&who) && current.type() != TYPE_CANNON) {
 		weapon.index = GetWeaponNumber(current);
 		if (CountWeaponAmmo(who, weapon.index))
 			return 1;
@@ -212,7 +176,7 @@ uint8_t SelectWeapon(objref who, uint8_t randomize, int16_t mode)
 	bestScore = RateWeapon(who, best, mode);
 	for (FindItemInContainer(&items, who, 0, -1, 255, 255); items.current.valid(); FindItem(&items)) {
 		if (occupied == 0 || (uint8_t)ReadyRecords.get(ReadyLookup.get(items.current.type()))->slot != 20) {
-			if (items.current.type() == 704 || items.current.type() == 702)    /* powder keg, cannon */
+			if (items.current.type() == TYPE_POWDER_KEG || items.current.type() == TYPE_CANNON)
 				rating = -1;
 			else
 				rating = RateWeapon(who, items.current, mode);
@@ -243,7 +207,7 @@ selected:
 				uint8_t slot = ReadyRecords.get(ReadyLookup.get(items.current.type()))->slot;
 				if (slot == 1 || slot == 2) {
 					ArmorRef protection = GetArmorNumber(items.current);
-					if (protection.empty() == 0 && protection->protection > bestScore) {
+					if (protection.isNull() == 0 && protection->protection > bestScore) {
 						shield = items.current;
 						bestScore = protection->protection;
 					}
@@ -265,7 +229,7 @@ selected:
 		if (best.type() == (uint16_t)ammoType)
 			return 1;
 		ammunition.index = GetAmmoNumber(best);
-		if (!ammunition.empty() && ammunition->family == ammoType)
+		if (!ammunition.isNull() && ammunition->family == ammoType)
 			return 1;
 		best.off = 0;
 		bestScore = -1;
@@ -274,7 +238,7 @@ selected:
 				rating = 0;
 			else {
 				ammunition.index = GetAmmoNumber(items.current);
-				if (ammunition.empty())
+				if (ammunition.isNull())
 					rating = -1;
 				else {
 					AmmoRecord data;

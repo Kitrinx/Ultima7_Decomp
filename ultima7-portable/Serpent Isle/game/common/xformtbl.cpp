@@ -47,7 +47,7 @@ void MoveBufferToVoodoo(int32_t *block, void *buffer, int16_t size)
 {
 	*block = AllocateVoodooMemory(&VoodooXmsBlock, (int32_t) size);
 	CopyFarToLinear(*block, (void *) buffer, (int32_t) size);
-	delete buffer;
+	delete[] (char *)buffer;
 }
 
 void SetXformEntries(int32_t *table, uint8_t *indices, int8_t value)

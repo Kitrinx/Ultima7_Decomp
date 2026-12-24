@@ -24,15 +24,14 @@
 #include "maps.h"
 #include "eggspawn.h"
 #include "item.h"
+#include "combmode.h"
 
 extern "C" void far Egg_activate(objref *, char);
 
-#define ITEM(r) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (r).off))
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
-#define IS_CLASS(r, c) ((char) (TYPE_CLASS(ITEM(r)) == (c)))
+#define TYPE_CLASS(r) (gItemTypeInfo[(r).type()].typeClass)
+#define IS_CLASS(r, c) ((char) (TYPE_CLASS(r) == (c)))
 #define IS_VALID(n) ((char) ((n) != 0))
-#define IS_NPC(r) ((char) ((ItemTypeClassFlags[TYPE_CLASS(ITEM(r))] & CLASS_NPC) != 0))
+#define IS_NPC(r) ((char) ((ItemTypeClassFlags[TYPE_CLASS(r)] & CLASS_NPC) != 0))
 
 /* How far a lies past b, counting forward round the map. */
 inline Coord ForwardDelta(const Coord &a, const Coord &b)
@@ -144,19 +143,19 @@ void LoadChunkItems(Coord x, Coord y, WorldView *map)
 			if (IS_CLASS(ref, TYPE_CLASS_EGG) && RemoteViewActive == 0) {    /* an egg */
 				objref egg = ref;
 
-				if ((char)Egg_rollChance((EggRecord far *) MK_FP(ItemBufferSegment, ITEM(egg)->data.extra)))
+				if ((char)Egg_rollChance((EggRecord far *) MK_FP(ItemBufferSegment, egg.ptr()->data.extra)))
 					Egg_activate(&egg, 0);
 			}
 			if (IS_NPC(ref)) {
 				npc = ref;
 				if (!IsDead(&npc) && NPC(&npc)->workType == WORK_COMBAT) {
 					/* evil or chaotic */
-					if ((alignment = (unsigned char) ((NPC(&npc)->status & 0x18) >> 3)) == 2 || alignment == 3) {
+					if ((alignment = (unsigned char) ((NPC(&npc)->status & 0x18) >> 3)) == ALIGNMENT_EVIL || alignment == ALIGNMENT_CHAOTIC) {
 						unsigned char oldMode = Item_getQuality(&npc);
 
 						Npc_setSchedule(&npc, WORK_COMBAT);
 						CUR_SCHED(&npc).state = 1;
-						if (oldMode == 7)
+						if (oldMode == ATTACK_FLEE)
 							Item_setQuality(&npc, oldMode);
 					}
 				}

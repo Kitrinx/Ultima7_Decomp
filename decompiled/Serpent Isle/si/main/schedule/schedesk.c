@@ -11,6 +11,7 @@
 #include "actitem.h"
 #include "search.h"
 #include "script.h"
+#include "typelist.h"
 
 /* Desk work: sit at the nearer desk, or take a new desk item to one of the tables in reach. */
 void far RunDeskWorkSchedule(objref *npc)
@@ -22,7 +23,7 @@ void far RunDeskWorkSchedule(objref *npc)
 	unsigned char any;
 	int i;
 	AreaSearch desk1, desk2, place;
-	int places[4] = { 407, 633, 1000, 283 };    /* desks and tables */
+	int places[4] = { TYPE_DESK_EW, TYPE_TABLE_3x3x2, TYPE_TABLE_3x2x2, TYPE_DESK_NS };
 
 	switch (CUR_SCHED(npc).state) {
 	case 0:
@@ -34,13 +35,13 @@ void far RunDeskWorkSchedule(objref *npc)
 	case 10:
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
-		FindNearestItem(&desk1, x, y, 25, 0, 283 /* desk */, 0xff, 0xff);
-		FindNearestItem(&desk2, x, y, 25, 0, 407 /* desk */, 0xff, 0xff);
+		FindNearestItem(&desk1, x, y, 25, 0, TYPE_DESK_NS, 0xff, 0xff);
+		FindNearestItem(&desk2, x, y, 25, 0, TYPE_DESK_EW, 0xff, 0xff);
 		if (Item_greatestDeltaToItem(*npc, desk1.current.off) < Item_greatestDeltaToItem(*npc, desk2.current.off) ||
 			!desk2.found())
-			Npc_pushSchedule(npc, WORK_SIT, 283 /* desk */, -1, 0);
+			Npc_pushSchedule(npc, WORK_SIT, TYPE_DESK_NS, -1, 0);
 		else
-			Npc_pushSchedule(npc, WORK_SIT, 407 /* desk */, -1, 0);
+			Npc_pushSchedule(npc, WORK_SIT, TYPE_DESK_EW, -1, 0);
 		break;
 	case 11:
 		PostScheduleScript(npc, MakeScript(SCRIPT_WAIT, GenerateRandomIntegerInRange(31) + 40, SCRIPT_END));
@@ -63,7 +64,7 @@ void far RunDeskWorkSchedule(objref *npc)
 			CUR_SCHED(npc).state = 1;
 		else {
 			frame = DeskItemFrames[GenerateRandomIntegerInRange(13)];
-			item = MakeTypeFrame(675 /* desk item */, frame);
+			item = MakeTypeFrame(TYPE_DESK_ITEM, frame);
 			do
 				pick = GenerateRandomIntegerInRange(4);
 			while (found[pick] == 0);

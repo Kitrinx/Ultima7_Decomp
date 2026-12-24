@@ -12,14 +12,11 @@
 
 #define CLASS_FLAGS(type) (ItemTypeClassFlags[gItemTypeInfo[(type) & 0x3ff].typeClass])
 
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
 inline void SetItemType(objref *r, int16_t type)
 {
-	uint16_t frame = (ITEM(r->off)->typeFrame & 0xfc00) >> 10;
-	ITEM(r->off)->setTypeFrame(type);
-	ITEM(r->off)->asTypeFrame().setFlipFrame(frame);
+	uint16_t frame = (r->ptr()->typeFrame & 0xfc00) >> 10;
+	r->ptr()->setTypeFrame(type);
+	r->ptr()->getTypeFrame().setFlipFrame(frame);
 }
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
@@ -36,7 +33,7 @@ void UC_SetItemShape(Value *args, Value *)
 	objref item = obj;
 	int16_t type = newType & 0x3ff;
 
-	if (CLASS_FLAGS(ITEM(item.off)->typeFrame) == CLASS_FLAGS(type)) {
+	if (CLASS_FLAGS(item.ptr()->typeFrame) == CLASS_FLAGS(type)) {
 		if (!IsContained(&item)) {
 			x = Item_getX(item);
 			y = Item_getY(item);

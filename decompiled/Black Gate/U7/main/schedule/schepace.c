@@ -59,7 +59,7 @@ void far RunPaceSchedule(objref *npc)
 		if (NPC(npc)->scheduleValue == 0) {
 			RemoveTypeFromCollision(*npc);
 			move = CheckMove(Item_getX(*npc), Item_getY(*npc), Item_getZ(npc),
-				ITEM(npc->off)->typeFrame, GetHeading(npc), 1, NPC(npc)->typeFlags);
+				npc->ptr()->typeFrame, GetHeading(npc), 1, NPC(npc)->typeFlags);
 			AddTypeToCollision(*npc);
 			if ((move & 0x8000) && !(move & 0x2000))
 				StepItem(*npc, GetHeading(npc), (char) move, 1);

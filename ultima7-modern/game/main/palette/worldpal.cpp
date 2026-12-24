@@ -11,9 +11,8 @@
 #include "collide.h"
 #include "worldpal.h"
 #include "palfade.h"
+#include "npcref.h"
 #include "rules.h"
-
-extern objref AvatarRef;
 
 inline int8_t IsNightTime()
 {
@@ -219,8 +218,12 @@ void ScreenPalette::updateWeather()
 	int8_t day;
 
 	day = GameTime.getHour() > 4 && GameTime.getHour() < 21;
-	if (day == 0)
+	if (day == 0) {
+		/* a storm still flashes at night, but its colours are the day's */
+		if (CurrentWeather.type == 2 && RollRandom(99) < 3)
+			flash();
 		return;
+	}
 	type = CurrentWeather.type;
 	if (weather != type) {
 		steps = 0;

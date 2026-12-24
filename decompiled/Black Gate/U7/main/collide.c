@@ -2,7 +2,6 @@
  * Borland C++ 2.0 -mm -O -G -P rebuilds it byte for byte as C++.
  */
 
-#include <dos.h>
 #include "typefram.h"
 #include "iteminfo.h"
 #include "itemrec.h"
@@ -26,18 +25,16 @@
 #include "search.h"
 #include "collide.h"
 #include "colbuf.h"
+#include "typelist.h"
 
-#define ITEM(ref) ((ItemRecord far *)MK_FP(ItemBufferSegment, (ref).off))
-#define TYPE(s) ((s).bits & 0x3ff)
-#define FRAME(s) (((s).bits & 0x7c00) >> 10)
-#define TYPE_CLASS(s) (gItemTypeInfo[TYPE(s)].typeClass)
+#define TYPE_CLASS(s) (gItemTypeInfo[(s).type()].typeClass)
 #define IS_CLASS(s, n) ((unsigned char)(TYPE_CLASS(s) == (n)))
 #define IS_NPC(s) ((unsigned char)((ItemTypeClassFlags[TYPE_CLASS(s)] & CLASS_NPC) != 0))
 #define IS_SET(f, mask) ((char)(((f) & (mask)) != 0))
 #define IS_VALID(r) ((char)((r) != 0))
-#define IS_SOLID(s) ((char) gItemTypeInfo[TYPE(s)].solid)
-#define IS_CONTACT(s) ((char) gItemTypeInfo[TYPE(s)].field)
-#define IS_DOOR(s) ((char) gItemTypeInfo[TYPE(s)].door)
+#define IS_SOLID(s) ((char) gItemTypeInfo[(s).type()].solid)
+#define IS_CONTACT(s) ((char) gItemTypeInfo[(s).type()].hazard)
+#define IS_DOOR(s) ((char) gItemTypeInfo[(s).type()].door)
 
 /* the collision grid covers this many cells each way around the cell window */
 #define COLLISION_CELLS 80
@@ -79,7 +76,7 @@ unsigned char far IsTypeBlockedAt(CellCoord x, CellCoord y, int z, TypeFrame typ
 		h = GetFootprintY(typeFrame);
 		if (w > dx || h > dy)
 			return 1;
-		mask = HeightMasks[gItemTypeInfo[TYPE(typeFrame)].height] << (z * 2);
+		mask = HeightMasks[gItemTypeInfo[typeFrame.type()].height] << (z * 2);
 		mask |= mask << 1;
 		hits = OrCollisionBlock(dy, dx, h, w) & mask;
 		if (hits & 0xaaaaaaaaL)
@@ -147,7 +144,7 @@ void far AddTypeToCollision(CellCoord x, CellCoord y, int z, TypeFrame typeFrame
 			h -= dy - (COLLISION_CELLS - 1);
 			dy = COLLISION_CELLS - 1;
 		}
-		mask = HeightMasks[gItemTypeInfo[TYPE(typeFrame)].height] << (z * 2);
+		mask = HeightMasks[gItemTypeInfo[typeFrame.type()].height] << (z * 2);
 		if (IS_DOOR(typeFrame))
 			mask <<= 1;
 		for (; dy >= 0 && h >= 0; dy--, h--) {
@@ -165,7 +162,7 @@ void far AddTypeToCollision(CellCoord x, CellCoord y, int z, TypeFrame typeFrame
 
 void far AddTypeToCollision(objref item)
 {
-	TypeFrame typeFrame = ITEM(item)->typeFrame;
+	TypeFrame typeFrame = item.ptr()->typeFrame;
 
 	if (IS_SOLID(typeFrame))
 		AddTypeToCollision(Item_getX(item), Item_getY(item), Item_getZ(&item), typeFrame);
@@ -183,7 +180,7 @@ void far RemoveTypeFromCollision(CellCoord x, CellCoord y, int z, TypeFrame type
 			h -= dy - (COLLISION_CELLS - 1);
 			dy = COLLISION_CELLS - 1;
 		}
-		mask = HeightMasks[gItemTypeInfo[TYPE(typeFrame)].height] << (z * 2);
+		mask = HeightMasks[gItemTypeInfo[typeFrame.type()].height] << (z * 2);
 		if (IS_DOOR(typeFrame))
 			mask <<= 1;
 		mask = ~mask;
@@ -202,7 +199,7 @@ void far RemoveTypeFromCollision(CellCoord x, CellCoord y, int z, TypeFrame type
 
 void far RemoveTypeFromCollision(objref item)
 {
-	TypeFrame typeFrame = ITEM(item)->typeFrame;
+	TypeFrame typeFrame = item.ptr()->typeFrame;
 
 	if (IS_SOLID(typeFrame))
 		RemoveTypeFromCollision(Item_getX(item), Item_getY(item), Item_getZ(&item), typeFrame);
@@ -237,14 +234,14 @@ void far UpdateCeiling(ItemId id)
 	int ceiling = 15;
 
 	if (WorldToCollisionCell(Item_getX(item), Item_getY(item), &dx, &dy, 0)) {
-		typeFrame = ITEM(item)->typeFrame;
+		typeFrame = item.ptr()->typeFrame;
 		w = GetFootprintX(typeFrame);
 		h = GetFootprintY(typeFrame);
 		mask = 0;
 		for (; dy >= 0 && h >= 0; dy--, h--)
 			for (; dx >= 0 && w >= 0; dx--, w--)
 				mask |= GetCollisionCell(dy, dx);
-		mask &= ~HeightMasks[gItemTypeInfo[TYPE(typeFrame)].height] << (Item_getZ(&item) * 2);
+		mask &= ~HeightMasks[gItemTypeInfo[typeFrame.type()].height] << (Item_getZ(&item) * 2);
 		mask &= 0x55555555L;
 		while (mask != 0 && ceiling > 0) {
 			ceiling--;
@@ -262,14 +259,14 @@ unsigned char far IsPointInItem(ItemId id, Coord x, Coord y, int z)
 {
 	int dx, dy, dz;
 	objref item = id.off;
-	TypeFrame typeFrame = ITEM(item)->typeFrame;
+	TypeFrame typeFrame = item.ptr()->typeFrame;
 
 	dx = Item_getX(item) - x;
 	dy = Item_getY(item) - y;
 	dz = z - Item_getZ(&item);
 	return dx >= 0 && GetFootprintX(typeFrame) >= dx
 		&& dy >= 0 && GetFootprintY(typeFrame) >= dy
-		&& dz >= 0 && gItemTypeInfo[TYPE(typeFrame)].height > dz;
+		&& dz >= 0 && gItemTypeInfo[typeFrame.type()].height > dz;
 }
 
 void far SetInDungeon(unsigned char inside)
@@ -301,22 +298,23 @@ unsigned char far IsUnderMountain(ItemId id)
 		info = GetItemZAndStuff(&item);
 		chunk = info.kind();
 		if (chunk <= 3) {
-			typeFrame = ITEM(item)->typeFrame;
-			x = ITEM(item)->position.world.x;
+			typeFrame = item.ptr()->typeFrame;
+			x = item.ptr()->position.world.x;
 			left = x - GetFootprintX(typeFrame);
-			y = ITEM(item)->position.world.y;
+			y = item.ptr()->position.world.y;
 			top = y - GetFootprintY(typeFrame);
 			cx = x >> 4;
 			cy = y >> 4;
-			z = (unsigned char)(Item_getZ(&item) + gItemTypeInfo[TYPE(ITEM(item)->asTypeFrame())].height);
+			z = (unsigned char)(Item_getZ(&item) + gItemTypeInfo[item.type()].height);
 			p = ChunkItemLists[chunk][cy][cx];
 			while (p.valid()) {
-				typeFrame = ITEM(p)->typeFrame;
-				type = TYPE(typeFrame);
+				typeFrame = p.ptr()->typeFrame;
+				type = typeFrame.type();
 				/* mountain */
-				if (type == 969 || type == 983 || type == 180 || type == 182 || type == 183 || type == 324) {
-					cx = ITEM(p)->position.world.x;
-					cy = ITEM(p)->position.world.y;
+				if (type == TYPE_MOUNTAIN_1 || type == TYPE_MOUNTAIN_2 || type == TYPE_MOUNTAIN_3
+					|| type == TYPE_MOUNTAIN_4 || type == TYPE_MOUNTAIN_5 || type == TYPE_MOUNTAIN_6) {
+					cx = p.ptr()->position.world.x;
+					cy = p.ptr()->position.world.y;
 					if (cx >= left && cx - GetFootprintX(typeFrame) <= x
 						&& cy >= top && cy - GetFootprintY(typeFrame) <= y
 						&& Item_getZ(&p) >= z) {
@@ -356,11 +354,11 @@ void far SettleChunkItems(CellCoord x, CellCoord y)
 	cy = (y.value & 0xff) >> 4;
 	p.off = first.off = ChunkItemLists[slot][cy][cx];
 	while (p.valid()) {
-		typeFrame = ITEM(p)->typeFrame;
-		if ((GetItemTypeWeight(TYPE(typeFrame)) != 0 || IS_NPC(ITEM(p)->asTypeFrame()))
+		typeFrame = p.ptr()->typeFrame;
+		if ((GetItemTypeWeight(typeFrame.type()) != 0 || IS_NPC(p.ptr()->getTypeFrame()))
 			&& !(Item_getQualityFlags(&p) & 0x10)
-			&& !IS_CLASS(ITEM(p)->asTypeFrame(), TYPE_CLASS_BUILDING)
-			&& (!IS_NPC(ITEM(p)->asTypeFrame()) || !(GetNpcBufferForIbo(&NPCRef(p))->typeFlags & NPC_FLY))) {
+			&& !IS_CLASS(p.ptr()->getTypeFrame(), TYPE_CLASS_BUILDING)
+			&& (!IS_NPC(p.ptr()->getTypeFrame()) || !(GetNpcBufferForIbo(&NPCRef(p))->typeFlags & NPC_FLY))) {
 			x.value = Item_getX(p);
 			y.value = Item_getY(p);
 			z = Item_getZ(&p);
@@ -385,38 +383,38 @@ void far SettleChunkItems(CellCoord x, CellCoord y)
 void far ApplyContactEffect(objref npc, objref item)
 {
 	unsigned char both = 0;
-	unsigned type = TYPE(ITEM(item)->asTypeFrame());
+	unsigned type = item.type();
 	unsigned char hit;
 
 	if (!(Item_getQualityFlags(&item) & QUALITY_BUSY)) {
 		hit = 0;
 		switch (type) {
-		case 825:   /* campfire */
-			if (FRAME(ITEM(item)->asTypeFrame()) == 8)
+		case TYPE_CAMPFIRE:
+			if (item.frame() == 8)
 				break;
 			ActionQueue.add(npc.off, MakeScript(SCRIPT_NO_HALT, SCRIPT_HIT, GenerateRandomIntegerInRange(2) + 2,
 				1, SCRIPT_END));
 			hit = 1;
 			break;
-		case 895:   /* fire field */
+		case TYPE_FIRE_FIELD:
 			ActionQueue.add(npc.off, MakeScript(SCRIPT_NO_HALT, SCRIPT_HIT, GenerateRandomIntegerInRange(2) + 2,
 				1, SCRIPT_END));
 			hit = 1;
 			break;
-		case 900:   /* poison field */
-			if (FRAME(ITEM(item)->asTypeFrame()) >= 6 && ApplyPoison(npc)) {
+		case TYPE_FIELD_POISON:
+			if (item.frame() >= 6 && ApplyPoison(npc)) {
 				both = 1;
 				hit = 1;
 			}
 			break;
-		case 902:   /* sleep field */
-			if (FRAME(ITEM(item)->asTypeFrame()) >= 6 && PutToSleep(npc)) {
+		case TYPE_FIELD_SLEEP:
+			if (item.frame() >= 6 && PutToSleep(npc)) {
 				PutToSleep(npc);
 				both = 1;
 				hit = 1;
 			}
 			break;
-		case 756:   /* caltrops */
+		case TYPE_CALTROPS:
 			ActionQueue.add(npc.off, MakeScript(SCRIPT_NO_HALT, SCRIPT_HIT, GenerateRandomIntegerInRange(1) + 1,
 				0, SCRIPT_END));
 			hit = 1;
@@ -427,7 +425,7 @@ void far ApplyContactEffect(objref npc, objref item)
 			ChangeNpcFlags(npc, 0, 0x400);
 		if (both)
 			ActionQueue.add(item.off, MakeScript(SCRIPT_REMOVE, SCRIPT_PREV_FRAME_MIN, SCRIPT_CONTINUE,
-				SCRIPT_PREV_FRAME_MIN, SCRIPT_LOOP, -3, FRAME(ITEM(item)->asTypeFrame()), SCRIPT_END));
+				SCRIPT_PREV_FRAME_MIN, SCRIPT_LOOP, -3, item.frame(), SCRIPT_END));
 	}
 }
 
@@ -444,10 +442,10 @@ void far CheckContactEffects(objref npc)
 	x = Item_getX(npc);
 	y = Item_getY(npc);
 	z = Item_getZ(&npc);
-	typeFrame = ITEM(npc)->typeFrame;
+	typeFrame = npc.ptr()->typeFrame;
 	left = x - GetFootprintX(typeFrame);
 	top = y - GetFootprintY(typeFrame);
-	topZ = gItemTypeInfo[TYPE(typeFrame)].height + z - 1;
+	topZ = gItemTypeInfo[typeFrame.type()].height + z - 1;
 	for (i = 0; i < 2; i++) {
 		for (j = 0; j < 2; j++) {
 			cx = x + i * 16;
@@ -457,14 +455,14 @@ void far CheckContactEffects(objref npc)
 				cxi = (cx & 0xff) >> 4;
 				cyi = (cy & 0xff) >> 4;
 				for (p = ChunkItemLists[chunk][cyi][cxi]; p.valid(); p = p.next()) {
-					if (IS_CONTACT(ITEM(p)->asTypeFrame())) {
+					if (IS_CONTACT(p.ptr()->getTypeFrame())) {
 						px = Item_getX(p);
 						py = Item_getY(p);
 						itemZ = Item_getZ(&p);
-						other = ITEM(p)->typeFrame;
+						other = p.ptr()->typeFrame;
 						if (px >= left && px - GetFootprintX(other) <= x
 							&& py >= top && py - GetFootprintY(other) <= y
-							&& gItemTypeInfo[TYPE(other)].height + itemZ - 1 >= z
+							&& gItemTypeInfo[other.type()].height + itemZ - 1 >= z
 							&& itemZ <= topZ) {
 							ApplyContactEffect(npc, p);
 							break;

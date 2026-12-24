@@ -21,10 +21,10 @@
 #include "usehook.h"
 #include "preload.h"
 #include "voice.h"
+#include "npcref.h"
 #include "plat.h"
 #include <new>
 
-extern objref AvatarRef;
 extern int16_t SpeechTrack;
 
 inline uint8_t Differs(const uint16_t &a, const uint16_t &b) { return a != b; }
@@ -249,7 +249,7 @@ void Speech::continuePlaying()
 	}
 }
 
-int16_t Speech::selectTrack(int16_t track)
+uint8_t Speech::selectTrack(int16_t track)
 {
 	SpeechTrack = track;
 	return SpeechOn && SpeechCardStarted;

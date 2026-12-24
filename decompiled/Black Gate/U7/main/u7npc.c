@@ -33,8 +33,9 @@
 #include "equip.h"
 #include "voonpc.h"
 #include "actitem.h"
+#include "typelist.h"
+
 #define NPC_FLAG(r, mask) ((unsigned char)((NPC(r)->status & (mask)) != 0))
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
 #define VISIBLE(r) ((char)(GetItemKind(r) == LOCATION_OFF_MAP) ? 0 : IsItemInCellWindow((r)->off))
 
 /* IsInCombat on a copy of the reference. */
@@ -101,15 +102,15 @@ unsigned char FindAvatarNpc(void)
 	for (i = 0; i < NpcRecordCount; i++) {
 		GetNpcIbo(&handle, i);
 		if (handle.valid()) {
-			if (TYPE(ITEM(handle.off)) == 721 || TYPE(ITEM(handle.off)) == 989) { /* Avatar */
+			if (handle.type() == TYPE_M_AVATAR || handle.type() == TYPE_F_AVATAR) {
 				AvatarRef = handle;
 				found = 1;
 				if (!Npc_isMale(&AvatarRef)) {
-					RemapShapeRecord(721, 989); /* Avatar */
-					CopyWihhEntry(721, 989);    /* Avatar */
+					RemapShapeRecord(TYPE_M_AVATAR, TYPE_F_AVATAR);
+					CopyWihhEntry(TYPE_M_AVATAR, TYPE_F_AVATAR);
 				} else {
-					RemapShapeRecord(721, 721); /* Avatar */
-					CopyWihhEntry(721, 721);    /* Avatar */
+					RemapShapeRecord(TYPE_M_AVATAR, TYPE_M_AVATAR);
+					CopyWihhEntry(TYPE_M_AVATAR, TYPE_M_AVATAR);
 				}
 				break;
 			}
@@ -156,16 +157,16 @@ void Npc_setSchedule(objref *who, char activity)
 		Item_setQuality(who, NPC(who)->defaultAttackMode);
 	} else {
 		grade = 0;
-		type = MonsterLookup.get(TYPE(ITEM(who->off)));
+		type = MonsterLookup.get(who->type());
 		for (; grade < 3; grade++) {
 			if (!GenerateRandomIntegerInRange(
-				CategoryAttackOdds[(unsigned char)(MonsterRecords.get(type)->category - 1)][grade]))
+				BehaviorAttackOdds[(unsigned char)(MonsterRecords.get(type)->behavior - 1)][grade]))
 				break;
 		}
 		Item_setQuality(who,
-			CategoryAttackModes[(unsigned char)(MonsterRecords.get(type)->category - 1)][grade]);
+			BehaviorAttackModes[(unsigned char)(MonsterRecords.get(type)->behavior - 1)][grade]);
 		NPC(who)->defaultAttackMode =
-			CategoryAttackModes[(unsigned char)(MonsterRecords.get(type)->category - 1)][grade];
+			BehaviorAttackModes[(unsigned char)(MonsterRecords.get(type)->behavior - 1)][grade];
 	}
 	Npc_clearTargets(who);
 	if (activity == WORK_COMBAT) {
@@ -192,9 +193,9 @@ void Npc_setSchedule(objref *who, char activity)
 		}
 		ActionQueue.remove(who->off, 1, 0);
 		if (NPC(who)->workType == WORK_THIEF)
-			NPC(who)->setAlignment(2);
+			NPC(who)->setAlignment(ALIGNMENT_EVIL);
 		if (!NPC_FLAG(who, NPC_DEAD) && VISIBLE(who) &&
-			(GetAlignment(who) == 3 || GetAlignment(who) == 2)) {
+			(GetAlignment(who) == ALIGNMENT_CHAOTIC || GetAlignment(who) == ALIGNMENT_EVIL)) {
 			if (!SpecialMusicPlaying)
 				PlayMusic(10);
 			CombatGroups.battleMusic = 1;

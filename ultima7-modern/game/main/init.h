@@ -38,4 +38,12 @@ extern int16_t FlatModeFlags;
 }
 #endif
 
+#ifdef __cplusplus
+/* The BIOS video mode to go back to; 3 is color text. */
+struct VideoMode {
+	uint8_t mode;
+	VideoMode() : mode(3) {}
+};
+#endif
+
 #endif

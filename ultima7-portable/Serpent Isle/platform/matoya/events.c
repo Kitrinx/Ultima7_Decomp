@@ -342,7 +342,8 @@ static void map_point(MTY_Size view, int32_t wx, int32_t wy, queued_event *out)
 	video_view_rect(view, &vx, &vy, &vw, &vh);
 	if (vw <= 0 || vh <= 0)
 		return;
-	out->x = clamp16((int32_t) ((int64_t) (wx - vx) * MOUSE_WIDTH / vw), 0, MOUSE_WIDTH - 1);
+	/* In mode 13h the driver only gave even columns, two to a pixel. */
+	out->x = clamp16((int32_t) ((int64_t) (wx - vx) * MOUSE_WIDTH / vw), 0, MOUSE_WIDTH - 1) & ~1;
 	out->y = clamp16((int32_t) ((int64_t) (wy - vy) * MOUSE_HEIGHT / vh), 0, MOUSE_HEIGHT - 1);
 }
 

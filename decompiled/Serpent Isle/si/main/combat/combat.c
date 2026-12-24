@@ -47,14 +47,14 @@ void BeginCombat(void)
 		SelectMouseCursor(32);
 	LeaveVehicle();
 	ClearPartyMissileFlags();
-	if (CombatGroups.hasLeader(1)) {
-		GetNpcIbo(&leader, CombatGroups.leaders[1]);
+	if (CombatGroups.hasLeader(ALIGNMENT_GOOD)) {
+		GetNpcIbo(&leader, CombatGroups.leaders[ALIGNMENT_GOOD]);
 		for (i = 0; i < NPC_COUNT; i++) {
 			GetNpcIbo(&member, FindLeaderAttacker(&leader));
 			if (member.valid() == 0)
 				return;
 			GetNpcIbo(&target, FindNearestNpc(&member, Item_getX(member),
-				Item_getY(member), 1, ATTACK_PROTECT, 0));
+				Item_getY(member), ALIGNMENT_GOOD, ATTACK_PROTECT, 0));
 			if (target.valid() == 0)
 				return;
 			Npc_setTarget(&target, Item_getNpcNumber(&member), 1);

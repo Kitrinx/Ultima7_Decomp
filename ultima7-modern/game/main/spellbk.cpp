@@ -267,16 +267,24 @@ uint8_t Spellbook::handle(MouseState *event)
 		}
 	}
 	if (PickingItem == 0) {
-		if (bookmark.handle(event) && selectedSpell / 8 != page) {
+		if ((result = bookmark.handle(event)) == GUMP_HANDLED)
+			return result;
+		if (result && selectedSpell / 8 != page) {
 			turnTo(selectedSpell / 8);
 			return GUMP_HANDLED;
-		} else if (next.isVisible() && next.handle(event) == BUTTON_CLICKED) {
-			if (page < 8) {
+		}
+		if (next.isVisible()) {
+			if ((result = next.handle(event)) == GUMP_HANDLED)
+				return result;
+			if (result == BUTTON_CLICKED && page < 8) {
 				turnTo(page + 1);
 				return GUMP_HANDLED;
 			}
-		} else if (previous.isVisible() && previous.handle(event) == BUTTON_CLICKED) {
-			if (page > 0) {
+		}
+		if (previous.isVisible()) {
+			if ((result = previous.handle(event)) == GUMP_HANDLED)
+				return result;
+			if (result == BUTTON_CLICKED && page > 0) {
 				turnTo(page - 1);
 				return GUMP_HANDLED;
 			}
@@ -284,6 +292,8 @@ uint8_t Spellbook::handle(MouseState *event)
 		for (int16_t i = 0; i < 8; ++i) {
 			if (spells[i]->isVisible()) {
 				if (result = spells[i]->handle(event)) {
+					if (result == GUMP_HANDLED)
+						return result;
 					if (page * 8 + i != selectedSpell) {
 						selectedSpell = page * 8 + i;
 						int16_t markerX, markerY;

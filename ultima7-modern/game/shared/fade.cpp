@@ -58,7 +58,8 @@ int16_t Fade::advance()
 {
 	int16_t i;
 
-	if (steps-- != 0) {
+	if (steps != 0) {
+		steps--;
 		for (i = 0; i < size; i++) {
 			if (!active[i])
 				continue;

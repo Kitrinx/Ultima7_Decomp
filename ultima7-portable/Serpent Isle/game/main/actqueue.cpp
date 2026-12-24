@@ -21,8 +21,6 @@
 #include "vidmode.h"
 #include "bltshape.h"
 
-#define ACTION_SLOTS    90
-
 inline ActionScheduler::ActionScheduler() : DataNode()
 {
 	count = 0;
@@ -121,6 +119,7 @@ void ActionScheduler::reset()
 		ActionTable = entries;
 		for (i = 0; i < ACTION_SLOTS; i++)
 			entries[i].clear();
+		entries[0].target.off = 0;      /* never set, but run when the queue is full: no item, as in DOS */
 	} else {
 		for (i = 0; i < ACTION_SLOTS; i++)
 			entries[i].release();
@@ -211,6 +210,8 @@ void ActionScheduler::collect()
 		if (entries[current].marked(ACTION_CANCELLED)) {
 			unlink(current);
 			entries[current].release();
+			StraySpotX = 0xb7b8 + current * 10;     /* the slot's address and the code segment */
+			StraySpotY = 0xc5f;
 			count--;
 		}
 		current = next;
@@ -245,6 +246,8 @@ void ActionScheduler::reschedule(uint8_t current)
 	if (!entries[current].dueNext(ActionQueueTime)) {
 		unlink(current);
 		link(current);
+		StraySpotX = entries[current].previous << 8;    /* link's locals and the queue's address */
+		StraySpotY = 0x11c;
 	}
 }
 
@@ -402,11 +405,9 @@ int16_t GetActionCount()
 	return ActionQueue.count;
 }
 
-int16_t IsActionQueueRoom()
+uint8_t IsActionQueueRoom()
 {
-	if (ActionQueue.count < ACTION_SLOTS - 16)
-		return 1;
-	return 0;
+	return ActionQueue.count < ACTION_SLOTS - 16;
 }
 
 extern "C" void ResetActqueueGlobals(void)

@@ -53,9 +53,7 @@
 #include "slider.h"
 #include "view.h"
 
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
-#define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
+#define TYPE_CLASS(p) (gItemTypeInfo[(p).type()].typeClass)
 #define IS_CLASS(p, f) ((char) (TYPE_CLASS(p) == (f)))
 
 /* a dialog that asks for a number */
@@ -291,7 +289,7 @@ unsigned char DisplayItemDialog(objref obj, unsigned char stats)
 		if (n > 8)
 			n = 7;
 		dialog->moveTo(PaperdollPositions[n]->x + 3, PaperdollPositions[n]->y + 3);
-	} else if (IS_CLASS(ITEM(obj.off), TYPE_CLASS_HUMAN)) {
+	} else if (IS_CLASS(obj, TYPE_CLASS_HUMAN)) {
 		doll = new InventoryGump(NPCRef(obj));
 		if (!doll)
 			return 0;
@@ -300,7 +298,7 @@ unsigned char DisplayItemDialog(objref obj, unsigned char stats)
 		if (n > 8)
 			n = 7;
 		dialog->moveTo(PaperdollPositions[n]->x, PaperdollPositions[n]->y);
-		int who = GetGroupLeader(1);
+		int who = GetGroupLeader(ALIGNMENT_GOOD);
 		if (who != -1) {
 			objref npc;
 
@@ -308,7 +306,7 @@ unsigned char DisplayItemDialog(objref obj, unsigned char stats)
 			if (npc == obj)
 				doll->protectButton.setFrame(1);
 		}
-	} else if (IS_CLASS(ITEM(obj.off), TYPE_CLASS_SPELLBOOK)) {
+	} else if (IS_CLASS(obj, TYPE_CLASS_SPELLBOOK)) {
 		book = new Spellbook(obj);
 		if (!book)
 			return 0;
@@ -432,7 +430,7 @@ void DragItem(Panel *from, MouseState *state)
 		drag.drag(state);
 	}
 	node = 0;
-	quantity = IS_CLASS(ITEM(obj.off), TYPE_CLASS_QUANTITY);
+	quantity = IS_CLASS(obj, TYPE_CLASS_QUANTITY);
 	while (List_stepForward(&OpenItemDialogsList, (DoubleLink **) &node)) {
 		result = node->dialog->handle(GetLastMouseState());
 		if (result == GUMP_NO_DROP) {
@@ -626,7 +624,7 @@ unsigned char HandleItemDialogClick(MouseState *state, objref *out)
 			dialog->Control::show();
 			dialog->drag(state);
 			dialog->dragging = 0;
-			if (IS_CLASS(ITEM(moved.off), TYPE_CLASS_HUMAN)) {
+			if (IS_CLASS(moved, TYPE_CLASS_HUMAN)) {
 				int n = GetPartyMemberIndex(&NPCRef(moved));
 
 				if (n > 8)
@@ -649,7 +647,7 @@ unsigned char HandleItemDialogClick(MouseState *state, objref *out)
 			member = node->dialog->object();
 			GumpNode *found;
 			if (GetPartySize() > 1) {
-				who = GetGroupLeader(1);
+				who = GetGroupLeader(ALIGNMENT_GOOD);
 				if (who != -1) {
 					GetNpcIbo(&npc, who);
 					found = GetOpenItemDialogListNode(npc, 0);
@@ -661,8 +659,8 @@ unsigned char HandleItemDialogClick(MouseState *state, objref *out)
 			}
 			break;
 		case GUMP_CLEAR_LEADER:
-			ClearGroupLeader(1);
-			ReleaseProtectors(1, -1);
+			ClearGroupLeader(ALIGNMENT_GOOD);
+			ReleaseProtectors(ALIGNMENT_GOOD, -1);
 			break;
 		case GUMP_CAST_SPELL:
 			objref caster;
@@ -767,9 +765,9 @@ void ShowItemNameCaption(objref obj, MouseState *state)
 	if (obj.valid()) {
 		x = MouseState_getX(state);
 		y = state->y;
-		shape = TYPE(ITEM(obj.off));
-		frame = FRAME(ITEM(obj.off));
-		counted = IS_CLASS(ITEM(obj.off), TYPE_CLASS_QUANTITY);
+		shape = obj.type();
+		frame = obj.frame();
+		counted = IS_CLASS(obj, TYPE_CLASS_QUANTITY);
 		if (counted)
 			quantity = Item_getQuantity(&obj);
 		else

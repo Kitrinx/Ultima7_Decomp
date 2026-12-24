@@ -32,6 +32,9 @@ void SetDrawTargetViewport() { DrawTarget = &Viewport; }
 int16_t ShapeManager_getFrameCount(ShapeManager *shapes, int16_t shape)
 {
 	shapes->find(shape);
+	/* a missing shape's header read as all ones on DOS */
+	if (shapes->cur == 0)
+		return (0xffff >> 2) - 1;
 	if (IsTileShape(shape)) {
 		return shapes->cur->size >> 6;
 	} else {
@@ -201,8 +204,8 @@ void ShapeManager_drawItem(ShapeManager *shapes, int16_t x, int16_t y, objref it
 	} else {
 		translation = 0;
 	}
-	ShapeManager_draw(shapes, destination, x, y, ITEM(item.off)->typeFrame & 0x3ff,
-		(ITEM(item.off)->typeFrame & 0x7c00) >> 10, 0, translation);
+	ShapeManager_draw(shapes, destination, x, y, item.type(),
+		item.frame(), 0, translation);
 }
 
 extern "C" void ResetBltshapeGlobals(void)

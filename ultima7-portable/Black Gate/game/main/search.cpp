@@ -20,7 +20,7 @@
 #define HAS_FLAG(s, f) ((uint8_t) ((CLASS_FLAGS(s) & (f)) != 0))
 #define NPC_FLAG(r, f) ((uint8_t) ((GetNpcBufferForIbo(r)->status & (f)) != 0))
 
-inline int16_t HasQuality(objref *r) { return (uint8_t)Item_hasQuality(r); }
+inline int16_t HasQuality(objref *r) { return Item_hasQuality(r); }
 
 inline uint8_t FoundEquipped(AreaSearch *p)
 {
@@ -76,20 +76,20 @@ int8_t FindItemInContainer(AreaSearch *search, objref container, int16_t flags, 
 int16_t StepContainerSearch(AreaSearch *search)
 {
 	if ((search->flags & 0x100) || search->firstStep != 0) {
-		search->current.off = *(int16_t *) ITEM(search->current.off);
+		search->current.off = *(int16_t *) search->current.ptr();
 	} else {
-		int16_t current = search->current.off;
+		objref current = search->current.off;
 		objref child = GetContainedItem(&search->current);
 
 		search->current.off = child.off;
 		if (!IS_VALID(search->current.off))
-			search->current.off = *(int16_t *) ITEM(current);
-		while (!IS_VALID(search->current.off) && IsContained((objref *)&current) &&
-			Item_getContainer((objref *)&current) != search->container.off) {
-			objref outer = Item_getContainer((objref *)&current);
+			search->current.off = *(int16_t *) current.ptr();
+		while (!IS_VALID(search->current.off) && IsContained(&current) &&
+			Item_getContainer(&current) != search->container.off) {
+			objref outer = Item_getContainer(&current);
 
-			current = outer.off;
-			search->current.off = *(int16_t *) ITEM(current);
+			current = outer;
+			search->current.off = *(int16_t *) current.ptr();
 		}
 	}
 	search->firstStep = 0;
@@ -100,7 +100,7 @@ void StepAreaSearch(AreaSearch *search) { search->next(); }
 
 /* Steps the search to its next match. Flags: 1 only equipped items, 2 none equipped, 4 only NPCs,
  * 8 only NPCs not dead, 0x10 include types of class flag 0x400, 0x20 include items whose quality
- * flag 1 is set (0x40 for party members), 0x80 include transparent types, 0x100 stay on a
+ * flag 1 is set (0x40 for party members), 0x80 include click-through types, 0x100 stay on a
  * container's top level. */
 int8_t FindItem(AreaSearch *search)
 {
@@ -115,11 +115,11 @@ int8_t FindItem(AreaSearch *search)
 		if (!IS_VALID(search->current.off))
 			return 0;
 		ref = search->current.off;
-		typeFrame = ITEM(search->current.off)->typeFrame;
+		typeFrame = search->current.ptr()->typeFrame;
 		if (search->type != -1 && (uint16_t)(search->type) != typeFrame.type())
 			continue;
 		/* A byte compare, as Borland made it, so qualities over 127 match. */
-		if (search->quality != (int8_t) -1 && (!(uint8_t)Item_hasQuality(&search->current) ||
+		if (search->quality != (int8_t) -1 && (!Item_hasQuality(&search->current) ||
 			Item_getQuality(&search->current) != (uint8_t)search->quality))
 			continue;
 		if (search->frame != 255 && typeFrame.frame() != (uint16_t)(search->frame))
@@ -141,13 +141,13 @@ int8_t FindItem(AreaSearch *search)
 			} else if (!(search->flags & 0x20))
 				continue;
 		}
-		if (!(search->flags & 0x80) && (int8_t) gItemTypeInfo[typeFrame.type()].transparent)
+		if (!(search->flags & 0x80) && (int8_t) gItemTypeInfo[typeFrame.type()].clickThrough)
 			continue;
 		return 1;
 	}
 }
 
-int8_t FindNearestItem(AreaSearch *search, Loc x, Loc y, int16_t radius, int16_t flags, int16_t type, int8_t quality,
+uint8_t FindNearestItem(AreaSearch *search, Loc x, Loc y, int16_t radius, int16_t flags, int16_t type, int8_t quality,
 	int16_t frame)
 {
 	int16_t best = 0;
@@ -229,8 +229,8 @@ objref FindItemInChunkLists(int16_t type, int8_t quality, int16_t frame)
 			for (x = 0; x < 16; x++) {
 				ref = ChunkItemLists[i][y][x];
 				/* ref never advances, so a miss here loops forever */
-				while (((int8_t) (ref.off != 0))) {
-					typeFrame = ITEM(ref.off)->typeFrame;
+				while (ref.valid()) {
+					typeFrame = ref.ptr()->typeFrame;
 					if ((type == -1 || typeFrame.type() == (uint16_t)type) &&
 						(quality == (int8_t) -1 || (HasQuality(&ref) && Item_getQuality(&ref) == (uint8_t)quality)) &&
 						(frame == 255 || typeFrame.frame() == (uint16_t)frame))

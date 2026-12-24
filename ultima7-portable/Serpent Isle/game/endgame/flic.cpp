@@ -1,4 +1,4 @@
-/* Black Gate ENDGAME.EXE: flic.c, with flicbrun.asm, flicdlta.asm and flicclr.asm. */
+/* Serpent Isle INTRO.EXE and ENDGAME.EXE: flic.c, with flicbrun.asm, flicdlta.asm and flicclr.asm. */
 
 #include "u7port.h"
 #include "arena.h"

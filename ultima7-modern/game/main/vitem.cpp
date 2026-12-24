@@ -25,15 +25,12 @@
 #include "mapview.h"
 #include "maps.h"
 #include "eggspawn.h"
+#include "item.h"
+#include "combmode.h"
 
-#define ITEM(r) ((struct ItemRecord *) ItemAt((r).off))
-#define TYPE(p) Item_shape(RecordItem(p))
-#define TYPE_CLASS(p) (ShapeInfo(TYPE(p))->typeClass)
-#define IS_CLASS(r, c) ((int8_t) (TYPE_CLASS(ITEM(r)) == (c)))
-#define IS_VALID(n) ((int8_t) ((n) != 0))
-#define NPC(r) GetNpcBufferForIbo(r)
-#define CUR_SCHED(r) (NPC(r)->schedules[NPC(r)->currentSchedule])
-#define IS_NPC(r) ((int8_t) ((ItemTypeClassFlags[TYPE_CLASS(ITEM(r))] & CLASS_NPC) != 0))
+#define TYPE_CLASS(p) (ShapeInfo((p).type())->typeClass)
+#define IS_CLASS(r, c) ((int8_t) (TYPE_CLASS(r) == (c)))
+#define IS_NPC(r) ((int8_t) ((ItemTypeClassFlags[TYPE_CLASS(r)] & CLASS_NPC) != 0))
 
 /* How far a lies past b, counting forward round the map. */
 inline Coord ForwardDelta(const Coord &a, const Coord &b)
@@ -48,8 +45,6 @@ struct IfixEntry {
 	uint16_t typeFrame;
 };
 
-extern int16_t ChunkItemLists[4][16][16];
-
 /* One of four cached U7IFIX region files, reused oldest first. */
 struct IfixCache : VoodooFlex {
 	uint8_t chunk;
@@ -58,15 +53,7 @@ struct IfixCache : VoodooFlex {
 	void markUsed();
 };
 
-extern int16_t FindRegionSlot(Loc, Loc);
-extern objref GetContainedItem(objref *);
-extern int8_t Item_spillContents(objref *ref);
-extern int8_t Item_delete(objref *ref);
 extern "C" void Egg_activate(objref, uint8_t);
-extern uint8_t Item_getQuality(objref *ref);
-extern void Item_setQuality(objref *, int8_t);
-extern uint8_t CreateItem(objref *, TypeFrame);
-extern uint8_t CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int16_t);
 
 char *IfixFileFormat = "u7ifix%02x";
 char *IfixFilePattern = "u7ifix*.";
@@ -142,7 +129,7 @@ static int8_t HasFixedItems(int16_t slot, int16_t cx, int16_t cy)
 {
 	objref ref;
 
-	for (ref = ChunkItemLists[slot][cy][cx]; IS_VALID(ref.off); ref = ref.next())
+	for (ref = ChunkItemLists[slot][cy][cx]; ref.valid(); ref = ref.next())
 		if (IS_CLASS(ref, TYPE_CLASS_NONE) || IS_CLASS(ref, TYPE_CLASS_BUILDING)
 			|| (uint8_t)(GetItemZAndStuff(&ref).flags & 8))
 			return 1;
@@ -168,23 +155,23 @@ void LoadChunkItems(Coord x, Coord y, WorldView *map)
 	if (ReloadingTerrain && (slot == 255 || HasFixedItems(slot, cx, cy)))
 		return;
 	if (slot != 255 && !ReloadingTerrain)
-		for (ref = ChunkItemLists[slot][cy][cx]; IS_VALID(ref.off); ref = ref.next()) {
+		for (ref = ChunkItemLists[slot][cy][cx]; ref.valid(); ref = ref.next()) {
 			if (IS_CLASS(ref, TYPE_CLASS_EGG) && RemoteViewActive == 0) {    /* an egg */
 				objref egg = ref;
 
-				if ((int8_t)Egg_rollChance((EggRecord *) ItemAt(ITEM(egg)->data.extra)))
+				if ((int8_t)Egg_rollChance((EggRecord *) ItemAt(egg.ptr()->data.extra)))
 					Egg_activate(egg, 0);
 			}
 			if (IS_NPC(ref)) {
 				npc = ref;
 				if (!IsDead(&npc) && NPC(&npc)->workType == WORK_COMBAT) {
 					/* evil or chaotic */
-					if ((alignment = (uint8_t) ((NPC(&npc)->status & 0x18) >> 3)) == 2 || alignment == 3) {
+					if ((alignment = (uint8_t) ((NPC(&npc)->status & 0x18) >> 3)) == ALIGNMENT_EVIL || alignment == ALIGNMENT_CHAOTIC) {
 						uint8_t oldMode = Item_getQuality(&npc);
 
 						Npc_setSchedule(&npc, WORK_COMBAT);
 						CUR_SCHED(&npc).state = 1;
-						if (oldMode == 7)
+						if (oldMode == ATTACK_FLEE)
 							Item_setQuality(&npc, oldMode);
 					}
 				}
@@ -266,8 +253,8 @@ void RemoveContents(objref container)
 		if ((uint8_t)(GetItemZAndStuff(&search.current).flags & 8))
 			ref = search.current;
 		FindItem(&search);
-		if (IS_VALID(ref.off)) {
-			if (IS_VALID(GetContainedItem(&ref).off)) {
+		if (ref.valid()) {
+			if (GetContainedItem(&ref).valid()) {
 				again = 1;
 				Item_spillContents(&ref);
 			}
@@ -293,7 +280,7 @@ void UnloadChunk(Coord x, Coord y)
 		if (slot == 255)
 			return;
 		item = ChunkItemLists[slot][cy][cx];
-		while (IS_VALID(item.off)) {
+		while (item.valid()) {
 			cur = item;
 			item = item.next();
 			if (!(IS_CLASS(cur, TYPE_CLASS_NONE) || IS_CLASS(cur, TYPE_CLASS_BUILDING)
@@ -303,8 +290,8 @@ void UnloadChunk(Coord x, Coord y)
 				DetachItem(cur.off);
 				cur.off = 0;
 			}
-			if (IS_VALID(cur.off)) {
-				if (IS_VALID(GetContainedItem(&cur).off))
+			if (cur.valid()) {
+				if (GetContainedItem(&cur).valid())
 					RemoveContents(cur);
 				Item_delete(&cur);
 			}

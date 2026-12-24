@@ -27,6 +27,7 @@
 #include "voice.h"
 #include "convmgr.h"
 #include "u7point.h"
+#include "typelist.h"
 
 struct View;
 struct ConversationObject;
@@ -377,19 +378,19 @@ unsigned char OpenBook(int type)
 
 	ConversationShown = 1;
 	switch (type) {
-	case 797:
+	case TYPE_SCROLL:
 		type = 2;
 		shape = 49;
 		break;
-	case 642:
+	case TYPE_BOOK:
 		type = 3;
 		shape = 27;
 		break;
-	case 707:
+	case TYPE_SERPENT_SCROLL:
 		type = 5;
 		shape = 49;
 		break;
-	case 705:
+	case TYPE_SERPENT_BOOK:
 		type = 6;
 		shape = 27;
 		break;

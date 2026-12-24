@@ -7,14 +7,6 @@
 #include <new>
 #include "systimer.h"
 
-struct Stopwatch {
-	int8_t running;
-	int32_t startTime;
-	int32_t total;
-	Stopwatch() { total = startTime = 0; }
-	void start() { total = 0; startTime = TickCount; running = 1; }
-};
-
 uint32_t FrameTimeTotal = 0;
 uint32_t FrameCount = 0;
 

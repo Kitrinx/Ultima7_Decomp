@@ -50,4 +50,27 @@ extern AmmoTable AmmoRecords;
 extern uint8_t AmmoCount;
 extern ShapeLookup AmmoLookup;
 
+/* An index into AmmoRecords; 0 is no ammunition. */
+struct AmmoRef {
+	int16_t index;
+	AmmoRef() {}
+	AmmoRef(int16_t n) { index = n; }
+	void operator=(int16_t n) { index = n; }
+	uint8_t isNull() { return index == 0; }
+	AmmoRecord *operator->() { return AmmoRecords.get(index); }
+	uint8_t passesBlockers() { return AmmoRecords.get(index)->passesBlockers; }
+	uint8_t removeOnStop() { return AmmoRecords.get(index)->removeOnStop; }
+	uint8_t keepOnStop() { return AmmoRecords.get(index)->keepOnStop; }
+	uint8_t damageType() { return AmmoRecords.get(index)->damageType; }
+	uint8_t explodes() { return AmmoRecords.get(index)->explodes; }
+	uint8_t sleep() { return AmmoRecords.get(index)->sleep; }
+	uint8_t charm() { return AmmoRecords.get(index)->charm; }
+	uint8_t curse() { return AmmoRecords.get(index)->curse; }
+	uint8_t poison() { return AmmoRecords.get(index)->poison; }
+	uint8_t paralyze() { return AmmoRecords.get(index)->paralyze; }
+	uint8_t drainMana() { return AmmoRecords.get(index)->drainMana; }
+	uint8_t drainHealth() { return AmmoRecords.get(index)->drainHealth; }
+	uint8_t noDamage() { return AmmoRecords.get(index)->noDamage; }
+};
+
 #endif

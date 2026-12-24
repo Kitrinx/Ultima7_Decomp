@@ -22,14 +22,12 @@
 #include "npcref.h"
 #include "party.h"
 #include "weapons.h"
+#include "typelist.h"
 
 /* runs a usable: the number follows as a word */
 #define SCRIPT_USABLE   85
 
 int SpeechTrack;
-
-/* the one NPC shape Armageddon leaves standing */
-#define SPARED_TYPE         318
 
 extern unsigned char ArmageddonDone;
 
@@ -237,7 +235,7 @@ void UC_Armageddon(void)
 	for (i = 1; i <= NPC_COUNT; i++) {
 		GetNpcIbo(&r, i);
 		type = r.type();
-		if (type != SPARED_TYPE) {
+		if (type != TYPE_BATLIN) {
 			Item_setFrame(&r, 13);
 			Item_setHitPoints(&r, -10);
 			ChangeStatus(&r, 0, NPC_DEAD);

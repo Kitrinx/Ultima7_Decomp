@@ -118,6 +118,12 @@ void MissileFile::load(char *directory)
 	int16_t file = OpenFileOrFail(BuildPath(directory, MissTracFileName, 0));
 	DosRead(file, -INT32_C(1), (int32_t)sizeof MissileTrackers, MissileTrackers);
 	DosClose(file);
+	for (int16_t i = 0; i < MISSILE_COUNT; i++) {
+		MissileTracker &tracker = MissileTrackers[i];
+		if (tracker.majorDirection > 5 || tracker.middleDirection > 5 || tracker.minorDirection > 5
+			|| tracker.initialDistance <= 0)
+			tracker.active = 0;
+	}
 }
 
 uint8_t Path::status()
@@ -416,18 +422,18 @@ uint8_t MissileTracker::update()
 				}
 				if (missile != 0)
 					Item_detach(&projectile);
-				targetHit = target.valid() && (uint8_t)IsPointInItem(target, nextX, nextY, nextZ);
+				targetHit = target.valid() && IsPointInItem(target, nextX, nextY, nextZ);
 				if (targetHit || (IsBoxBlockedAt(nextX, nextY, nextZ, 1, 1, 1)
 					&& !PartyLetsShotPass(objref(attacker.off), nextX, nextY, nextZ)) || BlockedByDoor) {
 					if (targetHit)
 						state = 1;
-					if (state != 1 && !area && !(uint8_t)IsPointInItem(attacker, nextX, nextY, nextZ)) {
+					if (state != 1 && !area && !IsPointInItem(attacker, nextX, nextY, nextZ)) {
 						state = 0;
 						if (kind != 4) {
 							FindItemInArea(&found, nextX, nextY, Coord(nextX + 7), Coord(nextY + 7),
 								4, -1, -1, 255);
 							while (found.current.valid()) {
-								if ((uint8_t)IsPointInItem(found.current, nextX, nextY, nextZ))
+								if (IsPointInItem(found.current, nextX, nextY, nextZ))
 									break;
 								FindItem(&found);
 							}
@@ -461,9 +467,11 @@ uint8_t MissileTracker::update()
 				}
 				if (state == 1 && !isReturning() && weapon != 0) {
 					if (target.valid() && target != attacker &&
-						(uint8_t)IsPointInItem(target, nextX, nextY, nextZ)) {
+						IsPointInItem(target, nextX, nextY, nextZ)) {
+						/* what the shot was aimed with, beyond the usual combat + 6; traps go without */
+						int16_t aim = objref(attacker.off).isNpc() ? damage - NPCRef(attacker.off).combat() - 6 : 0;
 						if (certain || !objref(target.off).isNpc()
-							|| RollToHit(NPCRef(attacker.off), objref(target.off), 0)) {
+							|| RollToHit(NPCRef(attacker.off), objref(target.off), aim)) {
 							int16_t weaponIndex = weapon;
 							if (WeaponRecords.get(weaponIndex)->damage != 0)
 								PlaySoundAtItem(SoundNumber(SFX_MISSILE_HIT), target);
@@ -496,7 +504,7 @@ uint8_t MissileTracker::update()
 		}
 		if (!hit && state != 2 && missile != 0) {
 			if (state == 1 && target.valid() && target != attacker &&
-				(uint8_t)IsPointInItem(target, prevX, prevY, prevZ)) {
+				IsPointInItem(target, prevX, prevY, prevZ)) {
 				ApplyWeaponHit(objref(attacker.off), objref(target.off), weapon, ammo, missile, 0);
 			} else {
 				ApplyHitAtCoords(objref(attacker.off), prevX, prevY, prevZ, weapon, ammo, missile);

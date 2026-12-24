@@ -51,7 +51,7 @@ void far UC_SetItemFrame(Value *args)
 	int item = ITEM_ARG(args - 1);
 	objref ref = item;
 
-	ref.ptr()->asTypeFrame().setFlipFrame(ARG(args - 2, 1));
+	ref.ptr()->getTypeFrame().setFlipFrame(ARG(args - 2, 1));
 }
 
 /* 0x14 */

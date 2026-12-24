@@ -52,9 +52,7 @@
 #include "u7map.h"
 #include "vstring.h"
 
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
-#define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
+#define TYPE_CLASS(p) (gItemTypeInfo[(p).type()].typeClass)
 #define IS_CLASS(p, f) ((char) (TYPE_CLASS(p) == (f)))
 
 /* sets up the dialog state once at startup; it holds no data of its own */
@@ -365,7 +363,7 @@ unsigned char HandleItemDialogClick(MouseState *state, objref *out)
 			dialog->Control::show();
 			dialog->drag(state);
 			dialog->dragging = 0;
-			if (IS_CLASS(ITEM(moved.off), TYPE_CLASS_HUMAN)) {
+			if (IS_CLASS(moved, TYPE_CLASS_HUMAN)) {
 				int n = GetPartyMemberIndex(&NPCRef(moved));
 
 				if (n > 8)
@@ -504,8 +502,8 @@ void ShowItemNameCaption(objref obj, MouseState *state)
 	if (obj.valid()) {
 		x = MouseState_getX(state);
 		y = state->y;
-		shape = TYPE(ITEM(obj.off));
-		counted = IS_CLASS(ITEM(obj.off), TYPE_CLASS_QUANTITY);
+		shape = obj.type();
+		counted = IS_CLASS(obj, TYPE_CLASS_QUANTITY);
 		if (counted)
 			quantity = Item_getQuantity(&obj);
 		else

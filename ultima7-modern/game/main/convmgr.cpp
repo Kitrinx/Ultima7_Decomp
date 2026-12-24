@@ -32,69 +32,13 @@
 #include "convmgr.h"
 #include "u7point.h"
 #include "rules.h"
+#include "typelist.h"
 
 struct View;
 struct ConversationObject;
 
-struct Rect : Point {
-	int16_t x1, y1;
-	Rect(int16_t a, int16_t b, int16_t c, int16_t d) : Point(a, b) { x1 = c; y1 = d; }
-	int16_t width() { return x1 - x + 1; }
-};
-
-struct FaceGump : Control {
-	int16_t shape;
-	char unusedWhere[8];
-	int16_t frame;
-	FaceGump(int16_t x, int16_t y);
-	FaceGump(const Rect &r);
-	void set(int16_t shape, int16_t frame, uint8_t absolute);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* the part of the answers gump that holds the answers */
-struct AnswerPane : Control {
-	char unusedLayout[11];
-	void layout();
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* the gump that lists the answers */
-struct AnswerGump : Control {
-	AnswerPane options;
-	char unusedBounds[8];
-	int16_t unusedWord;
-	AnswerGump(int16_t x0, int16_t y0, int16_t x1, int16_t y1);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-};
-
-/* a box of text lines, `width` characters each */
-struct TextBox : Control {
-	Rect r;
-	int16_t used;
-	char *text;
-	int16_t width;
-	int16_t height;
-	int8_t centered;
-	TextBox(const Rect &r, int16_t width, int16_t height);
-	~TextBox();
-	void add(char *s);
-	void moveTo(int16_t, int16_t);
-	uint8_t handle(MouseState *);
-	void draw(View *);
-	int16_t lines();
-};
-
 extern View Viewport;
-extern uint16_t &LastUsecodeFunction;
-
-#define CONVMGR_ERROR(line) AssertFail(__FILE__, line)
+extern uint16_t LastUsecodeFunction;
 
 /* faces that speak alone, in mode 4 */
 #define IS_LONE_FACE(npc) (PlayingBlackGate() ? (npc) == 277 : (npc) == 256 || (npc) > 292 && (npc) < 297)
@@ -181,6 +125,13 @@ void CloseConversationGumps(void)
 	}
 }
 
+/* Whether books 705 and scrolls 707 show in plain letters, not in the script of font 8, which
+ * Black Gate has no copy of. */
+static uint8_t ReadsStrangeScript(void)
+{
+	return PlayingBlackGate() || Npc_hasReadFlag(&AvatarRef);
+}
+
 /* save the screen and build the gumps of a mode; 0 when memory runs out */
 uint8_t OpenConversationGumps(int16_t mode)
 {
@@ -229,7 +180,7 @@ uint8_t OpenConversationGumps(int16_t mode)
 		TextBoxes[0] = new TextBox(Rect(64 + sx, 36, 206 + sx, 146), 40, 21);
 		if (!TextBoxes[0])
 			return 0;
-		if (mode == 5 && !Npc_hasReadFlag(&AvatarRef))
+		if (mode == 5 && !ReadsStrangeScript())
 			YellowTextPrinter.setFont(8);
 		else
 			YellowTextPrinter.setFont(4);
@@ -241,13 +192,13 @@ uint8_t OpenConversationGumps(int16_t mode)
 		int16_t lines = 12;
 		if (mode == 3)
 			lines = BookPageLines();
-		else if (Npc_hasReadFlag(&AvatarRef))
+		else if (ReadsStrangeScript())
 			lines = 19;
 		TextBoxes[0] = new TextBox(Rect(38 + sx, 25, 162 + sx, 158), 40, lines);
 		TextBoxes[1] = new TextBox(Rect(178 + sx, 25, 302 + sx, 158), 40, lines);
 		if (!TextBoxes[0] || !TextBoxes[1])
 			return 0;
-		if (mode == 6 && !Npc_hasReadFlag(&AvatarRef))
+		if (mode == 6 && !ReadsStrangeScript())
 			YellowTextPrinter.setFont(8);
 		else
 			YellowTextPrinter.setFont(4);
@@ -355,12 +306,8 @@ uint8_t ShowNPCFace0(int16_t npc, int16_t frame)
 		npc = 1;
 	if (ConversationMode == 0 && !OpenConversationGumps(mode))
 		ReportOutOfNearMemory();
-	if (FaceNPC[0] == npc)
-		SpeakingFace = 0;
-	else if (FaceNPC[0] == -1) {
-		FaceNPC[0] = npc;
-		SpeakingFace = 0;
-	}
+	FaceNPC[0] = npc;
+	SpeakingFace = 0;
 	/* a book or a lone face leaves this slot without gumps */
 	if (SpeakingFace < 0 || !NPCFaces[SpeakingFace] || !TextBoxes[SpeakingFace])
 		return 1;
@@ -382,12 +329,8 @@ uint8_t ShowNPCFace1(int16_t npc, int16_t frame)
 		npc = 1;
 	if (ConversationMode == 0 && !OpenConversationGumps(mode))
 		ReportOutOfNearMemory();
-	if (FaceNPC[1] == npc)
-		SpeakingFace = 1;
-	else if (FaceNPC[1] == -1) {
-		FaceNPC[1] = npc;
-		SpeakingFace = 1;
-	}
+	FaceNPC[1] = npc;
+	SpeakingFace = 1;
 	if (SpeakingFace < 0 || !NPCFaces[SpeakingFace] || !TextBoxes[SpeakingFace])
 		return 1;
 	NPCFaces[SpeakingFace]->set(npc, frame, 0);
@@ -468,21 +411,26 @@ uint8_t OpenBook(int16_t type)
 	int16_t shape;
 
 	ConversationShown = 1;
-	switch (type) {
-	case 797:
+	/* the other game's books and scrolls have the same numbers */
+	switch (type & 0x3ff) {
+	case TYPE_SCROLL:
 		type = 2;
 		shape = 49;
 		break;
-	case 642:
+	case TYPE_BOOK:
 		type = 3;
 		shape = 27;
 		break;
-	case 707:
+	case TYPE_SERPENT_SCROLL:
 		type = 5;
 		shape = 49;
 		break;
-	case 705:
+	case TYPE_SERPENT_BOOK:
 		type = 6;
+		shape = 27;
+		break;
+	default:
+		type = 3;
 		shape = 27;
 		break;
 	}
@@ -533,7 +481,7 @@ uint8_t IsOnLeftPage(void)
 void AddConversationText(char *text)
 {
 	if (SpeakingFace == -1)
-		CONVMGR_ERROR(1000);
+		AssertFail(__FILE__, 1000);
 	TextBoxes[SpeakingFace]->add(text);
 	SpeakerLineCount++;
 }
@@ -545,7 +493,7 @@ void WaitForAnswer(void)
 	MouseState m;
 
 	if (SpeakingFace == -1)
-		CONVMGR_ERROR(1017);
+		AssertFail(__FILE__, 1017);
 	AvatarFace->show();
 	ConversationAnswers->show();
 	ConversationAnswers->options.layout();

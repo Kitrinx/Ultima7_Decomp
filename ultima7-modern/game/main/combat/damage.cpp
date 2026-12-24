@@ -34,10 +34,9 @@
 #include "combmode.h"
 #include "actqueue.h"
 #include "script.h"
+#include "item.h"
 #include "rules.h"
-
-extern uint8_t Item_getQuantity(objref *ref);
-extern int8_t Item_getHitPoints(objref *ref);
+#include "typelist.h"
 
 /* Searches that answer yes or no. */
 inline uint8_t Find(AreaSearch *search, objref container, int16_t flags, int16_t type, int8_t quality, int16_t frame)
@@ -49,44 +48,6 @@ inline uint8_t Find(AreaSearch *search, Loc x, Loc y, int16_t flags, int16_t typ
 	return FindItemInArea(search, x, y, flags, type, quality, frame);
 }
 
-struct ArmorRecord {
-	int16_t type;
-	int8_t armor;
-	uint8_t unusedByte, immunities;
-	char rest[5];
-	uint8_t immuneTo(uint8_t kind) { return (immunities >> kind) & 1; }
-};
-struct WeaponRef {
-	int16_t index;
-	WeaponRef(int16_t n) { index = n; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-	uint8_t none() { return index == -1; }
-};
-struct AmmoRef {
-	int16_t index;
-	AmmoRef(int16_t n) { index = n; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-};
-struct ArmorRef {
-	int16_t index;
-	ArmorRef() {}
-	ArmorRef(int16_t n) { index = n; }
-	ArmorRecord *operator->() { return ArmorRecords.get(index); }
-};
-struct MonsterRef {
-	int16_t index;
-	MonsterRef() {}
-	MonsterRef(int16_t n) { index = n; }
-	MonsterRecord *operator->() { return MonsterRecords.get(index); }
-	uint8_t none() { return index == 0; }
-};
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int16_t);
-extern void Item_setTemporary(objref *);
-extern void Item_setHitPoints(objref *, uint8_t);
-
-extern uint8_t Item_getCharges(objref *ref);
 extern "C" void HandleNpcHit(objref, NPCRef, int8_t);
 
 uint8_t RollToWin(uint8_t attack, uint8_t defence)
@@ -105,7 +66,7 @@ extern "C" uint8_t RollToHit(NPCRef attacker, objref target, int16_t bonus)
 	if (!target.isNpc())
 		return 1;
 	if (target.multipart()) {
-		target = GetStrangeMoverTarget(target);
+		target = GetMultipartTarget(target);
 	}
 	int16_t defence = NPCRef(target).combat();
 	if (NPCRef(target).flag(NPC_PROTECTED))
@@ -172,7 +133,7 @@ int16_t FindWeaponAmmo(objref npc, int16_t weaponNumber, objref &ammo)
 					count = 0;
 			}
 		}
-		if (type == 723 /* bolt */ && FiresThreeBolts(weapon->projectile))
+		if (type == TYPE_BOLT && FiresThreeBolts(weapon->projectile))
 			count /= 3;
 		if (count == 0)
 			ammo = 0;
@@ -223,7 +184,7 @@ int16_t DealDamage(uint8_t strength, int16_t damage, int16_t type, objref target
 	int16_t total = 0;
 
 	if (target.multipart()) {
-		target = GetStrangeMoverTarget(target);
+		target = GetMultipartTarget(target);
 	}
 	if (damage == 127) {           /* always lethal, no rolls */
 		total = 127;
@@ -246,7 +207,7 @@ int16_t DealDamage(uint8_t strength, int16_t damage, int16_t type, objref target
 			do {
 				if (GetItemInSlot(target, 11) != items.current) {
 					armor = GetArmorNumber(items.current);
-					protection += armor->armor;
+					protection += armor->protection;
 					if (armor->immuneTo(kind)) {
 						PlaySoundAtItem(SoundNumber(SFX_ARMOUR_HIT), target);
 						HandleNpcHit(attacker, target, Item_getHitPoints(&target));
@@ -294,7 +255,7 @@ int16_t ReduceHealth(objref target, int16_t damage, int16_t type, objref attacke
 	AreaSearch items;
 
 	if (!target.isNpc()) {
-		if (kind == 1 && target.type() == 704 /* powder keg */ && hp != 0) {
+		if (kind == 1 && target.type() == TYPE_POWDER_KEG && hp != 0) {
 			BreakHitItem(target);
 		} else if (remaining != 0 && kind != 3 && kind != 4) {
 			if (remaining <= damage)
@@ -311,7 +272,7 @@ int16_t ReduceHealth(objref target, int16_t damage, int16_t type, objref attacke
 			return 0;
 		}
 		monster = MonsterLookup.get(target.type());
-		if (!monster.none())
+		if (!monster.isNull())
 			MonsterRecords.read(monster.index, &details);
 		else
 			FillFarBytes(&details, 25, 0);
@@ -344,11 +305,12 @@ int16_t ReduceHealth(objref target, int16_t damage, int16_t type, objref attacke
 			x = Item_getX(target) - width - size + 2 + GenerateRandomIntegerInRange(size * 2 + width - 2);
 			y = Item_getY(target) - depth - size + 2 + GenerateRandomIntegerInRange(size * 2 + depth - 2);
 			if (!Item_getZ(&target)) {
-				if (!Find(&items, x, y, 0, 912 /* blood */, 0xff, 0xff)) {
+				if (!Find(&items, x, y, 0, TYPE_BLOOD_TRAILS, 0xff, 0xff)) {
 					/* Borland rolled the frame before the flip. */
 					int16_t frame = GenerateRandomIntegerInRange(4);
 					int8_t flip = (int8_t)GenerateRandomIntegerInRange(2);
-					if (CreateItem(&blood, TypeFrame(912 | frame << 10 & 0x7c00 | (flip ? 0x8000 : 0)), x, y, 0))
+					if (CreateItem(&blood,
+						TypeFrame(TYPE_BLOOD_TRAILS | frame << 10 & 0x7c00 | (flip ? 0x8000 : 0)), x, y, 0))
 						Item_setTemporary(&blood);
 				} else {
 					/* An existing blood splat rolls its flip before its frame. */
@@ -374,7 +336,7 @@ int16_t ReduceHealth(objref target, int16_t damage, int16_t type, objref attacke
 		}
 		if (remaining < -(npc.buffer()->strength / 3)) {
 			Item_setHitPoints(&npc, remaining);
-			result = KillNpc(target, attacker);
+			result = KillNpc(target, attacker, hp);
 		} else if (remaining <= 0 && hp > 0) {
 			result = KnockOut(npc, remaining);
 			HandleNpcHit(source, npc, hp);

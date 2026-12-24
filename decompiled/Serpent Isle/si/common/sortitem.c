@@ -23,11 +23,10 @@
 #include "wihh.h"
 #include "item.h"
 #include "collide.h"
+#include "typelist.h"
 
-#define ITEM(r) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (r).off))
-#define ITEM_TYPE(r) (ITEM(r)->typeFrame & 0x3ff)
 #define FLAG(f, mask) ((unsigned char) ((f) & (mask)))
-#define IS_CLASS(r, c) ((char) (gItemTypeInfo[ITEM_TYPE(r)].typeClass == (c)))
+#define IS_CLASS(r, c) ((char) (gItemTypeInfo[(r).type()].typeClass == (c)))
 
 #define FEET_SLOT 13
 
@@ -39,14 +38,8 @@
 #define SORT_HELD_BOTH  4   /* or into both */
 #define SORT_DONE       5
 
-/* terrain that can poison an NPC walking on it, and the boots that stop it */
-#define SWAMP_TYPE      22
-#define MUCK_TYPE       67
-#define BUBBLES_TYPE    334     /* and the type after it */
+/* the boots that stop swamp poison */
 #define SWAMP_BOOTS_FRAME 6
-
-#define MIRROR_TYPE     268
-#define OTHER_MIRROR_TYPE 848
 
 /* an item's footprint: cell masks across and down, and the heights it covers */
 struct ShapeExtent {
@@ -108,7 +101,7 @@ inline unsigned HeightMask(unsigned typeFrame, int z)
 
 inline EggRecord far *EGG(objref r)
 {
-	return (EggRecord far *) MK_FP(ItemBufferSegment, ITEM(r)->data.extra);
+	return (EggRecord far *) MK_FP(ItemBufferSegment, r.ptr()->data.extra);
 }
 
 /* when an NPC and another object meet, trips the object (an egg the NPC sets off, or a harmful one) */
@@ -134,20 +127,20 @@ void far TripContactItem(void)
 		}
 		if (hit)
 			ActivateEgg(other.off);
-		else if ((unsigned char) gItemTypeInfo[ITEM_TYPE(other)].field)
+		else if ((unsigned char) gItemTypeInfo[other.type()].hazard)
 			ApplyContactEffect(npc, other);
 	}
 }
 
 void far SetItemExtent(ShapeExtent *box, objref r, unsigned char x, unsigned char y)
 {
-	unsigned typeFrame = ITEM(r)->typeFrame;
+	unsigned typeFrame = r.ptr()->typeFrame;
 
 	box->x = x;
 	box->y = y;
 	box->z = Item_getZ(&r);
-	box->xMask = (long) CellSpanMasks[GetFootprintX(typeFrame)] << (box->x - ITEM(r)->position.world.x);
-	box->yMask = (long) CellSpanMasks[GetFootprintY(typeFrame)] << (box->y - ITEM(r)->position.world.y);
+	box->xMask = (long) CellSpanMasks[GetFootprintX(typeFrame)] << (box->x - r.ptr()->position.world.x);
+	box->yMask = (long) CellSpanMasks[GetFootprintY(typeFrame)] << (box->y - r.ptr()->position.world.y);
 	box->zMask = HeightMask(typeFrame, box->z);
 	if (!ContactFound)
 		ContactItem = r;
@@ -156,14 +149,14 @@ void far SetItemExtent(ShapeExtent *box, objref r, unsigned char x, unsigned cha
 /* 1 if the object lies behind the box, 2 if in front of it, 0 if neither */
 int far CompareItemExtent(ShapeExtent *box, objref r)
 {
-	unsigned typeFrame = ITEM(r)->typeFrame;
+	unsigned typeFrame = r.ptr()->typeFrame;
 	long across, down;
 	unsigned char z;
 	unsigned mask;
 
 	z = Item_getZ(&r);
-	across = (long) CellSpanMasks[GetFootprintX(typeFrame)] << (box->x - ITEM(r)->position.world.x);
-	down = (long) CellSpanMasks[GetFootprintY(typeFrame)] << (box->y - ITEM(r)->position.world.y);
+	across = (long) CellSpanMasks[GetFootprintX(typeFrame)] << (box->x - r.ptr()->position.world.x);
+	down = (long) CellSpanMasks[GetFootprintY(typeFrame)] << (box->y - r.ptr()->position.world.y);
 	mask = HeightMask(typeFrame, z);
 	if (box->xMask <= across && box->yMask <= down && box->zMask <= mask) {
 		if (!ContactFound && (across & box->xMask) && (down & box->yMask) && (box->zMask & mask)) {
@@ -221,8 +214,8 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 	ContactFound = 0;
 	*ref = DetachedItems;
 	if (ref->valid()) {
-		if ((unsigned char)gItemTypeInfo[ITEM_TYPE(*ref)].strangeMovement)
-			OnStrangeMoverPlaced(*ref, &x, &y);
+		if ((unsigned char)gItemTypeInfo[ref->type()].multipart)
+			OnMultipartPlaced(*ref, &x, &y);
 		area = FindRegionSlot(x, y);
 		if (area != 255) {
 			tx = (x & 0xff) >> 4;
@@ -230,20 +223,20 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 			xEnd = (tx << 4) + 15;
 			yEnd = (ty << 4) + 15;
 			head = (objref *)&ChunkItemLists[area][ty][tx];
-			DetachedItems = ITEM(*ref)->next;
-			ITEM(*ref)->position.world.x = x;
-			ITEM(*ref)->position.world.y = y;
+			DetachedItems = ref->ptr()->next;
+			ref->ptr()->position.world.x = x;
+			ref->ptr()->position.world.y = y;
 			Item_setLocationKind(ref, area);
-			if (FLAG(ItemTypeClassFlags[gItemTypeInfo[ITEM_TYPE(*ref)].typeClass], CLASS_REGION))
+			if (FLAG(ItemTypeClassFlags[gItemTypeInfo[ref->type()].typeClass], CLASS_REGION))
 				Item_setRegion(ref, LoadedRegions[area]);
 			prev = 0;
-			ITEM(prev)->next = head->off;
+			prev.ptr()->next = head->off;
 			SetItemExtent(&first, *ref, xEnd, yEnd);
 			for (current.off = head->off; current.valid() && CompareItemExtent(&first, current) != 1;
 				prev = current, current = current.next())
 				;
-			ITEM(*ref)->next = current.off;
-			ITEM(prev)->next = ref->off;
+			ref->ptr()->next = current.off;
+			prev.ptr()->next = ref->off;
 			if (current.valid()) {
 				before = prev;
 				prev = current;
@@ -252,9 +245,9 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 				while (current.valid()) {
 					if (found.valid()) {
 						if (current == found) {
-							ITEM(prev)->next = ITEM(current)->next;
-							ITEM(current)->next = ref->off;
-							ITEM(before)->next = current.off;
+							prev.ptr()->next = current.ptr()->next;
+							current.ptr()->next = ref->off;
+							before.ptr()->next = current.off;
 							before = current;
 							current = prev;
 							found = 0;
@@ -275,8 +268,8 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 				}
 			}
 			prev = 0;
-			head->off = ITEM(prev)->next;
-			ITEM(prev)->next = 0;
+			head->off = prev.ptr()->next;
+			prev.ptr()->next = 0;
 			AddTypeToCollision(*ref);
 			if (ref->isNpc()) {
 				objref npc = *ref;
@@ -290,14 +283,14 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 					npc = *ref;
 					mapX = startX = GetDelta(x, CellWindowX);
 					mapY = GetDelta(y, CellWindowY);
-					typeFrame = ITEM(*ref)->typeFrame;
+					typeFrame = ref->ptr()->typeFrame;
 					width = GetFootprintX(typeFrame) + 1;
 					height = GetFootprintY(typeFrame) + 1;
 					hazard = 0;
 					for (row = 0; row < height; row++) {
 						mapX = startX;
 						for (column = 0; column < width; column++) {
-							if ((unsigned char)gItemTypeInfo[CellBuffer[mapY][mapX] & 0x3ff].field) {
+							if ((unsigned char)gItemTypeInfo[CellBuffer[mapY][mapX] & 0x3ff].hazard) {
 								hazard = 1;
 								break;
 							}
@@ -309,9 +302,9 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 					}
 					if (hazard) {
 						switch (CellBuffer[mapY][mapX] & 0x3ff) {
-						case SWAMP_TYPE:
-						case MUCK_TYPE:
-						case BUBBLES_TYPE + 1:
+						case TYPE_SWAMP:
+						case TYPE_MUCK:
+						case TYPE_SWAMP_BUBBLE:
 							if (GenerateRandomIntegerInRange(100) < 3) {
 								worn = GetItemInSlot(npc, FEET_SLOT);
 								if (!(worn.valid() && worn.frame() == SWAMP_BOOTS_FRAME
@@ -330,14 +323,14 @@ unsigned char far PlaceItem(objref *ref, CellCoord x, CellCoord y)
 			return 1;
 		}
 		if (ref->isNpc()) {
-			DetachedItems = ITEM(*ref)->next;
-			ITEM(*ref)->position.world.x = x;
-			ITEM(*ref)->position.world.y = y;
-			ITEM(*ref)->next = 0;
+			DetachedItems = ref->ptr()->next;
+			ref->ptr()->position.world.x = x;
+			ref->ptr()->position.world.y = y;
+			ref->ptr()->next = 0;
 			Item_setLocationKind(ref, 4);    /* off the map */
 			Item_setRegion(ref, GetRegionAt(x, y, CurrentMap));
-			if ((unsigned char)gItemTypeInfo[ITEM_TYPE(*ref)].strangeMovement)
-				OnStrangeMoverPlaced(*ref, &x, &y);
+			if ((unsigned char)gItemTypeInfo[ref->type()].multipart)
+				OnMultipartPlaced(*ref, &x, &y);
 			return 1;
 		}
 	}
@@ -402,7 +395,7 @@ char AreaScan::next()
 
 	while (current.valid()) {
 		if (!started)
-			current = ITEM(current)->next;
+			current = current.ptr()->next;
 		started = 0;
 		if (nextChunk()) {
 			if (GetDelta(Item_getX(current), x) >= width)
@@ -423,7 +416,7 @@ void far UpdateMirrorFrame(objref r)
 
 		x = Item_getX(r);
 		y = Item_getY(r);
-		if (ITEM_TYPE(r) == MIRROR_TYPE) {
+		if (r.type() == TYPE_FULL_LENGTH_MIRROR_EW) {
 			if (IsBoxBlockedAt(x + 2, y, 1, 2, 2, 2))
 				Item_setFrame(&r, 1);
 			else
@@ -439,7 +432,7 @@ void far UpdateMirrorFrame(objref r)
 
 inline NpcView::NpcView(objref r) : ViewRecord()
 {
-	typeFrame = ITEM(r)->typeFrame;
+	typeFrame = r.ptr()->typeFrame;
 	x = Item_getX(r);
 	y = Item_getY(r);
 	z = Item_getZ(&r);
@@ -462,8 +455,8 @@ unsigned char RenderOrder::addItem(objref r)
 			if ((char *) back - (char *) front >= sizeof(objref)) {
 				*front++ = r.off;
 				AddOccluder(r.off);
-				type = ITEM_TYPE(r);
-				if (type == MIRROR_TYPE || type == OTHER_MIRROR_TYPE) {
+				type = r.type();
+				if (type == TYPE_FULL_LENGTH_MIRROR_EW || type == TYPE_FULL_LENGTH_MIRROR_NS) {
 					UpdateMirrorFrame(r);
 				}
 				if (r.isNpc()) {
@@ -527,8 +520,8 @@ objref RenderOrder::nextItem()
 
 char far Item_crossesChunkX(objref r)
 {
-	unsigned typeFrame = ITEM(r)->typeFrame;
-	unsigned char x = ITEM(r)->position.world.x;
+	unsigned typeFrame = r.ptr()->typeFrame;
+	unsigned char x = r.ptr()->position.world.x;
 
 	return ShapeCrossesChunkX(typeFrame, x);
 }
@@ -542,8 +535,8 @@ unsigned char far ShapeCrossesChunkX(TypeFrame far &typeFrame, unsigned char x)
 
 char far Item_crossesChunkY(objref r)
 {
-	unsigned typeFrame = ITEM(r)->typeFrame;
-	unsigned char y = ITEM(r)->position.world.y;
+	unsigned typeFrame = r.ptr()->typeFrame;
+	unsigned char y = r.ptr()->position.world.y;
 
 	return ShapeCrossesChunkY(typeFrame, y);
 }
@@ -558,10 +551,10 @@ unsigned char far ShapeCrossesChunkY(TypeFrame far &typeFrame, unsigned char y)
 /* whether b hides behind a, measured from the far corner of their chunks */
 unsigned char far IsItemHiddenBehind(objref a, objref b)
 {
-	int x = ITEM(a)->position.world.x & 0xfff0;
-	int y = ITEM(a)->position.world.y & 0xfff0;
-	int otherX = ITEM(b)->position.world.x & 0xfff0;
-	int otherY = ITEM(b)->position.world.y & 0xfff0;
+	int x = a.ptr()->position.world.x & 0xfff0;
+	int y = a.ptr()->position.world.y & 0xfff0;
+	int otherX = b.ptr()->position.world.x & 0xfff0;
+	int otherY = b.ptr()->position.world.y & 0xfff0;
 	ShapeExtent box;
 
 	if ((char) (otherX - x) > 0)
@@ -580,19 +573,19 @@ unsigned char far ReleaseHeldItem(int col, int row, objref r)
 	if (row < LastChunkRow && r == ChunkNextItem[row + 1][col]) {
 		if (ChunkSortState[row + 1][col] == SORT_HELD) {
 			placed = 1;
-			ChunkNextItem[row + 1][col] = ITEM(r)->next;
+			ChunkNextItem[row + 1][col] = r.ptr()->next;
 			ChunkSortState[row + 1][col] = SORT_READY;
 		}
 	} else if (col < LastChunkColumn && r == ChunkNextItem[row][col + 1]) {
 		if (ChunkSortState[row][col + 1] == SORT_HELD) {
 			placed = 1;
-			ChunkNextItem[row][col + 1] = ITEM(r)->next;
+			ChunkNextItem[row][col + 1] = r.ptr()->next;
 			ChunkSortState[row][col + 1] = SORT_READY;
 		}
 	} else if (row < LastChunkRow && col < LastChunkColumn && r == ChunkNextItem[row + 1][col + 1]
 		&& ChunkSortState[row + 1][col + 1] == SORT_HELD_BOTH) {
 		placed = 1;
-		ChunkNextItem[row + 1][col + 1] = ITEM(r)->next;
+		ChunkNextItem[row + 1][col + 1] = r.ptr()->next;
 		ChunkSortState[row + 1][col + 1] = SORT_READY;
 		if (r == HeldItemFirst[row + 1][col]) {
 			HeldItemFirst[row + 1][col] = HeldItemSecond[row + 1][col];
@@ -747,13 +740,13 @@ unsigned char RenderOrder::build(CellCoord x0, CellCoord y0, CellCoord x1, CellC
 			cur = HeldItemFirst[row][col];
 			if (cur.valid()) {
 				mode = 1;
-				SetItemExtent(&firstBox, cur, (ITEM(cur)->position.world.x & 0xf0) + 15,
-					(ITEM(cur)->position.world.y & 0xf0) + 15);
+				SetItemExtent(&firstBox, cur, (cur.ptr()->position.world.x & 0xf0) + 15,
+					(cur.ptr()->position.world.y & 0xf0) + 15);
 				cur = HeldItemSecond[row][col];
 				if (cur.valid()) {
 					mode = 2;
-					SetItemExtent(&secondBox, cur, (ITEM(cur)->position.world.x & 0xf0) + 15,
-						(ITEM(cur)->position.world.y & 0xf0) + 15);
+					SetItemExtent(&secondBox, cur, (cur.ptr()->position.world.x & 0xf0) + 15,
+						(cur.ptr()->position.world.y & 0xf0) + 15);
 				}
 			} else
 				mode = 0;
@@ -768,7 +761,7 @@ unsigned char RenderOrder::build(CellCoord x0, CellCoord y0, CellCoord x1, CellC
 		}
 		if (!cur.valid())
 			ChunkSortState[row][col] = SORT_DONE;
-		else if (gItemTypeInfo[ITEM_TYPE(cur)].height == 0) {
+		else if (gItemTypeInfo[cur.type()].height == 0) {
 			cur = cur.next();
 			ChunkNextItem[row][col] = cur.off;
 			if (!cur.valid())
@@ -881,7 +874,7 @@ unsigned char RenderOrder::build(CellCoord x0, CellCoord y0, CellCoord x1, CellC
 				ix = (cx & 0xff) >> 4;
 				iy = (cy & 0xff) >> 4;
 				for (cur = ChunkItemLists[chunk][iy][ix]; cur.valid(); cur = cur.next())
-					if (gItemTypeInfo[ITEM_TYPE(cur)].height == 0 && !addItem(cur))
+					if (gItemTypeInfo[cur.type()].height == 0 && !addItem(cur))
 						return 0;
 			}
 			if (cx == right) {

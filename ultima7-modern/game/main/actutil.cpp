@@ -23,8 +23,7 @@
 #include "legalmov.h"
 #include "actutil.h"
 #include "rules.h"
-
-#define TYPE_OF(item) Item_shape(RecordItem(item))
+#include "typelist.h"
 
 const char PlateFrames[] = {4, 5};
 const char DeskItemFrames[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 15};
@@ -54,18 +53,18 @@ objref CreateCarriedItem(TypeFrame &wanted, objref container)
 	int16_t frame;
 	int16_t i;
 
-	if (type == 717)    /* plate */
+	if (type == TYPE_PLATE)
 		frame = PlateFrames[GenerateRandomIntegerInRange(2)];
-	else if (type == 377)   /* food item */
+	else if (type == TYPE_FOOD)
 		frame = FoodFrame(GenerateRandomIntegerInRange(17));
-	else if (type == 675) {     /* desk item */
+	else if (type == TYPE_DESK_ITEM) {
 		frame = wanted.frame();
 		for (i = 0; i < 13; i++)
 			if (DeskItemFrames[i] == frame)
 				break;
 		if (i == 13)
 			frame = DeskItemFrames[GenerateRandomIntegerInRange(13)];
-	} else if (type == 863 && !wanted.flipped())     /* kitchen items */
+	} else if (type == TYPE_KITCHEN_ITEM && !wanted.flipped())
 		frame = KitchenFrame(GenerateRandomIntegerInRange(KitchenFrameCount()));
 	else if (wanted.flipped())
 		frame = wanted.frame();
@@ -77,7 +76,7 @@ objref CreateCarriedItem(TypeFrame &wanted, objref container)
 	if (frame == 255)
 		Item_setFrame(&item, GenerateRandomIntegerInRange(ShapeManager_getFrameCount(&gShapeManager, type)));
 	else
-		Item_setFrame(&item, ClampShapeFrame(TYPE_OF(ITEM(item.off)), frame));
+		Item_setFrame(&item, ClampShapeFrame(item.type(), frame));
 	return item;
 }
 
@@ -164,7 +163,7 @@ void WakeUpNpc(objref *npc)
 	AreaSearch found;
 	uint16_t collision;
 	Coord x, y;
-	if ((uint8_t)((int8_t)Item_getHitPoints(npc) <= 0))
+	if ((uint8_t)(Item_getHitPoints(npc) <= 0))
 		return;
 	SetStatusFlags(npc, NPC_ASLEEP, 0);
 	if (!IsLive(npc))
@@ -172,7 +171,7 @@ void WakeUpNpc(objref *npc)
 	if ((uint8_t)(Item_getQualityFlags(npc) & QUALITY_BUSY))
 		ActionQueue.remove(npc->off, 1, 0);
 	FindItemInArea(&found, Item_getX(*npc), Item_getY(*npc),
-		Item_getX(*npc), Item_getY(*npc), 0, 1011, 255, 255);   /* bed */
+		Item_getX(*npc), Item_getY(*npc), 0, TYPE_BED_NS, 255, 255);
 	x = (int16_t)Item_getX(*npc) & ~15;
 	y = (int16_t)Item_getY(*npc) & ~15;
 	if (found.found()) {
@@ -189,7 +188,7 @@ void WakeUpNpc(objref *npc)
 		AddChunkToCollision(x, y);
 	} else {
 		FindItemInArea(&found, Item_getX(*npc), Item_getY(*npc),
-			Item_getX(*npc), Item_getY(*npc), 0, 696, 255, 255);    /* bed */
+			Item_getX(*npc), Item_getY(*npc), 0, TYPE_BED_EW, 255, 255);
 		if (found.found() == 0)
 			return;
 		collision = CheckMove(Item_getX(*npc), Item_getY(*npc),

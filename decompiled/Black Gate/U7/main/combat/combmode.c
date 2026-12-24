@@ -23,6 +23,7 @@
 #include "text.h"
 #include "combmode.h"
 #include "legalmov.h"
+#include "typelist.h"
 
 struct Coord {
 	int v;
@@ -45,7 +46,8 @@ struct CellCoord : Coord {
 inline unsigned char IsProtecting(objref *p) { return Item_getQuality(p) == ATTACK_PROTECT; }
 inline unsigned char IsInGroup(objref *p) { return CombatGroups.leaders[GetAlignment(p)] != -1; }
 
-int SummonTypes[10] = {528, 514, 532, 337, 501, 505, 504, 530, 517, 661};
+int SummonTypes[10] = {TYPE_SKELETON, TYPE_HEADLESS, TYPE_HARPIE, TYPE_GHOST, TYPE_CYCLOPS, TYPE_DRAKE,
+	TYPE_DRAGON, TYPE_SNAKE, TYPE_INSECTS, TYPE_MONGBAT};
 unsigned char SummonCounts[10] = {4, 4, 2, 1, 1, 1, 1, 4, 8, 3};
 unsigned char SummonOdds[10] = {50, 65, 69, 73, 77, 81, 85, 89, 95, 100};
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);
@@ -156,10 +158,10 @@ char far SummonMonsters(objref *actor)
 	objref target;
 	GetNpcIbo(&target, GetCombatTarget(actor));
 	/* skeletons rise from the ground */
-	if (CombatGroups.spawnGroup(SummonTypes[index], side == 0 ? 3 : side, count, 0, 10,
-		0, 0, SummonTypes[index] == 528 ? (char)1 : (char)0, target, 0)) {
+	if (CombatGroups.spawnGroup(SummonTypes[index], side == ALIGNMENT_NEUTRAL ? ALIGNMENT_CHAOTIC : side, count, 0, 10,
+		0, 0, SummonTypes[index] == TYPE_SKELETON ? (char)1 : (char)0, target, 0)) {
 		SpriteManager_playSpriteForItem(&gSpriteManager, *actor, 0, 0, 0, 0, 1037, 0, -1, 5);
-		if (SummonTypes[index] == 528)
+		if (SummonTypes[index] == TYPE_SKELETON)
 			PlaySfx(60, 255, 64, 0);
 		else
 			PlaySfx(67, 255, 64, 0);

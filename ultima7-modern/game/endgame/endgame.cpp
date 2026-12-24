@@ -17,34 +17,6 @@
 #include <new>
 #include <stdarg.h>
 
-/* The sound setup from serpent.cfg and the audio switches, read the way the game reads them. */
-struct SoundConfig {
-	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int16_t musicPort;
-	int16_t speechPort;
-	int16_t irq;
-	int16_t dma;
-	int8_t speechEnabled;
-	int8_t optionEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-	int8_t getSpeechEnabled() { return speechEnabled; }
-	int8_t getOptionEnabled() { return optionEnabled; }
-	int16_t getSpeechPort() { return speechPort; }
-	int16_t getIrq() { return irq; }
-	int16_t getDma() { return dma; }
-};
-
-struct AudioOptions {
-	uint8_t music, speech, effects;
-};
-
 #include "endview.h"
 #include "iff.h"
 #include "palette.h"
@@ -156,7 +128,8 @@ void ReadError()
 
 void LoadFont(View *view)
 {
-	FIND_CHUNK(DataFile, "FONT", "font1");
+	if (!FIND_CHUNK(DataFile, "FONT", "font1"))
+		ReadError();
 	FontData = FarAllocate(DataFile.chunk.size, 0, "Out of memory.");
 	DataFile.readChunk(FontData);
 	TextFont = new ShapeFont((int32_t) PointerToLinear(FontData));
@@ -204,7 +177,8 @@ void Yapper::load(char *name)
 	if (!Speech)
 		return;
 	release();
-	FIND_CHUNK(DataFile, "VOCF", name);
+	if (!FIND_CHUNK(DataFile, "VOCF", name))
+		return;
 	data = FarAllocate(DataFile.chunk.size, 0, "Out of memory.");
 	if (data) {
 		DataFile.readChunk(data);
@@ -489,6 +463,7 @@ static int16_t Run(int16_t argc, char **argv)
 		int16_t i = 1;
 		voice.play();
 		while (!Timer_hasFinished(&scoreTimer) || !voice.isDone()) {
+			CHECK_ESCAPE();
 			Timer_set(&frameTimer, 4);
 			flic.nextFrame();
 			flic.show(&view);
@@ -628,7 +603,7 @@ static int16_t Run(int16_t argc, char **argv)
 				offer.play();
 			if (i > 55) {
 				question.say("Perhaps you would join me in", 161, JUSTIFY_CENTER);
-				question.say("another world alltogether?", 174, JUSTIFY_CENTER);
+				question.say("another world altogether?", 174, JUSTIFY_CENTER);
 				question.say("We do have a score to settle!", 187, JUSTIFY_CENTER);
 			}
 			CopyView(&view, CurrentView);
@@ -642,6 +617,12 @@ static int16_t Run(int16_t argc, char **argv)
 		Timer_wait(&frameTimer);
 		fade.fadeToColor(&Black, 5, 0, 256);
 		FillView(ScreenView, 0);
+	}
+	/* The main menu offers the ending again once this file is there. */
+	int16_t seen = plat_file_create("static\\endgame.flg");
+	if (seen >= 0) {
+		plat_file_write(seen, "Congratulations!", 17);
+		plat_file_close(seen);
 	}
 	Cleanup(1);
 	return EXIT_SELECTOR;

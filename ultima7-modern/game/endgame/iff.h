@@ -50,8 +50,8 @@ struct IffFile {
 };
 
 /* Finds the chunk of type id carrying the eight-character name, and leaves the file just past
- * the name. */
-void FindNamedChunk(IffFile *file, const char *id, const char *name);
+ * the name; 0 when there is none. */
+int16_t FindNamedChunk(IffFile *file, const char *id, const char *name);
 
 }
 

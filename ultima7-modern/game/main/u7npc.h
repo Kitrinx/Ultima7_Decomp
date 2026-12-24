@@ -4,10 +4,22 @@
 #include "activity.h"
 #include "typefram.h"
 #include "coord.h"
+#include "datanode.h"
 
-struct NpcSaver;
+struct NpcSaver : DataNode {
+	char *name();
+	void load(char *dir);
+	void save(char *dir);
+	void refresh(char *dir);
+};
 
 #define NPC_COUNT           356
+
+/* Alignments. Good, evil and chaotic are hostile to each other, neutral to none. */
+#define ALIGNMENT_NEUTRAL   0
+#define ALIGNMENT_GOOD      1
+#define ALIGNMENT_EVIL      2
+#define ALIGNMENT_CHAOTIC   3
 
 /* NPC status bits; bits 0-2 hold the facing and bits 3-4 the alignment. */
 #define NPC_ASLEEP      0x80
@@ -100,6 +112,8 @@ void Npc_pushSchedule(objref *who, int8_t activity, int16_t x, int16_t y, int8_t
 void Npc_popSchedule(objref *who, int16_t result);
 
 NpcBuffer * GetNpcBufferForIbo(objref *ref);
+#define NPC(p) GetNpcBufferForIbo(p)
+#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 void PackNpcStats(NpcBuffer *npc, int16_t number);
 void UnpackNpcStats(NpcBuffer *npc, int16_t number);
 uint8_t Npc_getStrength(objref *ref);
@@ -107,7 +121,7 @@ uint8_t Npc_getDexterity(objref *ref);
 uint8_t Npc_getIntelligence(objref *ref);
 uint8_t Npc_getCombat(objref *ref);
 int16_t Npc_getLevel(objref *ref);
-int16_t Item_isAvatar(objref *ref);
+uint8_t Item_isAvatar(objref *ref);
 uint8_t CreateNpc(objref *ref, TypeFrame &shape, CellCoord x, CellCoord y, int16_t z);
 inline uint8_t CreateNpc(objref *ref, TypeFrame &&shape, CellCoord x, CellCoord y, int16_t z)
 {
@@ -140,6 +154,9 @@ inline int8_t IsBlocked(objref *who)
 /* Accessors for an NPC's buffer record. */
 inline uint8_t IsInParty(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_IN_PARTY) != 0; }
 inline uint8_t IsDead(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_DEAD) != 0; }
+inline uint8_t IsAsleep(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_ASLEEP) != 0; }
+inline uint8_t IsParalyzed(objref *who) { return (GetNpcBufferForIbo(who)->status & NPC_PARALYZED) != 0; }
+inline uint8_t HasOppressor(objref *who) { return GetNpcBufferForIbo(who)->oppressor != -1; }
 inline uint8_t GetAlignment(objref *who) { return (GetNpcBufferForIbo(who)->status & 0x18) >> 3; }
 inline uint8_t GetFacing(objref *who) { return GetNpcBufferForIbo(who)->status & 7; }
 inline uint8_t HasTarget(objref *who) { return GetNpcBufferForIbo(who)->primaryTarget != -1; }

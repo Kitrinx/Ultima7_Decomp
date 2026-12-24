@@ -29,17 +29,12 @@
 #include "voolook.h"
 #include "ready.h"
 #include "itemrec.h"
-
-/* the two automaton shapes; neither eats */
-#define SHAPE_AUTOMATON     747
-#define SHAPE_AUTOMATON_NPC 658
+#include "typelist.h"
 
 /* the first paperdoll shape in gumps.vga */
 #define PAPERDOLL_BASE 1523
 
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define FRAME(p) (((p)->typeFrame & 0x7c00) >> 10)
-#define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
+#define TYPE_CLASS(p) (gItemTypeInfo[(p).type()].typeClass)
 #define CLASS_FLAGS(p) (ItemTypeClassFlags[TYPE_CLASS(p)])
 
 ProportionalTextPrinter InventoryTextPrinter;
@@ -114,7 +109,8 @@ void StatsGump::update()
 		hungryIcon.show();
 	else
 		hungryIcon.hide();
-	if (NPCRef(Gump::object()).type() == SHAPE_AUTOMATON_NPC || NPCRef(Gump::object()).type() == SHAPE_AUTOMATON)
+	/* automatons do not eat */
+	if (NPCRef(Gump::object()).type() == TYPE_F_AUTOMATON || NPCRef(Gump::object()).type() == TYPE_M_AUTOMATON)
 		hungryIcon.hide();
 	hungryIcon.lock();
 	protectedIcon.unlock();
@@ -136,9 +132,9 @@ void StatsGump::update()
 		paralyzedIcon.hide();
 	paralyzedIcon.lock();
 	if (Npc_hasFreezeFlag(&AvatarRef)) {
-		if ((displayed.type() != SHAPE_AUTOMATON_NPC
-				|| displayed.type() == SHAPE_AUTOMATON_NPC && Npc_hasPetraFlag(&AvatarRef))
-				&& displayed.type() != SHAPE_AUTOMATON
+		if ((displayed.type() != TYPE_F_AUTOMATON
+				|| displayed.type() == TYPE_F_AUTOMATON && Npc_hasPetraFlag(&AvatarRef))
+				&& displayed.type() != TYPE_M_AUTOMATON
 				&& (!NPCRef(Gump::object()).isAvatar()
 					|| NPCRef(Gump::object()).isAvatar() && !Npc_hasPetraFlag(&AvatarRef))) {
 			if (Npc_packedManaLowRange(&NPCRef(Gump::object())))
@@ -193,7 +189,7 @@ void StatsGump::draw(View *target)
 		StatsTextPrinter.target = target;
 		char name[20], text[20];
 		int type = NPCRef(Gump::object()).type();
-		if (type == SHAPE_AUTOMATON)
+		if (type == TYPE_M_AUTOMATON)
 			_fstrncpy(name, GetGameText(3, 241), 19);
 		else
 			_fstrncpy(name, NPCRef(Gump::object()).buffer()->name, 19);
@@ -340,8 +336,8 @@ unsigned char ItemSlot::handle(MouseState *event)
 		} else {
 			int height, width;
 			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(carried.off)), FRAME(ITEM(carried.off)));
-			hit = gShapeManager.isCursorInBounds(TYPE(ITEM(carried.off)), FRAME(ITEM(carried.off)),
+				carried.type(), carried.frame());
+			hit = gShapeManager.isCursorInBounds(carried.type(), carried.frame(),
 				Point(x + (width >> 1), y + (height >> 1)), Point(mouseX, mouseY));
 		}
 	}
@@ -382,7 +378,7 @@ void ItemSlot::draw(View *target)
 			ShapeManager_draw(&gShapeManager, target, x, y, shape, frame, 0, 0);
 		else {
 			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(carried.off)), FRAME(ITEM(carried.off)));
+				carried.type(), carried.frame());
 			ShapeManager_drawItem(&gShapeManager, x + (width >> 1), y + (height >> 1), carried, target);
 		}
 	}
@@ -395,13 +391,13 @@ unsigned char ItemSlot::setItem(objref item, unsigned char slot, InventoryGump *
 		return 0;
 	carried = item;
 	switch (item.type()) {
-	case 583:
+	case TYPE_BED_ROLL:
 		shape = 9;
 		break;
-	case 403:
+	case TYPE_CLOTHES_BEING_MADE:
 		shape = 28;
 		break;
-	case 227:
+	case TYPE_CLOAK:
 		if (item.frame() == 0)
 			shape = 28;
 		else if (item.frame() == 1)
@@ -413,19 +409,19 @@ unsigned char ItemSlot::setItem(objref item, unsigned char slot, InventoryGump *
 		else if (item.frame() == 4)
 			shape = 164;
 		break;
-	case 383:
+	case TYPE_MAGIC_HELM:
 		if (item.frame() == 0)
 			shape = 74;
 		else if (item.frame() == 1)
 			shape = 162;
 		break;
-	case 539:
+	case TYPE_CHAIN_COIF:
 		shape = 24;
 		break;
-	case 541:
+	case TYPE_GREAT_HELM:
 		shape = 30;
 		break;
-	case 542:
+	case TYPE_CRESTED_HELM:
 		if (item.frame() == 0)
 			shape = 31;
 		else if (item.frame() == 1)
@@ -433,70 +429,70 @@ unsigned char ItemSlot::setItem(objref item, unsigned char slot, InventoryGump *
 		else if (item.frame() == 2)
 			shape = 114;
 		break;
-	case 543:
+	case TYPE_BUCKLER:
 		shape = 20;
 		break;
-	case 545:
+	case TYPE_CURVED_HEATER:
 		shape = 34;
 		break;
-	case 486:
+	case TYPE_USECODE_CONTAINER:
 		shape = 18;
 		break;
-	case 569:
+	case TYPE_LEATHER_ARMOUR:
 		shape = 57;
 		break;
-	case 570:
+	case TYPE_SCALE_ARMOUR:
 		shape = 92;
 		break;
-	case 571:
+	case TYPE_CHAIN_ARMOUR:
 		shape = 22;
 		break;
-	case 572:
+	case TYPE_WOODEN_SHIELD:
 		shape = 117;
 		break;
-	case 638:
+	case TYPE_SERPENT_ARMOUR:
 		shape = 94;
 		break;
-	case 573:
+	case TYPE_PLATE_ARMOUR:
 		shape = 85;
 		break;
-	case 419:
+	case TYPE_WHITE_BREASTPLATE:
 		shape = 140;
 		break;
-	case 490:
+	case TYPE_DUPRES_MAGIC_SHIELD:
 		shape = 141;
 		break;
-	case 729:
+	case TYPE_SHIELD_HIERARCHY:
 		shape = 142;
 		break;
-	case 836:
+	case TYPE_ANTIQUE_ARMOUR:
 		shape = 1;
 		break;
-	case 574:
+	case TYPE_LEATHER_LEGGINGS:
 		shape = 60;
 		break;
-	case 575:
+	case TYPE_CHAIN_LEGGINGS:
 		shape = 26;
 		break;
-	case 576:
+	case TYPE_PLATE_LEGGINGS:
 		shape = 87;
 		break;
-	case 578:
+	case TYPE_SPIKED_SHIELD:
 		shape = 104;
 		break;
-	case 579:
+	case TYPE_LEATHER_GLOVES:
 		shape = 47;
 		break;
-	case 580:
+	case TYPE_GAUNTLETS:
 		shape = 25;
 		break;
-	case 835:
+	case TYPE_MAGIC_GAUNTLETS:
 		shape = 70;
 		break;
-	case 584:
+	case TYPE_KIDNEY_BELT:
 		shape = 54;
 		break;
-	case 587:
+	case TYPE_LEATHER_BOOTS:
 		switch (item.frame()) {
 		case 0: shape = 58; break;
 		case 1: shape = 73; break;
@@ -507,25 +503,25 @@ unsigned char ItemSlot::setItem(objref item, unsigned char slot, InventoryGump *
 		case 6: shape = 106; break;
 		}
 		break;
-	case 609:
+	case TYPE_DECORATIVE_SHIELD:
 		shape = 37;
 		break;
-	case 663:
+	case TYPE_MAGIC_SHIELD:
 		shape = 75;
 		break;
-	case 666:
+	case TYPE_MAGIC_ARMOR:
 		shape = 2;
 		break;
-	case 677:
+	case TYPE_STOCKINGS:
 		if (item.frame() == 0)
 			shape = 152;
 		else if (item.frame() == 1)
 			shape = 153;
 		break;
-	case 686:
+	case TYPE_MAGIC_LEGGINGS:
 		shape = 72;
 		break;
-	case 1004:
+	case TYPE_LEATHER_HELM:
 		if (item.frame() == 0)
 			shape = 59;
 		else if (item.frame() == 1)
@@ -537,209 +533,209 @@ unsigned char ItemSlot::setItem(objref item, unsigned char slot, InventoryGump *
 		else if (item.frame() == 4)
 			shape = 129;
 		break;
-	case 586:
+	case TYPE_BRASS_SHIELD:
 		shape = 19;
 		break;
-	case 585:
+	case TYPE_DOOR_SHIELD:
 		shape = 38;
 		break;
-	case 640:
+	case TYPE_SERPENT_STAFF:
 		shape = 96;
 		break;
-	case 241:
+	case TYPE_STAFF:
 		shape = 105;
 		break;
-	case 698:
+	case TYPE_SHEARS:
 		shape = 98;
 		break;
-	case 701:
+	case TYPE_LIT_TORCH:
 		shape = 63;
 		break;
-	case 595:
+	case TYPE_TORCH:
 		shape = 113;
 		break;
-	case 722:
+	case TYPE_ARROW:
 		shape = 3;
 		break;
-	case 723:
+	case TYPE_BOLT:
 		shape = 132;
 		break;
-	case 474:
+	case TYPE_SLING:
 		shape = 102;
 		break;
-	case 547:
+	case TYPE_MAGIC_SWORD:
 		shape = 76;
 		break;
-	case 520:
+	case TYPE_WOOD_SWORD:
 		shape = 161;
 		break;
-	case 231:
+	case TYPE_MAGEBANE:
 		shape = 67;
 		break;
-	case 806:
+	case TYPE_DAEMON_SWORD:
 		shape = 139;
 		break;
-	case 942:
+	case TYPE_HAMMER_OF_DEDICATION:
 		shape = 138;
 		break;
-	case 535:
+	case TYPE_DRAGONSLAYER:
 		shape = 143;
 		break;
-	case 926:
+	case TYPE_SERPENT_SCEPTER:
 		shape = 144;
 		break;
-	case 549:
+	case TYPE_LIGHTNING_WHIP:
 		shape = 62;
 		break;
-	case 551:
+	case TYPE_FIRE_SWORD:
 		shape = 41;
 		break;
-	case 552:
+	case TYPE_MAGIC_AXE:
 		shape = 77;
 		break;
-	case 553:
+	case TYPE_FIREDOOM_STAFF:
 		shape = 43;
 		break;
-	case 554:
+	case TYPE_BURST_ARROW:
 		shape = 21;
 		break;
-	case 556:
+	case TYPE_MAGIC_ARROW:
 		shape = 68;
 		break;
-	case 557:
+	case TYPE_JUGGERNAUT_HAMMER:
 		shape = 53;
 		break;
-	case 558:
+	case TYPE_LUCKY_ARROW:
 		shape = 65;
 		break;
-	case 591:
+	case TYPE_SERPENT_ARROW:
 		shape = 64;
 		break;
-	case 594:
+	case TYPE_DAGGER:
 		shape = 35;
 		break;
-	case 563:
+	case TYPE_BLOWGUN:
 		shape = 12;
 		break;
-	case 564:
+	case TYPE_DAGGER_POISONED:
 		shape = 36;
 		break;
-	case 567:
+	case TYPE_SWORD_OF_DEFENCE:
 		shape = 110;
 		break;
-	case 568:
+	case TYPE_TSERAMED_ARROW:
 		shape = 101;
 		break;
-	case 589:
+	case TYPE_PITCHFORK:
 		shape = 84;
 		break;
-	case 590:
+	case TYPE_CLUB:
 		shape = 29;
 		break;
-	case 592:
+	case TYPE_SPEAR:
 		shape = 103;
 		break;
-	case 593:
+	case TYPE_THROWING_AXE:
 		shape = 111;
 		break;
-	case 597:
+	case TYPE_BOW:
 		shape = 17;
 		break;
-	case 711:
+	case TYPE_INFINITY_BOW:
 		shape = 160;
 		break;
-	case 598:
+	case TYPE_CROSSBOW:
 		shape = 32;
 		break;
-	case 599:
+	case TYPE_SWORD:
 		shape = 107;
 		break;
-	case 600:
+	case TYPE_HAMMER_2H:
 		shape = 51;
 		break;
-	case 601:
+	case TYPE_AXE_2H:
 		shape = 5;
 		break;
-	case 602:
+	case TYPE_SWORD_2H:
 		shape = 108;
 		break;
-	case 603:
+	case TYPE_HALBERD:
 		shape = 49;
 		break;
-	case 604:
+	case TYPE_GLASS_SWORD:
 		shape = 48;
 		break;
-	case 605:
+	case TYPE_BOOMERANG:
 		shape = 16;
 		break;
-	case 606:
+	case TYPE_MAGIC_BOW:
 		shape = 69;
 		break;
-	case 608:
+	case TYPE_SWORD_DECORATIVE:
 		shape = 109;
 		break;
-	case 618:
+	case TYPE_SCYTHE:
 		shape = 93;
 		break;
-	case 620:
+	case TYPE_RAKE:
 		shape = 91;
 		break;
-	case 622:
+	case TYPE_WHIP:
 		shape = 115;
 		break;
-	case 623:
+	case TYPE_HAMMER:
 		shape = 50;
 		break;
-	case 508:
+	case TYPE_WORM_HAMMER:
 		shape = 163;
 		break;
-	case 624:
+	case TYPE_PICK:
 		shape = 83;
 		break;
-	case 625:
+	case TYPE_SHOVEL:
 		shape = 100;
 		break;
-	case 626:
+	case TYPE_HOE:
 		shape = 52;
 		break;
-	case 629:
+	case TYPE_ZOT_WAND:
 		shape = 118;
 		break;
-	case 417:
+	case TYPE_MAGIC_BOLT:
 		shape = 133;
 		break;
-	case 856:
+	case TYPE_FIRE_BOLT:
 		shape = 45;
 		break;
-	case 630:
+	case TYPE_FIRE_WAND:
 		shape = 42;
 		break;
-	case 662:
+	case TYPE_FISHING_ROD:
 		shape = 44;
 		break;
-	case 659:
+	case TYPE_MACE:
 		shape = 66;
 		break;
-	case 596:
+	case TYPE_MORNING_STAR:
 		shape = 81;
 		break;
-	case 792:
+	case TYPE_MAGICIANS_WAND:
 		shape = 78;
 		break;
-	case 771:
+	case TYPE_RUDYOMS_WAND:
 		shape = 134;
 		break;
-	case 636:
+	case TYPE_SERPENT_DAGGER:
 		shape = 95;
 		break;
-	case 637:
-	case 710:
+	case TYPE_SERPENT_SWORD:
+	case TYPE_UNIQUE_SWORD:
 		shape = 97;
 		break;
-	case 994:
+	case TYPE_TONGS:
 		shape = 112;
 		break;
-	case 296:
+	case TYPE_MAGIC_RINGS:
 		switch (item.frame()) {
 		case 0: shape = 120; break;
 		case 1: shape = 122; break;
@@ -747,7 +743,7 @@ unsigned char ItemSlot::setItem(objref item, unsigned char slot, InventoryGump *
 		case 3: shape = 148; break;
 		}
 		break;
-	case 887:
+	case TYPE_RING:
 		switch (item.frame()) {
 		case 0:
 			shape = 147;
@@ -757,44 +753,44 @@ unsigned char ItemSlot::setItem(objref item, unsigned char slot, InventoryGump *
 			break;
 		}
 		break;
-	case 802:
+	case TYPE_BAG:
 		shape = 89;
 		break;
-	case 801:
+	case TYPE_BACKPACK:
 		shape = 6;
 		break;
-	case 955:
+	case TYPE_AMULET:
 		shape = 0;
 		break;
-	case 635:
+	case TYPE_SERPENT_EARRING:
 		shape = 39;
 		break;
-	case 761:
+	case TYPE_SPELLBOOK:
 		shape = 15;
 		break;
-	case 400:
-	case 402:
-	case 414:
-	case 762:
+	case TYPE_NPC_BODY_1:
+	case TYPE_DEAD_BODIES:
+	case TYPE_NPC_BODY_2:
+	case TYPE_CREATURE_BODY_2:
 		shape = 135;
 		break;
-	case 996:
+	case TYPE_BELT_OF_STRENGTH:
 		shape = 166;
 		break;
-	case 1001:
+	case TYPE_GAUNTLETS_OF_QUICKNESS:
 		shape = 167;
 		break;
-	case 990:
+	case TYPE_ERINONS_AXE:
 		shape = 168;
 		break;
-	case 1013:
+	case TYPE_HELM_OF_LIGHT:
 		shape = 169;
 		break;
 	default:
 		shape = 0;
 		break;
 	}
-	if (shape != 0 || item.type() == 955)
+	if (shape != 0 || item.type() == TYPE_AMULET)
 		shape = shape + PAPERDOLL_BASE;
 	gump->poseArms();
 	pickFrame(slot, gump);
@@ -820,9 +816,9 @@ void ItemSlot::pickFrame(unsigned char slot, InventoryGump *gump)
 	if (slot == 16) {
 		shape = 1622;
 		switch (carried.type()) {
-		case 543:
-		case 572:
-		case 578:
+		case TYPE_BUCKLER:
+		case TYPE_WOODEN_SHIELD:
+		case TYPE_SPIKED_SHIELD:
 			frame = 2;
 			break;
 		}
@@ -832,13 +828,13 @@ void ItemSlot::pickFrame(unsigned char slot, InventoryGump *gump)
 		;
 	else if (slot == 11) {
 		switch (carried.type()) {
-		case 584:
+		case TYPE_KIDNEY_BELT:
 			frame = male;
 			break;
-		case 595:
+		case TYPE_TORCH:
 			frame = 2;
 			break;
-		case 802:
+		case TYPE_BAG:
 			frame = 0;
 			break;
 		default:
@@ -878,15 +874,15 @@ void ItemSlot::pickFrame(unsigned char slot, InventoryGump *gump)
 				return;
 			}
 			switch (carried.type()) {
-			case 400:
+			case TYPE_NPC_BODY_1:
 				if (carried.frame() != 0)
 					return;
 				break;
-			case 414:
+			case TYPE_NPC_BODY_2:
 				if (carried.frame() != 0)
 					return;
 				break;
-			case 762:
+			case TYPE_CREATURE_BODY_2:
 				switch (carried.frame()) {
 				case 4:
 				case 6:
@@ -901,7 +897,7 @@ void ItemSlot::pickFrame(unsigned char slot, InventoryGump *gump)
 					shape = 0;
 					return;
 				}
-			case 402:
+			case TYPE_DEAD_BODIES:
 				if (carried.frame() != 3)
 					return;
 				shape = 0;
@@ -910,19 +906,19 @@ void ItemSlot::pickFrame(unsigned char slot, InventoryGump *gump)
 		}
 		if (slot == 0) {
 			switch (carried.type()) {
-			case 490:
-			case 543:
-			case 545:
-			case 572:
-			case 578:
-			case 585:
-			case 586:
-			case 609:
-			case 663:
-			case 729:
+			case TYPE_DUPRES_MAGIC_SHIELD:
+			case TYPE_BUCKLER:
+			case TYPE_CURVED_HEATER:
+			case TYPE_WOODEN_SHIELD:
+			case TYPE_SPIKED_SHIELD:
+			case TYPE_DOOR_SHIELD:
+			case TYPE_BRASS_SHIELD:
+			case TYPE_DECORATIVE_SHIELD:
+			case TYPE_MAGIC_SHIELD:
+			case TYPE_SHIELD_HIERARCHY:
 				break;
-			case 595:
-			case 701:
+			case TYPE_TORCH:
+			case TYPE_LIT_TORCH:
 				frame = 1;
 				break;
 			default:
@@ -933,25 +929,25 @@ void ItemSlot::pickFrame(unsigned char slot, InventoryGump *gump)
 			if ((unsigned char)ReadyRecords.get(ReadyLookup.get(carried.type()))->slot == 20
 					|| (unsigned char)ReadyRecords.get(ReadyLookup.get(carried.type()))->slot == 1) {
 				switch (carried.type()) {
-				case 417:
-				case 490:
-				case 543:
-				case 545:
-				case 554:
-				case 556:
-				case 558:
-				case 568:
-				case 572:
-				case 578:
-				case 585:
-				case 586:
-				case 591:
-				case 609:
-				case 663:
-				case 722:
-				case 723:
-				case 729:
-				case 856:
+				case TYPE_MAGIC_BOLT:
+				case TYPE_DUPRES_MAGIC_SHIELD:
+				case TYPE_BUCKLER:
+				case TYPE_CURVED_HEATER:
+				case TYPE_BURST_ARROW:
+				case TYPE_MAGIC_ARROW:
+				case TYPE_LUCKY_ARROW:
+				case TYPE_TSERAMED_ARROW:
+				case TYPE_WOODEN_SHIELD:
+				case TYPE_SPIKED_SHIELD:
+				case TYPE_DOOR_SHIELD:
+				case TYPE_BRASS_SHIELD:
+				case TYPE_SERPENT_ARROW:
+				case TYPE_DECORATIVE_SHIELD:
+				case TYPE_MAGIC_SHIELD:
+				case TYPE_ARROW:
+				case TYPE_BOLT:
+				case TYPE_SHIELD_HIERARCHY:
+				case TYPE_FIRE_BOLT:
 					shape = 0;
 					break;
 				}
@@ -998,22 +994,22 @@ void InventoryGump::initialize()
 unsigned char InventoryGump::ammoLoaded()
 {
 	if (slots[0].carried.valid()) {
-		if (slots[0].carried.type() == 597 || slots[0].carried.type() == 606) {
+		if (slots[0].carried.type() == TYPE_BOW || slots[0].carried.type() == TYPE_MAGIC_BOW) {
 			switch (slots[10].carried.type()) {
-			case 554:
-			case 556:
-			case 558:
-			case 568:
-			case 591:
-			case 722:
+			case TYPE_BURST_ARROW:
+			case TYPE_MAGIC_ARROW:
+			case TYPE_LUCKY_ARROW:
+			case TYPE_TSERAMED_ARROW:
+			case TYPE_SERPENT_ARROW:
+			case TYPE_ARROW:
 				return 1;
 			}
 		}
-		if (slots[0].carried.type() == 598) {
+		if (slots[0].carried.type() == TYPE_CROSSBOW) {
 			switch (slots[10].carried.type()) {
-			case 417:
-			case 723:
-			case 856:
+			case TYPE_MAGIC_BOLT:
+			case TYPE_BOLT:
+			case TYPE_FIRE_BOLT:
 				return 1;
 			}
 		}
@@ -1028,22 +1024,22 @@ void InventoryGump::poseArms()
 
 	if ((unsigned char)ReadyRecords.get(ReadyLookup.get(type))->slot == 20) {
 		switch (slots[0].carried.type()) {
-		case 241:
-		case 553:
-		case 589:
-		case 603:
-		case 618:
-		case 620:
-		case 625:
-		case 626:
-		case 640:
-		case 662:
+		case TYPE_STAFF:
+		case TYPE_FIREDOOM_STAFF:
+		case TYPE_PITCHFORK:
+		case TYPE_HALBERD:
+		case TYPE_SCYTHE:
+		case TYPE_RAKE:
+		case TYPE_SHOVEL:
+		case TYPE_HOE:
+		case TYPE_SERPENT_STAFF:
+		case TYPE_FISHING_ROD:
 			weaponPose = 2;
 			break;
-		case 597:
-		case 598:
-		case 606:
-		case 711:
+		case TYPE_BOW:
+		case TYPE_CROSSBOW:
+		case TYPE_MAGIC_BOW:
+		case TYPE_INFINITY_BOW:
 			weaponPose = 0;
 			break;
 		default:
@@ -1118,32 +1114,32 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 		neck.lock();
 	}
 	if (slots[1].carried.valid()) {
-		if (slots[1].carried.type() == 597 || slots[1].carried.type() == 606) {
+		if (slots[1].carried.type() == TYPE_BOW || slots[1].carried.type() == TYPE_MAGIC_BOW) {
 			quiverAmmo.unlock();
 			if (slots[10].carried.valid()) {
 				quiverAmmo.show();
 				switch (slots[10].carried.type()) {
-				case 722:
+				case TYPE_ARROW:
 					quiverAmmo.setShape(1526);
 					quiverAmmo.setFrame(0);
 					break;
-				case 568:
+				case TYPE_TSERAMED_ARROW:
 					quiverAmmo.setShape(1624);
 					quiverAmmo.setFrame(0);
 					break;
-				case 591:
+				case TYPE_SERPENT_ARROW:
 					quiverAmmo.setShape(1587);
 					quiverAmmo.setFrame(0);
 					break;
-				case 554:
+				case TYPE_BURST_ARROW:
 					quiverAmmo.setShape(1544);
 					quiverAmmo.setFrame(0);
 					break;
-				case 556:
+				case TYPE_MAGIC_ARROW:
 					quiverAmmo.setShape(1591);
 					quiverAmmo.setFrame(0);
 					break;
-				case 558:
+				case TYPE_LUCKY_ARROW:
 					quiverAmmo.setShape(1588);
 					quiverAmmo.setFrame(0);
 					break;
@@ -1153,20 +1149,20 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 			} else
 				quiverAmmo.hide();
 			quiverAmmo.lock();
-		} else if (slots[1].carried.type() == 598) {
+		} else if (slots[1].carried.type() == TYPE_CROSSBOW) {
 			quiverAmmo.unlock();
 			if (slots[10].carried.valid()) {
 				quiverAmmo.show();
 				switch (slots[10].carried.type()) {
-				case 417:
+				case TYPE_MAGIC_BOLT:
 					quiverAmmo.setShape(1656);
 					quiverAmmo.setFrame(0);
 					break;
-				case 723:
+				case TYPE_BOLT:
 					quiverAmmo.setShape(1655);
 					quiverAmmo.setFrame(0);
 					break;
-				case 856:
+				case TYPE_FIRE_BOLT:
 					quiverAmmo.setShape(1568);
 					quiverAmmo.setFrame(0);
 					break;
@@ -1187,21 +1183,21 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 		quiverAmmo.lock();
 	}
 	switch (npc.type()) {
-	case SHAPE_AUTOMATON_NPC:
+	case TYPE_F_AUTOMATON:
 		legs.setShape(Npc_isMale(&npc) ? 1537 : 1536);
 		if (Npc_hasPetraFlag(&AvatarRef))
 			legs.setFrame(Npc_getSkinColor(&AvatarRef));
 		else
 			legs.setFrame(3);
 		break;
-	case 721:
+	case TYPE_M_AVATAR:
 		legs.setShape(Npc_isMale(&npc) ? 1537 : 1536);
 		if (Npc_hasPetraFlag(&AvatarRef))
 			legs.setFrame(3);
 		else
 			legs.setFrame(Npc_getSkinColor(&AvatarRef));
 		break;
-	case SHAPE_AUTOMATON:
+	case TYPE_M_AUTOMATON:
 		legs.setShape(1537);
 		legs.setFrame(3);
 		break;
@@ -1213,8 +1209,8 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 	legs.show();
 	unsigned char part = 132;
 	switch (npc.type()) {
-	case 721:
-	case 989:
+	case TYPE_M_AVATAR:
+	case TYPE_F_AVATAR:
 		if (slots[4].male)
 			part = 128;
 		else if (Npc_hasPetraFlag(&AvatarRef))
@@ -1222,16 +1218,16 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 		else
 			part = 4;
 		break;
-	case 488:
+	case TYPE_DUPRE:
 		part = 124;
 		break;
-	case 487:
+	case TYPE_SHAMINO:
 		part = 126;
 		break;
-	case 465:
+	case TYPE_IOLO:
 		part = 125;
 		break;
-	case SHAPE_AUTOMATON_NPC:
+	case TYPE_F_AUTOMATON:
 		if (Npc_hasPetraFlag(&AvatarRef)) {
 			if (Npc_isMale(&npc))
 				part = 128;
@@ -1240,7 +1236,7 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 		} else
 			part = 137;
 		break;
-	case SHAPE_AUTOMATON:
+	case TYPE_M_AUTOMATON:
 		part = 145;
 		break;
 	default:
@@ -1271,7 +1267,7 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 	}
 	head.setShape(part + PAPERDOLL_BASE);
 	head.setFrame(npc.isAvatar() && !Npc_hasPetraFlag(&npc)
-		|| npc.type() == SHAPE_AUTOMATON_NPC && Npc_hasPetraFlag(&AvatarRef)
+		|| npc.type() == TYPE_F_AUTOMATON && Npc_hasPetraFlag(&AvatarRef)
 		? Npc_getSkinColor(&AvatarRef) * 2 : 0);
 	if (slots[4].carried.valid() && slots[4].shape != 1556)
 		head.setFrame(head.getFrame() + 1);
@@ -1281,7 +1277,7 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 	feet.show();
 	part = 7;
 	switch (npc.type()) {
-	case 721:
+	case TYPE_M_AVATAR:
 		if (Npc_hasPetraFlag(&AvatarRef))
 			part = 136;
 		else {
@@ -1298,7 +1294,7 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 			}
 		}
 		break;
-	case SHAPE_AUTOMATON_NPC:
+	case TYPE_F_AUTOMATON:
 		if (Npc_hasPetraFlag(&AvatarRef)) {
 			switch (Npc_getSkinColor(&AvatarRef)) {
 			case 0:
@@ -1314,7 +1310,7 @@ void InventoryGump::update(NPCRef npc, unsigned char male, unsigned char attach)
 		} else
 			part = 136;
 		break;
-	case SHAPE_AUTOMATON:
+	case TYPE_M_AUTOMATON:
 		part = 146;
 		break;
 	}
@@ -1442,7 +1438,7 @@ unsigned char InventoryGump::handle(MouseState *event)
 			selectedItem = slots[i].carried;
 			int height, width;
 			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(selectedItem.off)), FRAME(ITEM(selectedItem.off)));
+				selectedItem.type(), selectedItem.frame());
 			if (slots[i].shape == 0L) {
 				dragOffsetX = x - (slots[i].x + (width >> 1));
 				dragOffsetY = y - (slots[i].y + (height >> 1));
@@ -1457,7 +1453,7 @@ unsigned char InventoryGump::handle(MouseState *event)
 					objref used = 0;
 					used = slots[i].carried;
 					if (used.off != 0) {
-						if (slots[i].carried.type() == 806)
+						if (slots[i].carried.type() == TYPE_DAEMON_SWORD)
 							QueueUnequipScript((ItemId &)slots[i].carried);
 						else {
 							unsigned char previous = DialogState;
@@ -1612,15 +1608,15 @@ unsigned char InventoryGump::findSlot(unsigned char *slot, objref incoming, int 
 
 	for (i = 0; i <= 17; i++) {
 		occupied = objref(GetItemInSlot(NPCRef(Gump::object()), i));
-		if (occupied.valid() && (unsigned char)(CLASS_FLAGS(ITEM(occupied.off)) & CLASS_CONTENTS) && i != 6) {
+		if (occupied.valid() && (unsigned char)(CLASS_FLAGS(occupied) & CLASS_CONTENTS) && i != 6) {
 			if (slots[i].shape != 0) {
 				hit = gShapeManager.isCursorInBounds(slots[i].shape, slots[i].frame,
 					Point(slots[i].x, slots[i].y), Point(x, y));
 			} else {
 				int height, width;
 				gShapeManager.getFrameSize(&width, &height,
-					TYPE(ITEM(occupied.off)), FRAME(ITEM(occupied.off)));
-				hit = gShapeManager.isCursorInBounds(TYPE(ITEM(occupied.off)), FRAME(ITEM(occupied.off)),
+					occupied.type(), occupied.frame());
+				hit = gShapeManager.isCursorInBounds(occupied.type(), occupied.frame(),
 					Point(slots[i].x + (width >> 1), slots[i].y + (height >> 1)), Point(x, y));
 			}
 			distances[i] = hit ? 0 : 1000;
@@ -1652,7 +1648,7 @@ unsigned char InventoryGump::accepts(objref incoming, int x, int y)
 		return 0;
 	}
 	occupied = objref(GetItemInSlot(NPCRef(Gump::object()), slot));
-	if (occupied.valid() && (unsigned char)(CLASS_FLAGS(ITEM(occupied.off)) & CLASS_CONTENTS)) {
+	if (occupied.valid() && (unsigned char)(CLASS_FLAGS(occupied) & CLASS_CONTENTS)) {
 		int placed = TryToPlaceItem(occupied, 1, 0);
 		switch (placed) {
 		case 0:
@@ -1676,7 +1672,7 @@ unsigned char InventoryGump::accepts(objref incoming, int x, int y)
 	}
 	MarkItemOkayToTake(incoming);
 	Item_clearTemporary(&incoming);
-	unsigned char preferred = ReadyRecords.get(ReadyLookup.get(TYPE(ITEM(incoming.off))))->slot;
+	unsigned char preferred = ReadyRecords.get(ReadyLookup.get(incoming.type()))->slot;
 	PlaceItemInContainer(&incoming, object());
 	if (preferred == 20 && (slot == 1 || slot == 0)) {
 		slots[1].setItem(incoming, 20, this);

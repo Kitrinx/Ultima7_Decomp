@@ -17,6 +17,7 @@
 #include "gtimer.h"
 #include "u7ibuf.h"
 #include "u7sound.h"
+#include "npcref.h"
 #include <new>
 
 #define CONTINUOUS_SOUNDS   12
@@ -28,8 +29,6 @@ inline uint8_t ChimeDue()
 
 	return step % 10 == 0 && (uint16_t)(step / 10) <= (GameTime.getHour() + 11) % 12;
 }
-
-extern objref AvatarRef;
 
 namespace BgSound {
 
@@ -146,6 +145,9 @@ void PlayItemAmbientSound(uint16_t type, int16_t frame, int16_t dx, int16_t dy, 
 		RequestContinuousSound(11, volume, pan);
 		return;
 	}
+	/* the chime follows the game's clock, not the animation */
+	if ((type == 695 || type == 252) && ChimeDue())
+		PlaySfx(19, volume, pan, 0);
 	if (!playOneShots)
 		return;
 	switch (type) {
@@ -153,7 +155,7 @@ void PlayItemAmbientSound(uint16_t type, int16_t frame, int16_t dx, int16_t dy, 
 	case 551: case 553: case 630: case 739: case 782: case 825: case 895:
 		if (type == 739 && frame == 0)
 			break;
-		if (type == 825 && frame == 8)
+		if (type == 825 && (frame == 0 || frame == 8))
 			break;
 		if ((type == 551 || type == 553) && QuietWeapons)
 			break;
@@ -171,14 +173,12 @@ void PlayItemAmbientSound(uint16_t type, int16_t frame, int16_t dx, int16_t dy, 
 		if (frame == 1)
 			PlaySfx(GenerateRandomIntegerInRange(5) + 54, volume, pan, 0);
 		break;
-	/* grandfather clocks: tick, tock, and the chime on the hour */
+	/* grandfather clocks: tick and tock */
 	case 695: case 252:
 		if (frame == 0 && AnimationPhase == 0)
 			PlaySfx(17, volume, pan, 0);
 		else if (frame == 1 && AnimationPhase == 2)
 			PlaySfx(18, volume, pan, 0);
-		if (ChimeDue())
-			PlaySfx(19, volume, pan, 0);
 		break;
 	case 711:                       /* mill stone; its flag is never set */
 		if (frame == 0 && !MillStonePlayed)
@@ -245,6 +245,12 @@ void PlayAmbientSounds()
 	interval.start();
 }
 
+/* Holds a sound past full left or right at that side. */
+static int16_t ClampPan(int16_t pan)
+{
+	return pan < 0 ? 0 : pan > 127 ? 127 : pan;
+}
+
 void PlaySoundAt(uint8_t sound, CellCoord x, CellCoord y)
 {
 	int16_t dx, volume, dy, pan;
@@ -256,7 +262,7 @@ void PlaySoundAt(uint8_t sound, CellCoord x, CellCoord y)
 	else
 		volume = 127 - (abs(dy) * 2 + abs(dx) * 2);
 	if (volume >= 0) {
-		pan = 64 - dx * 2;
+		pan = ClampPan(64 - dx * 2);
 		PlaySfx(sound, volume, pan, 0);
 	}
 }
@@ -274,7 +280,7 @@ void PlaySoundAtItem(uint8_t sound, ItemId object)
 			volume = 127 - (abs(dy) * 2 + abs(dx) * 2);
 		if (volume < 0)
 			return;
-		pan = 64 - dx * 2;
+		pan = ClampPan(64 - dx * 2);
 	}
 	PlaySfx(sound, volume, pan, 0);
 }

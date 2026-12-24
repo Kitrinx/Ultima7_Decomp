@@ -288,7 +288,7 @@ Route::Route(objref who, Coord x, Coord y, char z, char buildPath, char avoid, i
 	destY = y;
 	destZ = z;
 	planCount = 0;
-	if (GetFootprintX(ITEM(actor.off)->asTypeFrame()) == GetFootprintY(ITEM(actor.off)->asTypeFrame()))
+	if (GetFootprintX(actor.ptr()->getTypeFrame()) == GetFootprintY(actor.ptr()->getTypeFrame()))
 		plan(0, buildPath, avoid, stepLimit, length, 0);
 	limit = *length;
 	attempts = 0;
@@ -325,8 +325,8 @@ unsigned char Route::plan(unsigned char usePath, char buildPath, char avoid, int
 	NearestPathDistance[0] = NearestPathDistance[1] = 999;
 	ready = 0;
 	RemoveTypeFromCollision(actor);
-	if (IsTypeBlockedAt(destX, destY, destZ, ITEM(actor.off)->typeFrame) || BlockedByDoor ||
-		!CanTypeMoveTo(destX, destY, destZ, ITEM(actor.off)->typeFrame & 0x3ff)) {
+	if (IsTypeBlockedAt(destX, destY, destZ, actor.ptr()->typeFrame) || BlockedByDoor ||
+		!CanTypeMoveTo(destX, destY, destZ, actor.type())) {
 		AddTypeToCollision(actor);
 		return 0;
 	}

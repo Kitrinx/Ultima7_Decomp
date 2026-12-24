@@ -32,22 +32,15 @@
 #include "itemrec.h"
 #include "dollart.h"
 #include "rules.h"
-
-/* the two automaton shapes; neither eats */
-#define SHAPE_AUTOMATON     747
-#define SHAPE_AUTOMATON_NPC 658
+#include "typelist.h"
 
 /* the first paperdoll shape in gumps.vga */
 #define PAPERDOLL_BASE 1523
 
-#define TYPE(p) Item_shape(RecordItem(p))
-#define FRAME(p) Item_frame(RecordItem(p))
-#define TYPE_CLASS(p) (ShapeInfo(TYPE(p))->typeClass)
+#define TYPE_CLASS(p) (ShapeInfo((p).type())->typeClass)
 #define CLASS_FLAGS(p) (ItemTypeClassFlags[TYPE_CLASS(p)])
 
 ProportionalTextPrinter InventoryTextPrinter;
-
-struct PointOffset { int16_t x, y; };
 
 /* where each slot sits on the male and the female paperdoll */
 const PointOffset MaleSlotOffsets[SLOT_COUNT] = {
@@ -117,7 +110,8 @@ void StatsGump::update()
 		hungryIcon.show();
 	else
 		hungryIcon.hide();
-	if (NPCRef(Gump::object()).type() == SHAPE_AUTOMATON_NPC || NPCRef(Gump::object()).type() == SHAPE_AUTOMATON)
+	/* automatons do not eat */
+	if (NPCRef(Gump::object()).type() == TYPE_F_AUTOMATON || NPCRef(Gump::object()).type() == TYPE_M_AUTOMATON)
 		hungryIcon.hide();
 	hungryIcon.lock();
 	protectedIcon.unlock();
@@ -139,9 +133,9 @@ void StatsGump::update()
 		paralyzedIcon.hide();
 	paralyzedIcon.lock();
 	if (Npc_hasFreezeFlag(&AvatarRef)) {
-		if ((displayed.type() != SHAPE_AUTOMATON_NPC
-				|| displayed.type() == SHAPE_AUTOMATON_NPC && Npc_hasPetraFlag(&AvatarRef))
-				&& displayed.type() != SHAPE_AUTOMATON
+		if ((displayed.type() != TYPE_F_AUTOMATON
+				|| displayed.type() == TYPE_F_AUTOMATON && Npc_hasPetraFlag(&AvatarRef))
+				&& displayed.type() != TYPE_M_AUTOMATON
 				&& (!NPCRef(Gump::object()).isAvatar()
 					|| NPCRef(Gump::object()).isAvatar() && !Npc_hasPetraFlag(&AvatarRef))) {
 			if (Npc_packedManaLowRange(&NPCRef(Gump::object())))
@@ -196,7 +190,7 @@ void StatsGump::draw(View *target)
 		StatsTextPrinter.target = target;
 		char name[20], text[20];
 		int16_t type = NPCRef(Gump::object()).type();
-		if (type == SHAPE_AUTOMATON)
+		if (type == TYPE_M_AUTOMATON)
 			_fstrncpy(name, GetGameText(3, 241), 19);
 		else
 			_fstrncpy(name, NPCRef(Gump::object()).buffer()->name, 19);
@@ -238,7 +232,7 @@ void StatsGump::draw(View *target)
 				break;
 			case 6:
 				textY = 72;
-				sprintf(text, GetGameText(3, 239), (int8_t)Item_getHitPoints(&NPCRef(Gump::object())));
+				sprintf(text, GetGameText(3, 239), Item_getHitPoints(&NPCRef(Gump::object())));
 				break;
 			case 8:
 				textY = 81;
@@ -343,8 +337,8 @@ uint8_t ItemSlot::handle(MouseState *event)
 		} else {
 			int16_t height, width;
 			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(carried.off)), FRAME(ITEM(carried.off)));
-			hit = gShapeManager.isCursorInBounds(TYPE(ITEM(carried.off)), FRAME(ITEM(carried.off)),
+				carried.type(), carried.frame());
+			hit = gShapeManager.isCursorInBounds(carried.type(), carried.frame(),
 				Point(x + (width >> 1), y + (height >> 1)), Point(mouseX, mouseY));
 		}
 	}
@@ -385,7 +379,7 @@ void ItemSlot::draw(View *target)
 			ShapeManager_draw(&gShapeManager, target, x, y, shape, frame, 0, 0);
 		else {
 			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(carried.off)), FRAME(ITEM(carried.off)));
+				carried.type(), carried.frame());
 			ShapeManager_drawItem(&gShapeManager, x + (width >> 1), y + (height >> 1), carried, target);
 		}
 	}
@@ -481,9 +475,9 @@ void ItemSlot::pickFrame(uint8_t slot, InventoryGump *gump)
 	if (slot == 16) {
 		shape = 1622;
 		switch (DollType(carried)) {
-		case 543:
-		case 572:
-		case 578:
+		case TYPE_BUCKLER:
+		case TYPE_WOODEN_SHIELD:
+		case TYPE_SPIKED_SHIELD:
 			frame = 2;
 			break;
 		}
@@ -493,13 +487,13 @@ void ItemSlot::pickFrame(uint8_t slot, InventoryGump *gump)
 		;
 	else if (slot == 11) {
 		switch (DollType(carried)) {
-		case 584:
+		case TYPE_KIDNEY_BELT:
 			frame = male;
 			break;
-		case 595:
+		case TYPE_TORCH:
 			frame = 2;
 			break;
-		case 802:
+		case TYPE_BAG:
 			frame = 0;
 			break;
 		default:
@@ -539,15 +533,15 @@ void ItemSlot::pickFrame(uint8_t slot, InventoryGump *gump)
 				return;
 			}
 			switch (DollType(carried)) {
-			case 400:
+			case TYPE_NPC_BODY_1:
 				if (DollFrame(carried) != 0)
 					return;
 				break;
-			case 414:
+			case TYPE_NPC_BODY_2:
 				if (DollFrame(carried) != 0)
 					return;
 				break;
-			case 762:
+			case TYPE_CREATURE_BODY_2:
 				switch (DollFrame(carried)) {
 				case 4:
 				case 6:
@@ -562,7 +556,7 @@ void ItemSlot::pickFrame(uint8_t slot, InventoryGump *gump)
 					shape = 0;
 					return;
 				}
-			case 402:
+			case TYPE_DEAD_BODIES:
 				if (DollFrame(carried) != 3)
 					return;
 				shape = 0;
@@ -571,19 +565,19 @@ void ItemSlot::pickFrame(uint8_t slot, InventoryGump *gump)
 		}
 		if (slot == 0) {
 			switch (DollType(carried)) {
-			case 490:
-			case 543:
-			case 545:
-			case 572:
-			case 578:
-			case 585:
-			case 586:
-			case 609:
-			case 663:
-			case 729:
+			case TYPE_DUPRES_MAGIC_SHIELD:
+			case TYPE_BUCKLER:
+			case TYPE_CURVED_HEATER:
+			case TYPE_WOODEN_SHIELD:
+			case TYPE_SPIKED_SHIELD:
+			case TYPE_DOOR_SHIELD:
+			case TYPE_BRASS_SHIELD:
+			case TYPE_DECORATIVE_SHIELD:
+			case TYPE_MAGIC_SHIELD:
+			case TYPE_SHIELD_HIERARCHY:
 				break;
-			case 595:
-			case 701:
+			case TYPE_TORCH:
+			case TYPE_LIT_TORCH:
 				frame = 1;
 				break;
 			default:
@@ -595,25 +589,25 @@ void ItemSlot::pickFrame(uint8_t slot, InventoryGump *gump)
 			if ((uint8_t)ReadyRecords.get(ReadyLookup.get(carried.type()))->slot == 20
 					|| (uint8_t)ReadyRecords.get(ReadyLookup.get(carried.type()))->slot == 1) {
 				switch (DollType(carried)) {
-				case 417:
-				case 490:
-				case 543:
-				case 545:
-				case 554:
-				case 556:
-				case 558:
-				case 568:
-				case 572:
-				case 578:
-				case 585:
-				case 586:
-				case 591:
-				case 609:
-				case 663:
-				case 722:
-				case 723:
-				case 729:
-				case 856:
+				case TYPE_MAGIC_BOLT:
+				case TYPE_DUPRES_MAGIC_SHIELD:
+				case TYPE_BUCKLER:
+				case TYPE_CURVED_HEATER:
+				case TYPE_BURST_ARROW:
+				case TYPE_MAGIC_ARROW:
+				case TYPE_LUCKY_ARROW:
+				case TYPE_TSERAMED_ARROW:
+				case TYPE_WOODEN_SHIELD:
+				case TYPE_SPIKED_SHIELD:
+				case TYPE_DOOR_SHIELD:
+				case TYPE_BRASS_SHIELD:
+				case TYPE_SERPENT_ARROW:
+				case TYPE_DECORATIVE_SHIELD:
+				case TYPE_MAGIC_SHIELD:
+				case TYPE_ARROW:
+				case TYPE_BOLT:
+				case TYPE_SHIELD_HIERARCHY:
+				case TYPE_FIRE_BOLT:
 					shape = 0;
 					break;
 				}
@@ -662,20 +656,20 @@ uint8_t InventoryGump::ammoLoaded()
 	if (slots[0].carried.valid()) {
 		if (DollType(slots[0].carried) == 597 || DollType(slots[0].carried) == 606) {
 			switch (DollType(slots[10].carried)) {
-			case 554:
-			case 556:
-			case 558:
-			case 568:
-			case 591:
-			case 722:
+			case TYPE_BURST_ARROW:
+			case TYPE_MAGIC_ARROW:
+			case TYPE_LUCKY_ARROW:
+			case TYPE_TSERAMED_ARROW:
+			case TYPE_SERPENT_ARROW:
+			case TYPE_ARROW:
 				return 1;
 			}
 		}
 		if (DollType(slots[0].carried) == 598) {
 			switch (DollType(slots[10].carried)) {
-			case 417:
-			case 723:
-			case 856:
+			case TYPE_MAGIC_BOLT:
+			case TYPE_BOLT:
+			case TYPE_FIRE_BOLT:
 				return 1;
 			}
 		}
@@ -690,26 +684,26 @@ void InventoryGump::poseArms()
 
 	if ((uint8_t)ReadyRecords.get(ReadyLookup.get(type))->slot == 20) {
 		switch (DollType(slots[0].carried)) {
-		case 241:
-		case 553:
-		case 589:
-		case 603:
-		case 618:
-		case 620:
-		case 625:
-		case 626:
-		case 640:
-		case 662:
+		case TYPE_STAFF:
+		case TYPE_FIREDOOM_STAFF:
+		case TYPE_PITCHFORK:
+		case TYPE_HALBERD:
+		case TYPE_SCYTHE:
+		case TYPE_RAKE:
+		case TYPE_SHOVEL:
+		case TYPE_HOE:
+		case TYPE_SERPENT_STAFF:
+		case TYPE_FISHING_ROD:
 			weaponPose = 2;
 			break;
-		case 597:
-		case 598:
-		case 606:
-		case 711:
+		case TYPE_BOW:
+		case TYPE_CROSSBOW:
+		case TYPE_MAGIC_BOW:
+		case TYPE_INFINITY_BOW:
 		/* Black Gate's sling, blowgun and shears take both hands; their look is one-handed */
-		case 474:
-		case 563:
-		case 698:
+		case TYPE_SLING:
+		case TYPE_BLOWGUN:
+		case TYPE_SHEARS:
 			weaponPose = 0;
 			break;
 		default:
@@ -789,27 +783,27 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 			if (slots[10].carried.valid()) {
 				quiverAmmo.show();
 				switch (DollType(slots[10].carried)) {
-				case 722:
+				case TYPE_ARROW:
 					quiverAmmo.setShape(1526);
 					quiverAmmo.setFrame(0);
 					break;
-				case 568:
+				case TYPE_TSERAMED_ARROW:
 					quiverAmmo.setShape(1624);
 					quiverAmmo.setFrame(0);
 					break;
-				case 591:
+				case TYPE_SERPENT_ARROW:
 					quiverAmmo.setShape(1587);
 					quiverAmmo.setFrame(0);
 					break;
-				case 554:
+				case TYPE_BURST_ARROW:
 					quiverAmmo.setShape(1544);
 					quiverAmmo.setFrame(0);
 					break;
-				case 556:
+				case TYPE_MAGIC_ARROW:
 					quiverAmmo.setShape(1591);
 					quiverAmmo.setFrame(0);
 					break;
-				case 558:
+				case TYPE_LUCKY_ARROW:
 					quiverAmmo.setShape(1588);
 					quiverAmmo.setFrame(0);
 					break;
@@ -824,15 +818,15 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 			if (slots[10].carried.valid()) {
 				quiverAmmo.show();
 				switch (DollType(slots[10].carried)) {
-				case 417:
+				case TYPE_MAGIC_BOLT:
 					quiverAmmo.setShape(1656);
 					quiverAmmo.setFrame(0);
 					break;
-				case 723:
+				case TYPE_BOLT:
 					quiverAmmo.setShape(1655);
 					quiverAmmo.setFrame(0);
 					break;
-				case 856:
+				case TYPE_FIRE_BOLT:
 					quiverAmmo.setShape(1568);
 					quiverAmmo.setFrame(0);
 					break;
@@ -853,21 +847,21 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 		quiverAmmo.lock();
 	}
 	switch (DollNpcType(npc)) {
-	case SHAPE_AUTOMATON_NPC:
+	case TYPE_F_AUTOMATON:
 		legs.setShape(Npc_isMale(&npc) ? 1537 : 1536);
 		if (DollPetraFlag(&AvatarRef))
 			legs.setFrame(DollSkinColor(&AvatarRef));
 		else
 			legs.setFrame(3);
 		break;
-	case 721:
+	case TYPE_M_AVATAR:
 		legs.setShape(Npc_isMale(&npc) ? 1537 : 1536);
 		if (DollPetraFlag(&AvatarRef))
 			legs.setFrame(3);
 		else
 			legs.setFrame(DollSkinColor(&AvatarRef));
 		break;
-	case SHAPE_AUTOMATON:
+	case TYPE_M_AUTOMATON:
 		legs.setShape(1537);
 		legs.setFrame(3);
 		break;
@@ -879,8 +873,8 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 	legs.show();
 	uint8_t part = 132;
 	switch (DollNpcType(npc)) {
-	case 721:
-	case 989:
+	case TYPE_M_AVATAR:
+	case TYPE_F_AVATAR:
 		if (slots[4].male)
 			part = 128;
 		else if (DollPetraFlag(&AvatarRef))
@@ -888,16 +882,16 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 		else
 			part = 4;
 		break;
-	case 488:
+	case TYPE_DUPRE:
 		part = 124;
 		break;
-	case 487:
+	case TYPE_SHAMINO:
 		part = 126;
 		break;
-	case 465:
+	case TYPE_IOLO:
 		part = 125;
 		break;
-	case SHAPE_AUTOMATON_NPC:
+	case TYPE_F_AUTOMATON:
 		if (DollPetraFlag(&AvatarRef)) {
 			if (Npc_isMale(&npc))
 				part = 128;
@@ -906,7 +900,7 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 		} else
 			part = 137;
 		break;
-	case SHAPE_AUTOMATON:
+	case TYPE_M_AUTOMATON:
 		part = 145;
 		break;
 	default:
@@ -939,7 +933,7 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 	}
 	head.setShape(part + PAPERDOLL_BASE);
 	head.setFrame(npc.isAvatar() && !DollPetraFlag(&npc)
-		|| DollNpcType(npc) == SHAPE_AUTOMATON_NPC && DollPetraFlag(&AvatarRef)
+		|| DollNpcType(npc) == TYPE_F_AUTOMATON && DollPetraFlag(&AvatarRef)
 		? DollSkinColor(&AvatarRef) * 2 : 0);
 	if (slots[4].carried.valid() && slots[4].shape != 1556)
 		head.setFrame(head.getFrame() + 1);
@@ -952,7 +946,7 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 	feet.show();
 	part = 7;
 	switch (DollNpcType(npc)) {
-	case 721:
+	case TYPE_M_AVATAR:
 		if (DollPetraFlag(&AvatarRef))
 			part = 136;
 		else {
@@ -969,7 +963,7 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 			}
 		}
 		break;
-	case SHAPE_AUTOMATON_NPC:
+	case TYPE_F_AUTOMATON:
 		if (DollPetraFlag(&AvatarRef)) {
 			switch (DollSkinColor(&AvatarRef)) {
 			case 0:
@@ -985,7 +979,7 @@ void InventoryGump::update(NPCRef npc, uint8_t male, uint8_t attach)
 		} else
 			part = 136;
 		break;
-	case SHAPE_AUTOMATON:
+	case TYPE_M_AUTOMATON:
 		part = 146;
 		break;
 	}
@@ -1114,7 +1108,7 @@ uint8_t InventoryGump::handle(MouseState *event)
 			selectedItem = slots[i].carried;
 			int16_t height, width;
 			gShapeManager.getFrameSize(&width, &height,
-				TYPE(ITEM(selectedItem.off)), FRAME(ITEM(selectedItem.off)));
+				selectedItem.type(), selectedItem.frame());
 			if (slots[i].shape == INT32_C(0)) {
 				dragOffsetX = x - (slots[i].x + (width >> 1));
 				dragOffsetY = y - (slots[i].y + (height >> 1));
@@ -1151,7 +1145,7 @@ uint8_t InventoryGump::handle(MouseState *event)
 					slots[10].pickFrame(10, this);
 				} else if (i == 5 && slots[5].carried.valid()) {
 					slots[8].unlock();
-					slots[7].show();
+					slots[8].show();
 					slots[7].unlock();
 					slots[7].show();
 				} else if (i == 12 && slots[12].carried.valid()) {
@@ -1187,36 +1181,35 @@ uint8_t InventoryGump::handle(MouseState *event)
 		default: return result;
 		}
 	}
-	if (PickingItem)
-		goto done;
-	if ((result = statsButton.handle(event)) != 0) {
-		switch (result) {
-		case BUTTON_CLICKED: return GUMP_STATS;
-		default: return result;
+	if (PickingItem == 0) {
+		if ((result = statsButton.handle(event)) != 0) {
+			switch (result) {
+			case BUTTON_CLICKED: return GUMP_STATS;
+			default: return result;
+			}
+		} else if ((result = combatStatsButton.handle(event)) != 0) {
+			switch (result) {
+			case BUTTON_CLICKED: return GUMP_COMBAT_STATS;
+			default: return result;
+			}
+		} else if (diskButton.isVisible() && (result = diskButton.handle(event)) != 0) {
+			switch (result) {
+			case BUTTON_CLICKED: return GUMP_SAVE_DIALOG;
+			default: return result;
+			}
+		} else if (combatButton.isVisible() && (result = combatButton.handle(event)) != 0) {
+			if (result == GUMP_HANDLED)
+				return result;
+			uint8_t combat = IsAvatarInCombat();
+			if (combat && combatButton.getFrame() == 0)
+				BreakOffCombat();
+			else if (!combat && combatButton.getFrame() == 1) {
+				BeginCombat();
+				return GUMP_REFRESH;
+			}
+			return GUMP_HANDLED;
 		}
-	} else if ((result = combatStatsButton.handle(event)) != 0) {
-		switch (result) {
-		case BUTTON_CLICKED: return GUMP_COMBAT_STATS;
-		default: return result;
-		}
-	} else if (diskButton.isVisible() && (result = diskButton.handle(event)) != 0) {
-		switch (result) {
-		case BUTTON_CLICKED: return GUMP_SAVE_DIALOG;
-		default: return result;
-		}
-	} else if (combatButton.isVisible() && (result = combatButton.handle(event)) != 0) {
-		if (result == GUMP_HANDLED)
-			return result;
-		uint8_t combat = IsAvatarInCombat();
-		if (combat && combatButton.getFrame() == 0)
-			BreakOffCombat();
-		else if (!combat && combatButton.getFrame() == 1) {
-			BeginCombat();
-			return GUMP_REFRESH;
-		}
-		return GUMP_HANDLED;
 	}
-done:
 	return hit && event->action == MOUSE_CLICK ? GUMP_MOVE : 0;
 }
 
@@ -1296,15 +1289,15 @@ uint8_t InventoryGump::findSlot(uint8_t *slot, objref incoming, int16_t x, int16
 	}
 	for (i = 0; i <= 17; i++) {
 		occupied = objref(GetItemInSlot(NPCRef(Gump::object()), i));
-		if (occupied.valid() && (uint8_t)(CLASS_FLAGS(ITEM(occupied.off)) & CLASS_CONTENTS) && i != 6) {
+		if (occupied.valid() && (uint8_t)(CLASS_FLAGS(occupied) & CLASS_CONTENTS) && i != 6) {
 			if (slots[i].shape != 0) {
 				hit = gShapeManager.isCursorInBounds(slots[i].shape, slots[i].frame,
 					Point(slots[i].x, slots[i].y), Point(x, y));
 			} else {
 				int16_t height, width;
 				gShapeManager.getFrameSize(&width, &height,
-					TYPE(ITEM(occupied.off)), FRAME(ITEM(occupied.off)));
-				hit = gShapeManager.isCursorInBounds(TYPE(ITEM(occupied.off)), FRAME(ITEM(occupied.off)),
+					occupied.type(), occupied.frame());
+				hit = gShapeManager.isCursorInBounds(occupied.type(), occupied.frame(),
 					Point(slots[i].x + (width >> 1), slots[i].y + (height >> 1)), Point(x, y));
 			}
 			distances[i] = hit ? 0 : 1000;
@@ -1336,8 +1329,8 @@ uint8_t InventoryGump::accepts(objref incoming, int16_t x, int16_t y)
 		return 0;
 	}
 	occupied = objref(GetItemInSlot(NPCRef(Gump::object()), slot));
-	if (occupied.valid() && (uint8_t)(CLASS_FLAGS(ITEM(occupied.off)) & CLASS_CONTENTS)) {
-		int16_t placed = TryToPlaceItem(occupied, 1, 0);
+	if (occupied.valid() && (uint8_t)(CLASS_FLAGS(occupied) & CLASS_CONTENTS)) {
+		int16_t placed = TryToPlaceItem(occupied, 1, MARK_TAKEN);
 		switch (placed) {
 		case 0:
 			return 1;
@@ -1360,7 +1353,7 @@ uint8_t InventoryGump::accepts(objref incoming, int16_t x, int16_t y)
 	}
 	MarkItemOkayToTake(incoming);
 	Item_clearTemporary(&incoming);
-	uint8_t preferred = ReadyRecords.get(ReadyLookup.get(TYPE(ITEM(incoming.off))))->slot;
+	uint8_t preferred = ReadyRecords.get(ReadyLookup.get(incoming.type()))->slot;
 	PlaceItemInContainer(&incoming, object());
 	if (preferred == 20 && (slot == 1 || slot == 0)) {
 		slots[1].setItem(incoming, 20, this);

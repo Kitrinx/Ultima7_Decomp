@@ -3,7 +3,6 @@
  * Original folder unknown.
  */
 
-#include <dos.h>
 #include "objref.h"
 #include "lowlevel.h"
 #include "dosio.h"
@@ -24,40 +23,32 @@
 #include "equip.h"
 #include "ready.h"
 #include "item.h"
+#include "typelist.h"
 
 #define NUM_EQUIP_SLOTS 12
 
 /* the address of an NPC's equipment slot in the equipment list */
 #define EQUIP_SLOT(npc, slot) (EquipList + (npc) * 24 + (slot) * 2)
 
-#define ITEM(off) ((struct ItemRecord far *)MK_FP(ItemBufferSegment, (off)))
-
-MemoryAddress EquipList;
-
-
-inline char operator!=(const objref &a, const objref &b)
-{
-	return a.off != b.off;
-}
-
-#define CLASS_FLAGS(p) (ItemTypeClassFlags[gItemTypeInfo[(p)->typeFrame & 0x3ff].typeClass])
+#define CLASS_FLAGS(p) (ItemTypeClassFlags[gItemTypeInfo[(p).type()].typeClass])
 #define IS_NPC(p) ((unsigned char)((CLASS_FLAGS(p) & CLASS_NPC) != 0))
 #define HAS_CONTENTS(p) ((unsigned char)(CLASS_FLAGS(p) & CLASS_CONTENTS))
 
+MemoryAddress EquipList;
 
 unsigned char HasEquipUsecode(objref item)
 {
 	unsigned type;
 	if (!item.valid())
 		return 0;
-	type = ITEM(item.off)->typeFrame & 0x3ff;
+	type = item.type();
 	switch (type) {
-	case 296:   /* ring of invisibility */
-	case 298:   /* ring of regeneration */
-	case 336:   /* light source */
-	case 338:   /* lit light source */
-	case 595:   /* torch */
-	case 701:   /* lit torch */
+	case TYPE_RING_OF_INVISIBILITY:
+	case TYPE_RING_OF_REGENERATION:
+	case TYPE_LIGHTSOURCE:
+	case TYPE_LIT_LIGHTSOURCE:
+	case TYPE_TORCH:
+	case TYPE_LIT_TORCH:
 		return 1;
 	}
 	return 0;
@@ -127,8 +118,7 @@ unsigned char EquipItem(ItemId item, ItemId wearer, unsigned char slot, unsigned
 unsigned char CanEquipInSlot(objref item, ItemId wearer, unsigned char slot, unsigned char combine)
 {
 	unsigned char needed;
-	unsigned type;
-	type = ITEM(item.off)->typeFrame & 0x3ff;
+	unsigned type = item.type();
 	needed = ReadyRecords.get(ReadyLookup.get(type))->slot;
 	if (combine) {
 		objref existing;
@@ -136,8 +126,9 @@ unsigned char CanEquipInSlot(objref item, ItemId wearer, unsigned char slot, uns
 		if (existing.valid()) return CanStackWith(&existing, item);
 	}
 	/* 551 fire sword, 553 firedoom staff */
-	if ((char)gItemTypeInfo[type].light && slot != 1 && slot != 2 && type != 551 && type != 553) return 0;
-	if ((ITEM(item.off)->typeFrame & 0x3ff) == 704 && (slot == 1 || slot == 2)) return 0;   /* powder keg */
+	if ((char)gItemTypeInfo[type].light && slot != 1 && slot != 2 && type != TYPE_FIRE_SWORD
+		&& type != TYPE_FIREDOOM_STAFF) return 0;
+	if (item.type() == TYPE_POWDER_KEG && (slot == 1 || slot == 2)) return 0;
 	if ((slot == 1 || slot == 2 || slot == 0) && needed != 20) needed = slot;
 	if (slot == 3) {
 		if (needed == 1 || needed == 2 || needed == 20)
@@ -177,13 +168,13 @@ void UnequipItem(ItemId id)
 	if (!(unsigned char)(GetItemKind(&item) >= 6)) return;
 	owner = Item_getContainer(&item);
 	Item_moveIntoContainer(&item, owner);
-	if (!IS_NPC(ITEM(owner.off))) return;
+	if (!IS_NPC(owner)) return;
 	if (!(unsigned char)((GetNpcBufferForIbo(&NPCRef(owner))->status & NPC_IN_PARTY) != 0)) return;
 	container = objref(GetItemInSlot(owner, 0));
-	if (!container.valid() || !HAS_CONTENTS(ITEM(container.off))) {
+	if (!container.valid() || !HAS_CONTENTS(container)) {
 		container = objref(GetItemInSlot(owner, 3));
 		if (container.valid()) {
-			if (!HAS_CONTENTS(ITEM(container.off)))
+			if (!HAS_CONTENTS(container))
 				Item_move(&item, Item_getX(owner), Item_getY(owner), Item_getZ(&owner));
 			else
 				Item_moveIntoContainer(&item, container);

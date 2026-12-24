@@ -21,11 +21,8 @@
 #include "coord.h"
 #include "search.h"
 #include "scheserv.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-
-extern int16_t DiscardedPathLength[2];
+#include "movepath.h"
+#include "typelist.h"
 
 /*
  * Wait tables: serve plates and food to diners seated at the inn, set out tableware, stir the cauldron
@@ -35,9 +32,9 @@ void RunWaiterSchedule(objref *npc)
 {
 	int8_t result;
 	NPCRef diner;
-	int16_t types[4] = { 944, 616, 681, 628 };          /* pot, bottle, jar, cup */
-	int16_t tables[3] = { 1003, 1018, 633 };            /* two tables and a small table */
-	int16_t places[4] = { 1003, 1018, 633, 872 };       /* the tables and a stove */
+	int16_t types[4] = { TYPE_POT, TYPE_BOTTLE, TYPE_JAR, TYPE_CUP };
+	int16_t tables[3] = { TYPE_TABLE_2x4x2, TYPE_TABLE_4x2x2, TYPE_TABLE_3x3x2 };    /* two tables and a small table */
+	int16_t places[4] = { TYPE_TABLE_2x4x2, TYPE_TABLE_4x2x2, TYPE_TABLE_3x3x2, TYPE_STOVE };
 	objref found;
 	AreaSearch unusedSearch;
 	int16_t place;
@@ -63,14 +60,14 @@ void RunWaiterSchedule(objref *npc)
 	case 10:
 		/* serve plates first, then food */
 		if (CUR_SCHED(npc).x == 0)
-			CUR_SCHED(npc).x = 717 /* plate */;
+			CUR_SCHED(npc).x = TYPE_PLATE;
 		diner = FindUnservedDiner(npc, CUR_SCHED(npc).x);
 		if (diner.valid()) {
 			result = WalkBesideItem(npc, &diner, GetFacing(&diner));
 			if (result == 0)
 				CUR_SCHED(npc).state++;
-		} else if (CUR_SCHED(npc).x == 717 /* plate */)
-			CUR_SCHED(npc).x = 377 /* food item */;
+		} else if (CUR_SCHED(npc).x == TYPE_PLATE)
+			CUR_SCHED(npc).x = TYPE_FOOD;
 		else
 			CUR_SCHED(npc).state = 1;
 		break;
@@ -101,7 +98,7 @@ void RunWaiterSchedule(objref *npc)
 	case 20: {
 		ScheduleSlot &slot = CUR_SCHED(npc);    /* Borland found the slot before rolling. */
 		slot.y = types[GenerateRandomIntegerInRange(4)];
-		if (CUR_SCHED(npc).y == 944 /* pot */)
+		if (CUR_SCHED(npc).y == TYPE_POT)
 			place = places[GenerateRandomIntegerInRange(4)];
 		else
 			place = tables[GenerateRandomIntegerInRange(3)];
@@ -112,7 +109,7 @@ void RunWaiterSchedule(objref *npc)
 		CUR_SCHED(npc).state = 1;
 		break;
 	case 30:
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, 995 /* cauldron */, -1, 0);
+		Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_CAULDRON, -1, 0);
 		break;
 	case 31:
 		if (IsBlocked(npc))
@@ -128,13 +125,13 @@ void RunWaiterSchedule(objref *npc)
 	case 40:
 		/* clear food first, then plates */
 		if (CUR_SCHED(npc).x == 0)
-			CUR_SCHED(npc).x = 377 /* food item */;
+			CUR_SCHED(npc).x = TYPE_FOOD;
 		found = FindItemToClear(npc, CUR_SCHED(npc).x);
 		if (found.valid() && WalkBesideItem(npc, &found, 8) == 0) {
 			CUR_SCHED(npc).counter = Item_getZ(&found);
 			CUR_SCHED(npc).state++;
-		} else if (CUR_SCHED(npc).x == 377 /* food item */)
-			CUR_SCHED(npc).x = 717 /* plate */;
+		} else if (CUR_SCHED(npc).x == TYPE_FOOD)
+			CUR_SCHED(npc).x = TYPE_PLATE;
 		else
 			CUR_SCHED(npc).state = 1;
 		break;
@@ -151,8 +148,8 @@ void RunWaiterSchedule(objref *npc)
 		break;
 	case 43:
 		/* a plate goes with the food on it */
-		if (CUR_SCHED(npc).x == 717 /* plate */)
-			RemoveItemAhead(npc, 377 /* food item */);
+		if (CUR_SCHED(npc).x == TYPE_PLATE)
+			RemoveItemAhead(npc, TYPE_FOOD);
 		RemoveItemAhead(npc, CUR_SCHED(npc).x);
 		if (CUR_SCHED(npc).counter >= 2)
 			PostScheduleScript(npc, MakeScript(SCRIPT_READY_FRAME, SCRIPT_WAIT, 1, SCRIPT_STAND_FRAME, SCRIPT_WAIT, 2,
@@ -198,10 +195,10 @@ NPCRef FindUnservedDiner(objref *npc, TypeFrame &serving)
 			FindItemInArea(&served, Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
 				Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]), 0, serving.type(), 0xff, frame);
 			if (!served.found()) {
-				if (type == 717 /* plate */ && CanWalkAt(Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
+				if (type == TYPE_PLATE && CanWalkAt(Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
 						Item_getZ(&diner) + 2, type) ||
-					type == 377 /* food item */ && CanWalkAt(Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
-						Item_getZ(&diner) + 3, 377 /* food item */)) {
+					type == TYPE_FOOD && CanWalkAt(Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
+						Item_getZ(&diner) + 3, TYPE_FOOD)) {
 					if (CanWalkAt(Coord(x + DirDeltaX[(dir + 6) & 7]), Coord(y + DirDeltaY[(dir + 6) & 7]),
 							Item_getZ(npc), npc->ptr()->typeFrame))
 						return NPCRef(npcs.current);
@@ -276,9 +273,9 @@ void SetDownServing(objref *npc, TypeFrame &serving)
 	AreaSearch existing;
 	int16_t frame;
 
-	if (serving.type() == 717 /* plate */)
+	if (serving.type() == TYPE_PLATE)
 		frame = PlateFrames[GenerateRandomIntegerInRange(2)];
-	else if (serving.type() == 377 /* food item */)
+	else if (serving.type() == TYPE_FOOD)
 		frame = FoodFrames[GenerateRandomIntegerInRange(17)];
 	else if (serving.flipped())
 		frame = serving.frame();
@@ -294,13 +291,13 @@ void SetDownServing(objref *npc, TypeFrame &serving)
 	/* nothing reads these */
 	dropX = x;
 	dropY = y;
-	dropZ = Item_getZ(npc) + (serving.type() == 717 /* plate */ ? 0 : 1) + 2;
+	dropZ = Item_getZ(npc) + (serving.type() == TYPE_PLATE ? 0 : 1) + 2;
 	ownX = Item_getX(*npc);
 	ownY = Item_getY(*npc);
 	ownZ = Item_getZ(npc);
 	/* a plate sits on the table top, food on the plate */
-	if (CanWalkAt(x, y, Item_getZ(npc) + (serving.type() == 717 /* plate */ ? 0 : 1) + 2, serving.type())) {
-		CreateItem(&dish, serving.type(), x, y, Item_getZ(npc) + (serving.type() == 717 /* plate */ ? 0 : 1) + 2);
+	if (CanWalkAt(x, y, Item_getZ(npc) + (serving.type() == TYPE_PLATE ? 0 : 1) + 2, serving.type())) {
+		CreateItem(&dish, serving.type(), x, y, Item_getZ(npc) + (serving.type() == TYPE_PLATE ? 0 : 1) + 2);
 		Item_setTemporary(&dish);
 		Item_clearOkayToTake(&dish);
 		if (frame != 0xff)

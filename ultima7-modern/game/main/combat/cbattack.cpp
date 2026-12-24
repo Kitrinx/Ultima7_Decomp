@@ -31,48 +31,11 @@
 #include "ammo.h"
 #include "item.h"
 #include "rules.h"
-
-struct WeaponRef {
-	int16_t index;
-	WeaponRef() {}
-	WeaponRef(int16_t n) { index = n; }
-	void operator=(int16_t n) { index = n; }
-	uint8_t isNull() { return index == 0; }
-	uint8_t isNone() { return index == -1; }
-};
-struct AmmoRef {
-	int16_t index;
-	AmmoRef() {}
-	void operator=(int16_t n) { index = n; }
-	uint8_t isNull() { return index == 0; }
-};
-
-struct Script {
-	uint8_t length, bytes[127];
-	Script() { length = 1; }
-	void append(int16_t code) { AppendScriptByte(&length, code); }
-};
+#include "typelist.h"
 
 int16_t StrikeTargetX, StrikeTargetY, StrikeTargetZ;
 int16_t AttackTargetZ;
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern "C" int16_t Item_greatestDeltaToItem(objref &ref, objref other);
-extern int16_t Item_greatestDeltaToCoords(objref &ref, CellCoord targetX, CellCoord targetY, uint16_t targetZ);
-extern uint8_t Item_getQualityFlags(objref *);
-extern uint8_t Item_getDirToItem(objref *, objref, uint8_t);
-extern uint8_t Item_getDirToCoords(objref *, Coord, Coord, uint8_t);
 extern int16_t FindWeaponAmmo(objref, int16_t, objref &);
-extern uint8_t Item_getCharges(objref *ref);
-extern void Item_setQuality(objref *, int8_t);
-extern uint8_t Item_getQuality(objref *ref);
-extern uint8_t Item_getQuantity(objref *ref);
-extern int8_t Item_delete(objref *ref);
-extern uint8_t Item_moveIntoContainer(objref *ref, objref container);
-extern uint8_t CreateItem(objref *, TypeFrame);
-extern uint8_t CreateItem(objref *, TypeFrame, CellCoord, CellCoord, int16_t);
-extern void Item_storeQuantity(objref *, uint8_t);
-extern void Item_setTemporary(objref *);
 extern "C" uint8_t RollToHit(objref, objref, int16_t);
 extern "C" void PlaySoundAtItem(int16_t, ItemId);
 
@@ -138,7 +101,7 @@ static int8_t PostAttackScript(objref actor, int16_t number)
 		delta = Item_greatestDeltaToCoords(actor, AttackTargetX, AttackTargetY, AttackTargetZ);
 	if ((uint8_t)(Item_getQualityFlags(&actor) & QUALITY_BUSY))
 		return 0;
-	if (weapon.isNone()) {
+	if (weapon.none()) {
 		int16_t monster = MonsterLookup.get(actor.type());
 		range = (uint8_t)MonsterRecords.get(monster)->range;
 		sound = MonsterRecords.get(monster)->attackSound();
@@ -272,6 +235,14 @@ int8_t StrikeCoordsWithWeapon(objref actor, Coord x, Coord y, int16_t z, int16_t
 	return ResolveAttack(actor, weapon);
 }
 
+/* How well a shot is aimed, for a roll against the target's combat; a long throw can use it all up. */
+static uint8_t AimValue(objref &actor, int16_t bonus)
+{
+	int16_t aim = Npc_getCombat(&actor) + bonus + 6;
+
+	return aim > 0 ? aim : 0;
+}
+
 static int8_t ResolveAttack(objref actor, int16_t number)
 {
 	WeaponRef weapon = number;
@@ -302,7 +273,7 @@ static int8_t ResolveAttack(objref actor, int16_t number)
 		delta = (uint16_t)Item_greatestDeltaToItem(actor, StrikeTargetItem);
 	} else
 		delta = Item_greatestDeltaToCoords(actor, StrikeTargetX, StrikeTargetY, StrikeTargetZ);
-	if (weapon.isNone()) {
+	if (weapon.none()) {
 		int16_t monster = MonsterLookup.get(actor.type());
 		range = (uint8_t)MonsterRecords.get(monster)->range;
 		damage = (uint8_t)MonsterRecords.get(monster)->damage;
@@ -360,7 +331,8 @@ static int8_t ResolveAttack(objref actor, int16_t number)
 	if (projectile == -1)
 		projectile = 0;
 	if (ranged) {
-		if (CreateItem(&missile, projectile, Item_getX(actor), Item_getY(actor), 0)) {
+		if (CreateItem(&missile, IsForeignShape(projectile) ? TypeFrame(projectile, 0) : TypeFrame(projectile),
+			Item_getX(actor), Item_getY(actor), 0)) {
 			Item_storeQuantity(&missile, 1);
 			Item_setTemporary(&missile);
 		}
@@ -412,9 +384,9 @@ static int8_t ResolveAttack(objref actor, int16_t number)
 				kind = 1;
 			if (StrikeTargetItem.valid())
 				return FireMissileAtItem(missile, weapon.index, ammoIndex.index, actor,
-					Npc_getCombat(&actor) + bonus + 6, StrikeTargetItem, kind);
+					AimValue(actor, bonus), StrikeTargetItem, kind);
 			return FireMissileAtCoords(missile, weapon.index, ammoIndex.index, actor,
-				Npc_getCombat(&actor) + bonus + 6, Coord(StrikeTargetX), Coord(StrikeTargetY), StrikeTargetZ, kind);
+				AimValue(actor, bonus), Coord(StrikeTargetX), Coord(StrikeTargetY), StrikeTargetZ, kind);
 		} else {
 			switch (details.uses) {
 			case 2:
@@ -426,9 +398,9 @@ static int8_t ResolveAttack(objref actor, int16_t number)
 			}
 			if (StrikeTargetItem.valid())
 				return FireMissileAtItem(missile, weapon.index, ammoIndex.index, actor,
-					Npc_getCombat(&actor) + bonus + 6, StrikeTargetItem, 3);
+					AimValue(actor, bonus), StrikeTargetItem, 3);
 			return FireMissileAtCoords(missile, weapon.index, ammoIndex.index, actor,
-				Npc_getCombat(&actor) + bonus + 6, Coord(StrikeTargetX), Coord(StrikeTargetY), StrikeTargetZ, 3);
+				AimValue(actor, bonus), Coord(StrikeTargetX), Coord(StrikeTargetY), StrikeTargetZ, 3);
 		}
 	}
 	if (StrikeTargetItem.valid() && checkLineOfFire) {
@@ -442,10 +414,11 @@ static int8_t ResolveAttack(objref actor, int16_t number)
 		!details.autoHit && !ammo.autoHit && !RollToHit(actor, StrikeTargetItem, bonus))
 		return 0;
 	if (details.damage)
-		PlaySoundAtItem(SoundNumber(details.type == 604 ? SFX_GLASS_SWORD_HIT : SFX_WEAPON_HIT), StrikeTargetItem);
-	if (weapon.isNone())
+		PlaySoundAtItem(SoundNumber(details.type == TYPE_GLASS_SWORD ? SFX_GLASS_SWORD_HIT : SFX_WEAPON_HIT),
+			StrikeTargetItem);
+	if (weapon.none())
 		ApplyMonsterHit(actor, StrikeTargetItem, damage);
-	else if (details.type == 704)   /* powder keg */
+	else if (details.type == TYPE_POWDER_KEG)
 		ExplodePowderKeg(StrikeTargetItem);
 	else
 		ApplyWeaponHit(actor, StrikeTargetItem, number, ammoIndex.index, 0, 0);

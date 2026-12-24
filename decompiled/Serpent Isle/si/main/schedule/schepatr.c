@@ -21,6 +21,7 @@
 #include "gtimer.h"
 #include "sche.h"
 #include "movepath.h"
+#include "typelist.h"
 
 /* frames of the plant a patroller laid on a grave; this game no longer reads them */
 char GraveFlowerFrames[5] = { 1, 2, 3, 6, 7 };
@@ -54,7 +55,7 @@ void far RunPatrolSchedule(objref *npc)
 		break;
 	case 1:
 		FindNearestItem(&marker, Item_getX(*npc), Item_getY(*npc),
-			25, 0x80, 607 /* path */, 0xff, 0xff);
+			25, 0x80, TYPE_PATH, 0xff, 0xff);
 		if (marker.current.valid())
 			++CUR_SCHED(npc).state;
 		else
@@ -86,7 +87,7 @@ void far RunPatrolSchedule(objref *npc)
 					CUR_SCHED(npc).y = 1;
 			}
 			FindNearestItem(&marker, Item_getX(*npc), Item_getY(*npc),
-				25, 0x80, 607 /* path */, 0xff, CUR_SCHED(npc).x);
+				25, 0x80, TYPE_PATH, 0xff, CUR_SCHED(npc).x);
 			if (marker.current.valid()) {
 				CUR_SCHED(npc).counter = (unsigned) Item_getQuality(&marker.current);
 				result = StartPath(*npc, Item_getX(marker.current), Item_getY(marker.current),
@@ -235,7 +236,7 @@ void far RunPatrolSchedule(objref *npc)
 		CUR_SCHED(npc).state = 3;
 		break;
 	case 20:
-		Npc_pushSchedule(npc, WORK_READY_HAND, 623 /* hammer */, 1, 0);
+		Npc_pushSchedule(npc, WORK_READY_HAND, TYPE_HAMMER, 1, 0);
 		break;
 	case 21:
 		PostScheduleScript(npc, MakeScript(SCRIPT_READY_FRAME, SCRIPT_WAIT, 2, SCRIPT_RAISE1_FRAME, SCRIPT_WAIT, 2,

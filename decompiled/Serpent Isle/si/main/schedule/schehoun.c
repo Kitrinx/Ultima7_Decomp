@@ -19,6 +19,7 @@
 #include "usehook.h"
 #include "script.h"
 #include "movepath.h"
+#include "typelist.h"
 
 #define FLAG(v, m) ((unsigned char) ((v) & (m)))
 
@@ -34,13 +35,13 @@ void far DoWorkHound(objref *npc)
 	int i;
 
 	switch (npc->type()) {
-	case 523 /* rat */:
+	case TYPE_RAT:
 		GetNpcIbo(&quarry, 27);
 		break;
-	case 537 /* wolf */:
+	case TYPE_WOLF:
 		for (i = 256; i < 356; i++) {
 			GetNpcIbo(&quarry, i);
-			if (quarry.type() == 537 && Npc_getMagic(&quarry) == 9)
+			if (quarry.type() == TYPE_WOLF && Npc_getMagic(&quarry) == 9)
 				break;
 		}
 		/* assigns rather than compares, so a wolf always gives up here */

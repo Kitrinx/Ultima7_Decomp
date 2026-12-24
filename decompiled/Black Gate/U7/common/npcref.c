@@ -19,8 +19,7 @@
 #include "voonpc.h"
 #include "npcref.h"
 
-#define ITEM_TYPE(i) ((i)->typeFrame & 0x3ff)
-#define TYPE_CLASS(i) (gItemTypeInfo[ITEM_TYPE(i)].typeClass)
+#define TYPE_CLASS(i) (gItemTypeInfo[(i).type()].typeClass)
 #define IS_NPC(i) ((unsigned char)((ItemTypeClassFlags[TYPE_CLASS(i)] & CLASS_NPC) != 0))
 #define IS_CLASS(i, n) ((unsigned char)(TYPE_CLASS(i) == (n)))
 #define NPC_FLAG(n, mask) ((unsigned char)(((n)->status & (mask)) != 0))
@@ -58,7 +57,7 @@ void far StoreNpcViewRecord(long *address, int index, NpcView *record)
 
 NpcBuffer far *far GetNpcBufferForIbo(objref *ref)
 {
-	if (ref->valid() && IS_NPC(ITEM(ref->off)))
+	if (ref->valid() && IS_NPC(*ref))
 		return GetCachedNpcBuffer(&NpcPool, Item_getNpcNumber(ref));
 	return &NullNpcBuffer;
 }
@@ -243,7 +242,7 @@ unsigned char far CreateNpc(objref *ref, TypeFrame far &shape, CellCoord x, Cell
 					GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_FLY;
 				}
 				if ((unsigned char)MonsterRecords.get(monsterIndex)->ethereal) {
-					if ((unsigned char)gItemTypeInfo[ITEM_TYPE(ITEM(ref->off))].solid) {
+					if ((unsigned char)gItemTypeInfo[ref->type()].solid) {
 						DebugPrintfWait("\nYO! NPC %d is ethereal but solid! Fix it in the WE!\n",
 							Item_getNpcNumber(ref));
 						GetNpcBufferForIbo(ref)->typeFlags = GetNpcBufferForIbo(ref)->typeFlags | NPC_FLY;
@@ -309,9 +308,9 @@ int far Item_getNpcNumber(objref *ref)
 {
 	int extra;
 
-	if (IS_NPC(ITEM(ref->off))) {
-		extra = ITEM(ref->off)->data.extra;
-		if (IS_CLASS(ITEM(ref->off), TYPE_CLASS_MONSTER))
+	if (IS_NPC(*ref)) {
+		extra = ref->ptr()->data.extra;
+		if (IS_CLASS(*ref, TYPE_CLASS_MONSTER))
 			return NPC_EXTRA(extra)->npcNumber + NpcRecordCount;
 		else
 			return NPC_EXTRA(extra)->npcNumber;
@@ -323,9 +322,9 @@ void far Npc_setNumber(objref *ref, unsigned number)
 {
 	int extra;
 
-	if (IS_NPC(ITEM(ref->off)) && number < NpcRecordCount + ExtraNpcRecordCount) {
-		extra = ITEM(ref->off)->data.extra;
-		if (IS_CLASS(ITEM(ref->off), TYPE_CLASS_MONSTER))
+	if (IS_NPC(*ref) && number < NpcRecordCount + ExtraNpcRecordCount) {
+		extra = ref->ptr()->data.extra;
+		if (IS_CLASS(*ref, TYPE_CLASS_MONSTER))
 			NPC_EXTRA(extra)->npcNumber = number - NpcRecordCount;
 		else
 			NPC_EXTRA(extra)->npcNumber = number;

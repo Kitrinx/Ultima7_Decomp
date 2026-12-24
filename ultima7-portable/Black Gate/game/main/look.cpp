@@ -14,8 +14,7 @@
 #include "item.h"
 #include "type.h"
 #include "gumpmgr.h"
-
-#define ITEM(off) ((struct ItemRecord *) ItemAt((off)))
+#include "typelist.h"
 
 /* a line of text read in pieces from pos */
 struct LookScanner {
@@ -26,10 +25,7 @@ struct LookScanner {
 	uint8_t has(int8_t c) { return strchr(text, c) != 0; }
 };
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
-#define IS_VALID(r) ((int8_t) ((r) != 0))
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 
 char *DescriptFileName = "DESCRIPT.FLX";
 
@@ -103,23 +99,23 @@ void ProduceItemDisplayName(char *out, uint16_t type, uint8_t quantity, int16_t 
 	LookScanner name, base, result, article, single, plural;
 
 	switch (type) {
-	case 842:   /* reagent */
+	case TYPE_REAGENT:
 		AppendTextEntry(name.text, frame, 8, 0);
 		break;
-	case 955:   /* amulet */
+	case TYPE_AMULET:
 		AppendTextEntry(name.text, frame, 3, 8);
 		break;
-	case 377:   /* food item */
+	case TYPE_FOOD:
 		AppendTextEntry(name.text, frame, 32, 11);
 		break;
-	case 650:   /* sextant */
+	case TYPE_SEXTANT:
 		AppendTextChoice(name.text, frame, 1, 43, 44);
 		break;
-	case 675:   /* desk item */
+	case TYPE_DESK_ITEM:
 		AppendTextEntry(name.text, frame, 21, 45);
 		break;
-	case 721:   /* Avatar */
-	case 989:   /* Avatar */
+	case TYPE_M_AVATAR:
+	case TYPE_F_AVATAR:
 		strcat(result.text, GetGameText(2, 66));
 		break;
 	default:
@@ -149,26 +145,28 @@ void ProduceItemDisplayName(char *out, uint16_t type, uint8_t quantity, int16_t 
 /* bark the name of the item PickWorldItem returns */
 void LookAtItem(void)
 {
-	int16_t obj;
+	/* unset when nothing is picked; DOS usually found ProcessKey's frame pointer, 0xffa8, which lands in
+	 * CellBuffer: one byte further on here */
+	objref obj = (int16_t)0xffa9;
 	uint8_t quantity;
 	int16_t type, frame;
 	uint8_t counted;
 
-	if (!PickWorldItem((objref *)&obj)) {
+	if (!PickWorldItem(&obj)) {
 		MouseState unusedState;
 
 		unusedState = *GetLastMouseState();
-		if (IS_VALID(obj)) {
-			type = TYPE(ITEM(obj));
-			frame = FRAME(ITEM(obj));
-			counted = TYPE_CLASS(ITEM(obj)) == TYPE_CLASS_QUANTITY;
+		if (obj.valid()) {
+			type = obj.type();
+			frame = obj.frame();
+			counted = TYPE_CLASS(obj) == TYPE_CLASS_QUANTITY;
 			if (!counted)
 				quantity = 0;
 			else
-				quantity = Item_getQuantity((objref *)&obj);
+				quantity = Item_getQuantity(&obj);
 			LookScanner name;
 			ProduceItemDisplayName(name.text, type, quantity, frame);
-			SpriteManager_barkOnItem(&gSpriteManager, obj, name.text, 0, 15, 1);
+			SpriteManager_barkOnItem(&gSpriteManager, obj.off, name.text, 0, 15, 1);
 		}
 	}
 }

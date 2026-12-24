@@ -137,5 +137,5 @@ char *DataCache::allocate(uint16_t bytes)
 
 void DataCache::release(char *p)
 {
-	delete p;
+	delete[] p;
 }

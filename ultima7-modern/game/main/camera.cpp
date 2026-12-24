@@ -16,6 +16,7 @@
 #include "mapview.h"
 #include "gtimer.h"
 #include "sprite.h"
+#include "weather.h"
 #include "bltshape.h"
 #include "bogus.h"
 #include "collgrid.h"
@@ -37,6 +38,7 @@
 #include "uccomm5.h"
 #include "camera.h"
 #include "worldpal.h"
+#include "barge.h"
 
 /* A flat copy of the screen view: RemapView takes it by value, pushed word by word. */
 struct View {
@@ -63,7 +65,8 @@ void DrawCeilingMask(void)
 	WorldToCollisionCell(MainWorldView.centerX + ViewHalfWidth() + half, MainWorldView.centerY - 12 + half + 25,
 		&right, &bottom, 0);
 	int16_t py;
-	uint32_t mask = INT32_C(1) << (++CeilingZ * 2);
+	int16_t shift = ++CeilingZ * 2;
+	uint32_t mask = shift < 32 ? (UINT32_C(1) << shift) : 0;
 	CeilingZ--;
 	int16_t origin = (CeilingZ & 1) * 4 - 4;
 	int16_t start;
@@ -109,7 +112,8 @@ void BlackenScreenSides(View *view)
 	}
 }
 
-void CopyFrameBuffer(void)
+/* Pictures between two game frames are timed by the caller, not by the screen refresh. */
+static void ShowFrame(uint8_t still = 0)
 {
 	if (RemoteViewActive != 0) {
 		BlackenScreenSides(&Viewport);
@@ -117,7 +121,8 @@ void CopyFrameBuffer(void)
 	}
 	CursorTracking = 0;
 	DrawCursorInto(&Viewport);
-	plat_video_wait_retrace();
+	if (!still)
+		plat_video_wait_retrace();
 	CopyingFrame = 1;
 	CopyScreen(GetRowAddress(0, Viewport.pixels), GetRowAddress(0, ScreenView.pixels));
 	if (!PlayerActionSuspended && GameScreen.fading == 0) {
@@ -128,10 +133,15 @@ void CopyFrameBuffer(void)
 	}
 	plat_video_present(ScreenPixels());
 	CopyingFrame = 0;
-	ClearSteppedNPCs();
 	EraseCursorFrom(&Viewport);
 	ShowCursor();
 	CursorTracking = 1;
+}
+
+void CopyFrameBuffer(void)
+{
+	ShowFrame();
+	ClearSteppedNPCs();
 }
 
 void FinishFrame(int8_t advance)
@@ -218,9 +228,9 @@ void Camera::moveToItem(Coord x, Coord y, ItemId item)
 	moveTo(x, y);
 }
 
-void Camera::beginFrame()
+void Camera::beginFrame(uint8_t still)
 {
-	MainWorldView.paint();
+	MainWorldView.paint(still);
 	if (InDungeon && RemoteViewActive == 0)
 		DrawCeilingMask();
 	if (drawOverlay)
@@ -235,7 +245,7 @@ void Camera::render()
 	int16_t npcNum;
 
 	beginFrame();
-	FinishFrame(GameTime.hold == 0);
+	FinishFrame(GameTime.running());
 	if (ShowNpcNumbers) {
 		for (npcNum = 0; npcNum < NPC_COUNT; npcNum++) {
 			GetNpcIbo(&item, npcNum);
@@ -243,7 +253,7 @@ void Camera::render()
 			y = MainWorldView.centerY + 12 - Item_getY(item);
 			screenX = x.value;
 			screenY = y.value;
-			if ((int8_t) (item.off != 0) && screenX >= 0 && screenX <= 39
+			if (item.valid() && screenX >= 0 && screenX <= 39
 				&& screenY >= 0 && screenY <= 24)
 				ConsolePrintAt(40 - screenX, 25 - screenY, "%d", Item_getNpcNumber(&item));
 		}
@@ -274,6 +284,35 @@ void Camera_drawAt(Camera *self, Coord x, Coord y, ItemId item)
 void DrawWorld(Camera *self)
 {
 	Camera_drawAt(self, Item_getX(self->target), Item_getY(self->target), (ItemId) self->target);
+}
+
+static void DrawStillAt(Camera *self, int16_t behindX, int16_t behindY)
+{
+	self->moveToItem(Item_getX(self->target) - behindX, Item_getY(self->target) - behindY,
+		(ItemId) self->target);
+	self->beginFrame(1);
+	DrawWeatherStill();
+	DrawSpritesStill(gSpriteManager.sprites, gSpriteManager.capacity);
+	ShowFrame(1);
+}
+
+/* Shows the world as it is now, moving nothing on: for squares walked between two game frames. */
+void DrawWorldStill(Camera *self)
+{
+	DrawStillAt(self, 0, 0);
+}
+
+/* A barge moves several squares at once. Shows it squaresLeft short of where it now is. */
+void DrawBargeOnItsWay(Camera *self, int16_t squaresLeft)
+{
+	uint8_t animationDue = BargeAnimationDue;
+
+	LastBargeMove.behindX = LastBargeMove.stepX * squaresLeft;
+	LastBargeMove.behindY = LastBargeMove.stepY * squaresLeft;
+	DrawStillAt(self, LastBargeMove.behindX, LastBargeMove.behindY);
+	LastBargeMove.behindX = LastBargeMove.behindY = 0;
+	self->moveToItem(Item_getX(self->target), Item_getY(self->target), (ItemId) self->target);
+	BargeAnimationDue = animationDue;
 }
 
 void Camera::setTarget(objref item) { target = item; }

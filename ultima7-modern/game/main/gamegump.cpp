@@ -37,9 +37,7 @@ struct Rect : Point {
 
 uint8_t HackMoverEnabled = 0;
 
-#define TYPE(r) Item_shape(r)
-#define TYPE_CLASS(r) (ShapeInfo(TYPE(r))->typeClass)
-#define IS_VALID(r) ((uint8_t) ((r).off != 0))
+#define TYPE_CLASS(r) (ShapeInfo((r).type())->typeClass)
 #define IS_CLASS(r, f) ((uint8_t) (TYPE_CLASS(r) == (f)))
 
 objref WorldGump::object()
@@ -91,7 +89,7 @@ uint8_t WorldGump::handle(MouseState *state)
 	int16_t mx, my;
 
 	FindItemAtScreenPoint(&obj, MouseState_getX(state), state->y, &MainWorldView, &gShapeManager, 1);
-	if (!IS_VALID(obj)) {
+	if (!obj.valid()) {
 		if (PickingItem && state->action == MOUSE_CLICK)
 			return GUMP_PICK_GROUND;
 		return GUMP_HANDLED;
@@ -160,9 +158,9 @@ uint8_t WorldGump::accepts(objref dragged, int16_t x, int16_t y)
 	uint8_t moved = 0;
 
 	FindItemAtScreenPoint(&target, x, y, &MainWorldView, &gShapeManager, 1);
-	if (IS_VALID(target) && !IS_CLASS(target, TYPE_CLASS_HUMAN) && !IS_CLASS(target, TYPE_CLASS_MONSTER)
+	if (target.valid() && !IS_CLASS(target, TYPE_CLASS_HUMAN) && !IS_CLASS(target, TYPE_CLASS_MONSTER)
 		&& !CanStackWith(&target, dragged)) {
-		int16_t rise = (uint8_t) (Item_getZ(&target) + ShapeInfo(TYPE(target))->height) * 4;
+		int16_t rise = (uint8_t) (Item_getZ(&target) + ShapeInfo(target.type())->height) * 4;
 		int16_t w = GetFootprintX(Item_typeFrame(target));
 		int16_t h = GetFootprintY(Item_typeFrame(target));
 		int16_t tx, ty;
@@ -181,7 +179,7 @@ uint8_t WorldGump::accepts(objref dragged, int16_t x, int16_t y)
 		}
 	}
 	PickWorldCoordsOnItem(x, y, &wx, &wy, &wz, &target, 1);
-	if (IS_VALID(target)) {
+	if (target.valid()) {
 		if (!CanAvatarReach(target, 0)) {
 			ReportNoCanDo(7);
 			return 0;
@@ -190,8 +188,7 @@ uint8_t WorldGump::accepts(objref dragged, int16_t x, int16_t y)
 			if (!IsPartyMember(&NPCRef(target)))
 				wz--;
 			else {
-				MarkItemOkayToTake(dragged);
-				int16_t result = TryToPlaceItem(target, 1, 1);
+				int16_t result = TryToPlaceItem(target, 1, MARK_TAKEN);
 				switch (result) {
 				case 0:
 					return 1;
@@ -219,7 +216,7 @@ uint8_t WorldGump::accepts(objref dragged, int16_t x, int16_t y)
 				MarkItemOkayToTake(t);
 			}
 			Item_setQuantity(target,
-				(uint8_t)Item_getQuantity(&target) + (uint8_t)Item_getQuantity(&dragged), 0);
+				Item_getQuantity(&target) + Item_getQuantity(&dragged), 0);
 			Item_clearTemporary(&target);
 			ZapDetachedItem(&dragged);
 			return 1;

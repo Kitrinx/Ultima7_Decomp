@@ -12,10 +12,9 @@
 #include "attack.h"
 #include "crime.h"
 #include "u7sound.h"
+#include "savegame.h"
 #include "plat.h"
 #include <new>
-
-extern uint8_t SaveLoadActive;
 
 namespace BgSound {
 
@@ -151,13 +150,6 @@ uint8_t SfxAlternate[SFX_COUNT];
 struct Voice;
 Voice *SfxVoices[SFX_COUNT];
 
-extern void ( *DriverSysexEntry)(int32_t, int16_t, void *);
-
-/* The sound slots, one per effect playing. */
-struct SoundSlotTable {
-	void adjustCount(int8_t id, int8_t up);
-};
-
 void PlayPainSfx()
 {
 	PlaySfx(GenerateRandomIntegerInRange(5) + 54, 127, 64, 0);
@@ -205,14 +197,16 @@ void ClaimVoiceSlot(VoiceSlot *destination, uint8_t number)
 	destination->voice = current->voice;
 }
 
+/* An empty record leaves the song already in the buffer to play again; 0 when there is none. */
 uint8_t ReadMusicRecord(int16_t record, void *destination)
 {
+	uint8_t found;
 	Flex file;
 
 	if (file.open(BuildPath(StaticPath, MusicFileName, 0))) {
-		file.readRecord(record, destination, 0);
+		found = file.readRecord(record, destination, 0);
 		file.close();
-		return 1;
+		return found || MatchChunkId((uint8_t *)destination, "MThd");
 	} else {
 		return 0;
 	}
@@ -333,13 +327,16 @@ void LoadSfxPatch(uint8_t number)
 {
 	int32_t address;
 	VoiceSlot patch;
+	uint8_t found;
 	Flex file;
 	uint8_t data[246];
 
 	if (RolandSfxNotes[number].patch == 0) {
 		if (file.open(BuildPath(StaticPath, Mt32SfxFile, 0))) {
-			file.readRecord(number, data, 0);
+			found = file.readRecord(number, data, 0);
 			file.close();
+			if (!found)
+				return;
 			ClaimVoiceSlot(&patch, number);
 			RolandSfxNotes[number].patch = patch.voice + 1;
 			/* keep the music timer off the driver while the timbre is sent */
@@ -353,6 +350,13 @@ void LoadSfxPatch(uint8_t number)
 			MusicDevice = MUSIC_DEVICE_MT32;
 			plat_sound_unlock();
 		}
+	} else {
+		/* used again, so other voices are given up before it */
+		for (int16_t i = 0; i < 32; i++)
+			if (VoiceSlots[i].sound == number) {
+				TouchVoiceSlot(&VoiceSlots[i]);
+				break;
+			}
 	}
 }
 

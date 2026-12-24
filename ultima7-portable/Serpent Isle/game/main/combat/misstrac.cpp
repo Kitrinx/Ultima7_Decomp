@@ -57,15 +57,6 @@ struct MissileTracker : Path {
 	}
 };
 extern "C" int16_t GetPartyIndex(objref);
-struct WeaponRef {
-	int16_t index;
-	WeaponRef(int16_t n) { index = n; }
-};
-struct AmmoRef {
-	int16_t index;
-	AmmoRef(int16_t n) { index = n; }
-};
-struct Script { uint8_t length, bytes[127]; Script() { length = 1; } };
 inline Coord GetX(objref ref) { return Item_getX(ref); }
 inline Coord GetY(objref ref) { return Item_getY(ref); }
 
@@ -86,7 +77,7 @@ uint8_t MissileTracker::fire(ItemId attacker,
 		active = 0;
 		return 0;
 	}
-	if ((uint8_t)Item_hasHitPoints(&objref(missile))) {
+	if (Item_hasHitPoints(&objref(missile))) {
 		active = 0;
 		return 0;
 	}
@@ -378,7 +369,7 @@ int16_t GetMissileDistance(ItemId startItem, ItemId targetItem)
 	typeFrame.bits = ref.ptr()->typeFrame;
 	startX = Coord(Item_getX(ref).value - (GetFootprintX(typeFrame) >> 1));
 	startY = Coord(Item_getY(ref).value - (GetFootprintY(typeFrame) >> 1));
-	startZ = (uint8_t) (Item_getZ(&ref) + gItemTypeInfo[ref.ptr()->typeFrame & 0x3ff].height) - 1;
+	startZ = (uint8_t) (Item_getZ(&ref) + gItemTypeInfo[ref.type()].height) - 1;
 	if (startZ < 0)
 		startZ = 0;
 	path.initialize(startX, startY, startZ, targetX, targetY, targetZ);
@@ -397,7 +388,7 @@ int16_t GetMissileDistanceTo(int16_t item, Coord targetX, Coord targetY, int16_t
 	typeFrame.bits = ref.ptr()->typeFrame;
 	x = Coord(Item_getX(ref).value - (GetFootprintX(typeFrame) >> 1));
 	y = Coord(Item_getY(ref).value - (GetFootprintY(typeFrame) >> 1));
-	startZ = (uint8_t)(Item_getZ(&ref) + gItemTypeInfo[ref.ptr()->typeFrame & 0x3ff].height) - 1;
+	startZ = (uint8_t)(Item_getZ(&ref) + gItemTypeInfo[ref.type()].height) - 1;
 	if (startZ < 0)
 		startZ = 0;
 	path.initialize(x, y, startZ, targetX, targetY, targetZ);

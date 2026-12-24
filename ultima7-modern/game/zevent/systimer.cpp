@@ -12,7 +12,6 @@
 
 #define TICKS_PER_SECOND 60
 
-
 uint8_t TimerSystemInstalled = 0;
 uint32_t TickCount = 0;
 RedScreen RedScreenPicture;

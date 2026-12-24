@@ -240,7 +240,7 @@ void far Sprite_getScreenPos(Bark *s, int *x, int *y)
 	int width, height;
 	if (s->isText() && s->hasItem()) {
 		objref owner(s->item);
-		gShapeManager.getFrameSize(&width, &height, ITEM(owner.off)->typeFrame & 0x3ff, s->frame);
+		gShapeManager.getFrameSize(&width, &height, owner.type(), s->frame);
 		width = -width;
 		height = -(height + s->textHeight + 2);
 		if (GetMagnitude(width - s->xOffset) > 2) {

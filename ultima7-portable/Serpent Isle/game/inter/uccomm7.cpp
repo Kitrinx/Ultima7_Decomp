@@ -25,28 +25,12 @@
 #include "legalmov.h"
 #include "mapview.h"
 #include "partymov.h"
-#include "midiplay.h"
 #include "usehook.h"
 #include "u7sound.h"
+#include "npcref.h"
+#include "typelist.h"
 
-extern objref AvatarRef;
 int16_t InfravisionEnabled = 0;
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-/* the item in element 1 of the usecode value at v */
-#define ITEM_ARG(v) GetItemRef(GetListNode(v, 1))
-
-#define TYPE_CLASS(ref) (gItemTypeInfo[(ref).type()].typeClass)
-
-#define MYSTERIOUS_CRAFT_TYPE   267
-#define BRITANNIA_TYPE          765     /* the orrery's centre */
-#define PLANET_TYPE             988
-#define MEDALLION_TYPE          955     /* frame 1 is the Fellowship's */
-
-/* an NPC's alignment, in status bits 3 and 4 */
-#define NPC_ALIGNMENT   0x18
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -63,9 +47,9 @@ void UC_SetLight(Value *args)
 	owner = objref(Item_getContainer(&ref).off);
 	if (owner.valid())
 		FindItemInContainer(&items, owner, 0x100, -1, 255, 255);
-	if ((uint8_t)(TYPE_CLASS(owner) == TYPE_CLASS_HUMAN) && owner.valid()) {
+	if (owner.isBody() && owner.valid()) {
 		while (items.current.valid()) {
-			if ((uint8_t)gItemTypeInfo[items.current.objref::type()].light)
+			if ((uint8_t)gItemTypeInfo[items.current.type()].light)
 				lights++;
 			FindItem(&items);
 		}
@@ -149,7 +133,7 @@ void UC_WearingFellowship(Value *, Value *ret)
 {
 	objref ref = GetItemInSlot(AvatarRef, 4);
 
-	ret->appendInt(ref.type() == MEDALLION_TYPE && ref.frame() == 1);
+	ret->appendInt(ref.type() == TYPE_AMULET && ref.frame() == 1);
 }
 
 /* 0x68 */
@@ -165,7 +149,7 @@ void UC_IsWater(Value *args, Value *ret)
 	Coord y = ARG(args - 1, 2);
 	int16_t dx = x - CellWindowX;
 	int16_t dy = y - CellWindowY;
-	uint16_t type = CellBuffer[dy][dx] & 0x3ff;
+	uint16_t type = CellBufferAt(dy, dx) & 0x3ff;
 
 	ret->appendInt((int16_t)(uint8_t)gItemTypeInfo[type].water != 0);
 }
@@ -224,7 +208,7 @@ void UC_SetItemFrameRot(Value *args)
 	int16_t object = ITEM_ARG(args - 1);
 	objref ref = object;
 
-	ref.ptr()->asTypeFrame().setFlipFrame(ARG(args - 2, 1));
+	ref.ptr()->getTypeFrame().setFlipFrame(ARG(args - 2, 1));
 }
 
 /* 0x3c: an NPC's alignment */
@@ -234,7 +218,7 @@ void UC_GetAlignment(Value *args, Value *ret)
 	objref ref = object;
 
 	if (ref.valid())
-		ret->appendInt((uint8_t)((GetNpcBufferForIbo(&ref)->status & NPC_ALIGNMENT) >> 3));
+		ret->appendInt(GetAlignment(&ref));
 	else
 		ret->appendInt(0);
 }
@@ -244,11 +228,8 @@ void UC_SetAlignment(Value *args)
 {
 	int16_t object = ITEM_ARG(args - 1);
 	objref ref = object;
-	if (ref.valid()) {
-		NpcBuffer *actor = GetNpcBufferForIbo(&ref);
-		actor->status &= ~NPC_ALIGNMENT;
-		actor->status |= ((uint8_t)ARG(args - 2, 1) << 3) & NPC_ALIGNMENT;
-	}
+	if (ref.valid())
+		GetNpcBufferForIbo(&ref)->setAlignment(ARG(args - 2, 1));
 }
 
 /* 0x3e: move an item, or the whole party for UC_PARTY */
@@ -256,7 +237,8 @@ void UC_MoveObject(Value *args)
 {
 	int16_t object = ITEM_ARG(args - 1);
 	objref ref = object;
-	if (ref.valid() && !IsDead(&ref)) {
+	/* the party marker has no NPC record to test for death */
+	if (ref.valid() && (object == UC_PARTY || !IsDead(&ref))) {
 		Coord x = ARG(args - 2, 1);
 		Coord y = ARG(args - 2, 2);
 		Coord z = ARG(args - 2, 3);

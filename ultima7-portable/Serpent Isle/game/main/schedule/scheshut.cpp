@@ -16,11 +16,8 @@
 #include "usehook.h"
 #include "search.h"
 #include "text.h"
-
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
+#include "typelist.h"
 
 /*
  * Walk to the nearest shutters in the wrong state for the hour and use them: open by day, closed by
@@ -39,7 +36,7 @@ void DoWorkCheckShutters(objref *npc)
 
 	switch (CUR_SCHED(npc).state) {
 	case 0:
-		if (npc->type() == 772 /* parrot */) {
+		if (npc->type() == TYPE_PARROT) {
 			CUR_SCHED(npc).state = 4;
 			break;
 		}
@@ -50,8 +47,8 @@ void DoWorkCheckShutters(objref *npc)
 		}
 		x = Item_getX(*npc);
 		y = Item_getY(*npc);
-		type = 291 /* shutters */;
-		otherType = 290 /* shutters */;
+		type = TYPE_CLOSED_SHUTTER_NS;
+		otherType = TYPE_CLOSED_SHUTTER_EW;
 		/* frames 0-3 are closed shutters and 4-7 open ones */
 		if (IsDaytime())
 			frame = 3;

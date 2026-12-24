@@ -13,9 +13,6 @@
 int16_t NapBed;
 /* the seat usecode chose for each party member */
 int16_t PartySitRefs[9];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define IN_PARTY(n) ((int8_t) (((n)->status & NPC_IN_PARTY) != 0))
 
 /* The sitting schedule; a party member that cannot stay seated rejoins the avatar. */
@@ -40,7 +37,7 @@ void RunMajorSitSchedule(objref *npc)
 			break;
 		case 6:
 			if (IsBlocked(npc)) {
-				if ((int8_t) Item_isAvatar(npc))
+				if (Item_isAvatar(npc))
 					SetPartyWorkType(WORK_FOLLOW_AVT);
 				else {
 					Npc_setSchedule(npc, WORK_FOLLOW_AVT);

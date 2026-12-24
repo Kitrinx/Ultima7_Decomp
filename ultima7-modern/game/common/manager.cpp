@@ -11,8 +11,6 @@
 #include "manager.h"
 #include "arena.h"
 
-#define MANAGER_ERROR(line) FatalError(__FILE__, line)
-
 void ResourceManager::init(RecordCache *cache, int16_t entries)
 {
 	int16_t i;
@@ -35,7 +33,7 @@ int32_t ResourceManager::checksum(int16_t i)
 
 	fetch(i);
 	cur = slots[i];
-	MANAGER_ERROR(56);
+	FatalError(__FILE__, 56);
 	data = (int32_t *)LINEAR(cur->address);
 	longs = cur->size >> 2;
 	sum = 0;
@@ -55,6 +53,6 @@ void ResourceManager::setSlot(int16_t i, CacheEntry *entry)
 void ResourceManager::releaseSlot(int16_t i, CacheEntry *entry, uint8_t)
 {
 	if (i < 0 || i >= count || slots[i] != entry || slots[i]->id != i)
-		MANAGER_ERROR(118);
+		FatalError(__FILE__, 118);
 	slots[i] = 0;
 }

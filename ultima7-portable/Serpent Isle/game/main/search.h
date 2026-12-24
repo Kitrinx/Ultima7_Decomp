@@ -43,7 +43,7 @@ int8_t FindItemInContainer(AreaSearch *search, objref container, int16_t flags, 
 int16_t StepContainerSearch(AreaSearch *search);
 void StepAreaSearch(AreaSearch *search);
 int8_t FindItem(AreaSearch *search);
-int8_t FindNearestItem(AreaSearch *search, Loc x, Loc y, int16_t radius, int16_t flags, int16_t type, int8_t quality, int16_t frame);
+uint8_t FindNearestItem(AreaSearch *search, Loc x, Loc y, int16_t radius, int16_t flags, int16_t type, int8_t quality, int16_t frame);
 
 /* The same, limited to items between two heights. */
 int8_t FindItemAtPointInZRange(AreaSearch *search, int16_t *x, int16_t *y, int16_t flags, int16_t type, int8_t quality,

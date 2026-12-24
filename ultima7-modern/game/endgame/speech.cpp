@@ -26,6 +26,8 @@ void StreamSound::init(SoundDriver *d, const uint8_t *from, int32_t size, uint16
 {
 	memory = from;
 	second = 0;
+	active = 0;
+	memset(&sound, 0, sizeof sound);
 	setDriver(d);
 	if (driver) {
 		source = position = 0;
@@ -104,7 +106,7 @@ void SpeechStream::readLinear(void *to, int32_t size)
 	offset += size;
 }
 
-/* Reads a block's three-byte length. */
+/* Reads a block's three-byte length, cut at the end of the voice. */
 void SpeechStream::readHeader()
 {
 	int32_t high;
@@ -113,6 +115,7 @@ void SpeechStream::readHeader()
 	offset += 2;
 	high = PeekByte(source + offset++);
 	blockSize += high << 16;
+	blockSize = max(min(blockSize, length - source - offset), 0);
 	blockEnd = offset + blockSize;
 }
 
@@ -132,7 +135,7 @@ uint8_t SpeechStream::nextBlock()
 		case VOC_SOUND:
 			sound.sample_rate = PeekByte(source + offset++);
 			sound.pack_type = PeekByte(source + offset++);
-			blockSize = blockSize - 2;
+			blockSize = max(blockSize - 2, 0);
 			sound.len = blockSize;
 			return 1;
 		case VOC_MORE_SOUND:
@@ -188,7 +191,7 @@ void SpeechStream::play(int16_t marker)
 		case VOC_SOUND:
 			sound.sample_rate = PeekByte(source + offset++);
 			sound.pack_type = PeekByte(source + offset++);
-			sound.len = blockSize - 2;
+			sound.len = max(blockSize - 2, 0);
 			break;
 		case VOC_MORE_SOUND:
 			break;

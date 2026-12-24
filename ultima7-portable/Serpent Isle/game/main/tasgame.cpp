@@ -30,7 +30,6 @@
 #include "partymov.h"
 #include "activity.h"
 
-extern objref AvatarRef;
 extern uint8_t PendingSteps;
 
 /* NPC n's record, or 0 when there is no such NPC. */

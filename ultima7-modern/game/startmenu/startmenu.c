@@ -104,6 +104,8 @@ static uint8_t AddColour(ArtScreen *screen, uint8_t red, uint8_t green, uint8_t 
 {
 	uint8_t *rgb = screen->rgb + 3 * screen->used;
 
+	if (screen->used >= 256)
+		return 0;
 	rgb[0] = red;
 	rgb[1] = green;
 	rgb[2] = blue;
@@ -290,7 +292,7 @@ static Box CentredText(Menu *menu, int16_t x, int16_t y, const char *text, int16
 /* ---- Settings ---- */
 
 #define SETTING_TOP 48
-#define SETTING_ROW 12
+#define SETTING_ROW 11
 #define SETTING_LABEL_X (-128)
 #define SETTING_VALUE_X 40
 
@@ -306,6 +308,7 @@ static const struct {
 	{"fullscreen", "Full screen", 0, 2, {"Off", "On"}},
 	{"frame_limit", "Frame limit", PLAT_GAME_FPS_MIN, PLAT_GAME_FPS_MAX - PLAT_GAME_FPS_MIN + 1,
 		{"2 FPS", "3 FPS", "4 FPS", "5 FPS", "6 FPS", "7 FPS", "8 FPS", "9 FPS", "10 FPS"}},
+	{"smooth_walking", "Smooth walking", 0, 2, {"Off", "On"}},
 	{"sound", "Sound", 0, 4, {"Best available", "Adlib", "MT32", "OPL3"}},
 	{"volume", "Volume", 0, 11, {"0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"}},
 	{"npc_pace", "Townsfolk pace", 0, 2, {"Original", "Relaxed"}},
@@ -497,8 +500,10 @@ static int16_t RunMenu(Menu *menu)
 	memset(items, 0, sizeof items);
 	for (;;) {
 		int16_t key = NextFrame(menu);
+		uint32_t shown = menu->tick - start;
 		int16_t wanted = selected <= ITEM_SERPENT_ISLE ? selected : logo;
-		int16_t step = (int16_t) (FULL * (menu->tick - last) / (FADE_TICKS / 2));
+		uint32_t passed = menu->tick - last;
+		int16_t step = passed < FADE_TICKS / 2 ? (int16_t) (FULL * passed / (FADE_TICKS / 2)) : FULL;
 		int16_t item, level;
 
 		last = menu->tick;
@@ -547,9 +552,9 @@ static int16_t RunMenu(Menu *menu)
 		if (chosen >= 0)
 			level = (int16_t) (FULL - FULL * (int32_t) (menu->tick - fadeOutAt) / FADE_TICKS);
 		else
-			level = (int16_t) (FULL * (int32_t) (menu->tick - start) / FADE_TICKS);
+			level = shown < FADE_TICKS ? (int16_t) (FULL * shown / FADE_TICKS) : FULL;
 		level = level < 0 ? 0 : level > FULL ? FULL : level;
-		DrawMenu(menu, selected, logo, menu->tick - start, items);
+		DrawMenu(menu, selected, logo, shown, items);
 		ShowPalette(menu, level, logo, logoLevel);
 		Present(menu);
 		if (chosen >= 0 && level == 0)

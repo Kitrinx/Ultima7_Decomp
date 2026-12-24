@@ -43,6 +43,7 @@
 #include "flags.h"
 #include "item.h"
 #include "crime.h"
+#include "typelist.h"
 
 inline unsigned char IsNpcType(TypeFrame typeFrame)
 {
@@ -511,10 +512,10 @@ void EditNpcFlags(objref *npc)
 		case 'S':
 			if (!(unsigned)Item_getNpcNumber(npc)) {
 				if (Npc_isMale(npc)) {
-					RemapShapeRecord(721, 989); /* Avatar */
+					RemapShapeRecord(TYPE_M_AVATAR, TYPE_F_AVATAR);
 					Npc_setFemale(npc);
 				} else {
-					RemapShapeRecord(721, 721); /* Avatar */
+					RemapShapeRecord(TYPE_M_AVATAR, TYPE_M_AVATAR);
 					Npc_setMale(npc);
 				}
 			}
@@ -644,7 +645,7 @@ void ModifyNpc(NPCRef *npc)
 		case 'P':
 			item = objref(GetItemInSlot(*npc, 1));
 			if (!item.valid()) {
-				CreateItemInContainer(&item, 602, *npc);    /* two-handed sword */
+				CreateItemInContainer(&item, TYPE_SWORD_2H, *npc);
 				EquipItem(item, *npc, 20, 0);
 				ConsoleShowMessage(GetGameText(5, 13));
 			} else {
@@ -911,7 +912,7 @@ void ShowDebugMenu(void)
 					YN((unsigned char)(NPC(&who)->typeFlagsHigh & 0x40)),
 					YN((unsigned char)(NPC(&who)->typeFlagsHigh & 0x80)),
 					YN(HasPath(who)),
-					YN((unsigned char)gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].solid),
+					YN((unsigned char)gItemTypeInfo[who.type()].solid),
 					YN(CanVisit(&who)));
 				PrintInLeftPanel(1, 2, "HP=%d S=%d I=%d CS=%d D=%d MP=%d F=%d",
 					Item_getHitPoints(&who),
@@ -937,9 +938,9 @@ void ShowDebugMenu(void)
 					YN(HasStatus(&who, NPC_PARALYZED)),
 					YN(HasStatus(&who, NPC_POISONED)),
 					YN(HasStatus(&who, NPC_PROTECTED)),
-					GetFootprintX(who.ptr()->asTypeFrame()) + 1,
-					GetFootprintY(who.ptr()->asTypeFrame()) + 1,
-					gItemTypeInfo[who.ptr()->typeFrame & 0x3ff].height);
+					GetFootprintX(who.ptr()->getTypeFrame()) + 1,
+					GetFootprintY(who.ptr()->getTypeFrame()) + 1,
+					gItemTypeInfo[who.type()].height);
 				PrintInLeftPanel(1, 7, "AM=%s DAM=%s Aln=%s",
 					NPC(&who)->workType == WORK_COMBAT ? GetGameText(5, Item_getQuality(&who) + 47) : "None     ",
 					GetGameText(5, NPC(&who)->defaultAttackMode + 47),
@@ -1066,19 +1067,19 @@ void ShowReadableTexts(void)
 	switch (key = PromptForKey(GetGameText(5, 109))) {
 	case 't':
 	case 'T':
-		CreateItem(&thing, TypeFrame(715));    /* tombstone */
+		CreateItem(&thing, TypeFrame(TYPE_TOMBSTONE));
 		break;
 	case 'p':
 	case 'P':
-		CreateItem(&thing, TypeFrame(820));    /* plaque */
+		CreateItem(&thing, TypeFrame(TYPE_PLAQUE));
 		break;
 	case 'b':
 	case 'B':
-		CreateItem(&thing, TypeFrame(642));    /* book */
+		CreateItem(&thing, TypeFrame(TYPE_BOOK));
 		break;
 	case 'c':
 	case 'C':
-		CreateItem(&thing, TypeFrame(797));    /* scroll */
+		CreateItem(&thing, TypeFrame(TYPE_SCROLL));
 		break;
 	case 's':
 	case 'S':

@@ -22,7 +22,7 @@
 /* The occlusion mask: 98 rows of OcclusionPitch depth cells, the view's origin 24 cells in from
  * the top left. */
 #define MASK_WIDTH  OcclusionPitch
-#define MASK_ROWS   98
+#define MASK_ROWS   OCCLUSION_MASK_ROWS
 #define MASK_BYTES  ((int32_t) MASK_ROWS * MASK_WIDTH)
 #define MASK_MARGIN 24
 
@@ -32,10 +32,6 @@
 /* a type's extent in cells, from SHPDIMS.DAT */
 struct ShapeExtent {
 	uint8_t x, y;
-};
-
-struct WorldMask {
-	WorldMask();
 };
 
 ShapeExtent *ShapeDimensions;
@@ -54,8 +50,11 @@ int16_t OcclusionPitch = 128;
 
 static ShapeExtent *ShapeExtentOf(uint16_t type)
 {
+	static ShapeExtent none;
+
 	if (IsForeignShape(type))
-		return &OtherShapeDimensions[ShapeGame(type)][(type & 0x3ff) - FIRST_OBJECT_TYPE];
+		return (type & 0x3ff) < FIRST_OBJECT_TYPE ? &none
+			: &OtherShapeDimensions[ShapeGame(type)][(type & 0x3ff) - FIRST_OBJECT_TYPE];
 	return &ShapeDimensions[type - FIRST_OBJECT_TYPE];
 }
 
@@ -139,8 +138,24 @@ void AddOccluder(int16_t off)
 			step = height;
 		int16_t i;
 		for (i = 0; i <= top; i += step) {
-			int32_t row = PeekLong(OcclusionRows + y * 4) + x;
-			RaiseDepthRect(row, z, width, height);
+			/* Clip to the mask so tall occluders near the top edge cannot read before OcclusionRows. */
+			int16_t rx = x, ry = y, rw = width, rh = height;
+			if (rx < 0) {
+				rw += rx;
+				rx = 0;
+			}
+			if (ry < 0) {
+				rh += ry;
+				ry = 0;
+			}
+			if (rx + rw > MASK_WIDTH)
+				rw = MASK_WIDTH - rx;
+			if (ry + rh > MASK_ROWS)
+				rh = MASK_ROWS - ry;
+			if (rw > 0 && rh > 0) {
+				int32_t row = PeekLong(OcclusionRows + ry * 4) + rx;
+				RaiseDepthRect(row, z, rw, rh);
+			}
 			x -= step;
 			y -= step;
 			z += step;

@@ -15,22 +15,21 @@
 #include "script.h"
 #include "special.h"
 #include "search.h"
+#include "typelist.h"
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
 #define IS_ASLEEP(n) ((int8_t) (((n)->status & NPC_ASLEEP) != 0))
 
 /* Whether the item shows its lying-down frame. */
 int8_t IsInSleepFrame(ItemId item)
 {
 	objref ref = item.off;
-	uint16_t type = TYPE(ref.ptr());
+	uint16_t type = ref.type();
 
 	switch (type) {
-	case 529:   /* slime */
+	case TYPE_SLIME:
 		return 0;
 	}
-	return (FRAME(ref.ptr()) & 0xf) == 13;
+	return (ref.frame() & 0xf) == 13;
 }
 
 /* Queues the NPC's lie-down animation, after its queued actions are removed when dying. Unless
@@ -47,9 +46,9 @@ void LayDown(objref npc, uint8_t dying)
 	ActionQueue.remove(npc, 1, 0);
 	if (dying)
 		AppendScriptByte(buf, SCRIPT_REMOVE);
-	unusedRotation = FRAME(ITEM(npc.off)) & ~0xf;
-	switch (TYPE(ITEM(npc.off))) {
-	case 529:   /* slime */
+	unusedRotation = npc.frame() & ~0xf;
+	switch (npc.type()) {
+	case TYPE_SLIME:
 		AppendScriptByte(buf, 2);
 		break;
 	default:
@@ -64,7 +63,7 @@ void LayDown(objref npc, uint8_t dying)
 }
 
 /* Reads the type's monster record, then returns the type unchanged. */
-uint16_t GetStrangeMoverShape(uint16_t *typeFrame)
+uint16_t GetMultipartShape(uint16_t *typeFrame)
 {
 	MonsterRecord monster;
 	AreaSearch unusedSearch;
@@ -86,27 +85,27 @@ int8_t GetEffectiveHitPoints(ItemId id)
 	uint16_t frame;
 	uint8_t quality;
 
-	hitPoints = (int8_t)Item_getHitPoints(&ref);
+	hitPoints = Item_getHitPoints(&ref);
 	if (hitPoints)
 		return hitPoints;
-	frame = FRAME(ref.ptr());
-	quality = (uint8_t)Item_getQuality(&ref);
-	switch (TYPE(ref.ptr())) {
-	case 522:   /* locked chest */
+	frame = ref.frame();
+	quality = Item_getQuality(&ref);
+	switch (ref.type()) {
+	case TYPE_LOCKED_CHEST:
 		if (quality == 0 || quality == 255)
 			return 4;
 		break;
-	case 270:   /* door */
-	case 376:   /* door */
+	case TYPE_DOOR_EW:
+	case TYPE_DOOR_NS:
 		if (quality == 0 && (frame < 3 || frame >= 8 && frame <= 10 || frame >= 16 && frame <= 18))
 			return 6;
 		break;
-	case 432:   /* door */
-	case 433:   /* door */
+	case TYPE_DDOOR_EW:
+	case TYPE_DDOOR_NS:
 		if (quality == 0 && (frame < 3 || frame >= 4 && frame <= 6))
 			return 6;
 		break;
-	case 704:   /* powder keg */
+	case TYPE_POWDER_KEG:
 		if (quality == 0)
 			return 4;
 		break;

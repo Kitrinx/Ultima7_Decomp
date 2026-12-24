@@ -5,25 +5,9 @@
 
 #include "u7port.h"
 #include <new>
-#define SOUND_SLOTS 20
+#include "u7sound.h"
 
 extern "C" void PlaySfx(uint8_t number, int16_t volume, int16_t pan, int16_t flags);
-
-struct SoundSlot {
-	int16_t handle;
-	int8_t count;
-	int8_t sfx;
-	void reset();
-};
-
-/* The slots and the index of the current one. */
-struct SoundSlotTable {
-	int16_t current;
-	SoundSlot slots[SOUND_SLOTS];
-	SoundSlotTable();
-	void playCurrent();
-	void adjustCount(int8_t, int8_t);
-};
 
 SoundSlotTable SoundSlots;
 

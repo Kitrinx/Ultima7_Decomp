@@ -13,9 +13,7 @@
 #include "random.h"
 #include "text.h"
 #include "search.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "typelist.h"
 
 /* Eat at the inn: sit, then now and then eat the food ahead or call for service. */
 void RunEatAtInnSchedule(objref *npc)
@@ -45,7 +43,7 @@ void RunEatAtInnSchedule(objref *npc)
 		if (RollChance(2)) {
 			FindItemInArea(&food, Coord(x + DirDeltaX[dir]), Coord(y + DirDeltaY[dir]),
 				Coord(x + DirDeltaX[dir] * 2), Coord(y + DirDeltaY[dir] * 2),
-				0, 377 /* food item */, 0xff, 0xff);
+				0, TYPE_FOOD, 0xff, 0xff);
 			if (food.found()) {
 				Item_delete(&food.current);
 				/* "Mmmm, tasty!", "Burp!" or "Mmmm..." */

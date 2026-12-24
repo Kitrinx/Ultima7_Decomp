@@ -9,16 +9,9 @@
 #include "npcref.h"
 #include "type.h"
 #include "rules.h"
-
-#define ITEM_TYPE(rec) Item_shape(RecordItem(rec))
-#define TYPE_CLASS(rec) (ShapeInfo(ITEM_TYPE(rec))->typeClass)
-#define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define HAS_CONTENTS(rec) ((int8_t) (CLASS_FLAGS(rec) & CLASS_CONTENTS))
+#include "typelist.h"
 
 #define TYPE_COUNT 1024
-
-#define GOLD_COIN 644
-#define REAGENT 842
 
 /* weight and bulk of a type */
 struct WeightVolume {
@@ -39,7 +32,7 @@ static WeightVolume *TypeWeightVolume(int16_t type)
 
 inline int8_t IsTypeClass(NPCRef r, int16_t typeClass)
 {
-	return TYPE_CLASS(ITEM(r.off)) == (uint16_t)typeClass;
+	return ShapeInfo(r.type())->typeClass == (uint16_t)typeClass;
 }
 
 int16_t GetItemTypeWeight(int16_t type)
@@ -54,15 +47,16 @@ int16_t Item_getWeight(objref item)
 	int8_t stackable;
 	int16_t weight;
 
-	type = ITEM_TYPE(ITEM(item.off));
+	type = item.type();
 	stackable = ShapeInfo(type)->typeClass == TYPE_CLASS_QUANTITY;
 	weight = GetItemTypeWeight(type);
 	if (stackable) {
-		weight *= (uint8_t)Item_getQuantity(&item);
+		weight *= Item_getQuantity(&item);
 		uint16_t n = type & 0x3ff;
 
 		/* coins and reagents of either game */
-		if (n == GOLD_COIN || n == REAGENT || (ShapeGame(type) == GAME_SI && (n == 951 || n == 948 || n == 952)))
+		if (n == TYPE_GOLD_COINS || n == TYPE_REAGENT || (ShapeGame(type) == GAME_SI && (n == 951 || n == 948
+			|| n == 952)))
 			weight /= 10;
 		if (weight == 0)
 			weight = 1;
@@ -88,8 +82,8 @@ void LoadWgtVol(char *name)
 	DosRead(fd, INT32_C(0), TYPE_COUNT * sizeof(WeightVolume), TypeWeightVolumes);
 	DosClose(fd);
 	if (HasRoomierPacks()) {
-		TypeWeightVolumes[BACKPACK_TYPE].bulk = 220;
-		TypeWeightVolumes[BAG_TYPE].weight = 2;
+		TypeWeightVolumes[TYPE_BACKPACK].bulk = 220;
+		TypeWeightVolumes[TYPE_BAG].weight = 2;
 	}
 }
 
@@ -97,7 +91,7 @@ int16_t DetermineWeightOfContents(objref item)
 {
 	int16_t weight = 0;
 
-	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || HAS_CONTENTS(ITEM(item.off)))) {
+	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || item.isContainer())) {
 		objref child = GetContainedItem(&item);
 
 		while (child.valid()) {
@@ -113,11 +107,11 @@ int16_t DetermineBulkOfContents(objref item)
 {
 	int16_t bulk = 0;
 
-	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || HAS_CONTENTS(ITEM(item.off)))) {
+	if (item.valid() && (IsTypeClass(item, TYPE_CLASS_HUMAN) || item.isContainer())) {
 		objref child = GetContainedItem(&item);
 
 		while (child.valid()) {
-			bulk += GetItemTypeBulk(ITEM_TYPE(ITEM(child.off)));
+			bulk += GetItemTypeBulk(child.type());
 			child = child.next();
 		}
 	}

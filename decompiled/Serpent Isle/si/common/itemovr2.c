@@ -151,14 +151,14 @@ void far LoadNpcs(char *filename)
 				AllocateItemRecords(&actor, 2);
 				NpcItemRefs[i] = actor.off;
 				if (actor.valid()) {
-					extra = ITEM(actor.off)->data.extra;
+					extra = actor.ptr()->data.extra;
 					MoveFarMemory(ITEM(extra), &data.extra, sizeof(data.extra));
-					ITEM(actor.off)->position.world.x = data.x;
-					ITEM(actor.off)->position.world.y = data.y;
-					ITEM(actor.off)->setTypeFrame(data.typeFrame);
+					actor.ptr()->position.world.x = data.x;
+					actor.ptr()->position.world.y = data.y;
+					actor.ptr()->setTypeFrame(data.typeFrame);
 					GetNpcBufferForIbo(&actor)->setType(data.typeFrame);
 					Item_setLocationKind(&actor, LOCATION_OFF_MAP);
-					ITEM(actor.off)->next = 0;
+					actor.ptr()->next = 0;
 					Item_setLocationKind(&actor, LOCATION_OFF_MAP);
 					if (actor.type() != 0 && GetContainedItem(&actor).valid()) {
 						ReadItemTree(&actor, file, LOCATION_CONTAINED);
@@ -213,10 +213,10 @@ void far SaveNpcs(char *filename)
 			data.actor.ref = NpcItemRefs[i];
 			if (NpcItemRefs[i] != 0) {
 				actor.off = NpcItemRefs[i];
-				data.x = ITEM(actor.off)->position.world.x;
-				data.y = ITEM(actor.off)->position.world.y;
-				data.typeFrame = ITEM(actor.off)->typeFrame;
-				extra = ITEM(actor.off)->data.extra;
+				data.x = actor.ptr()->position.world.x;
+				data.y = actor.ptr()->position.world.y;
+				data.typeFrame = actor.ptr()->typeFrame;
+				extra = actor.ptr()->data.extra;
 				MoveFarMemory(&data.extra, ITEM(extra), sizeof(data.extra));
 			}
 			DosWrite(file, -1L, sizeof(data), &data);

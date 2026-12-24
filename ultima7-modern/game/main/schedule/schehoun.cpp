@@ -19,16 +19,14 @@
 #include "combatai.h"
 #include "usehook.h"
 #include "script.h"
+#include "movepath.h"
 #include "rules.h"
+#include "typelist.h"
 
-extern int16_t DiscardedPathLength[2];
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
 #define FLAG(v, m) ((uint8_t) ((v) & (m)))
 
 /*
- * Hound someone: a rat hounds NPC 27, a wolf would hound a wolf among NPCs 256-355, anyone else the
+ * Hound someone: a rat hounds NPC 27, a wolf hounds a wolf among NPCs 256-355, anyone else the
  * avatar. Keep within five cells of them, now and then running the NPC's usecode or pacing nearby.
  * An NPC that cannot see an invisible quarry wanders within ten cells instead.
  */
@@ -39,17 +37,16 @@ void DoWorkHound(objref *npc)
 	int16_t i;
 
 	switch (HoundsPickQuarryByShape() ? npc->type() : 0) {
-	case 523 /* rat */:
+	case TYPE_RAT:
 		GetNpcIbo(&quarry, 27);
 		break;
-	case 537 /* wolf */:
+	case TYPE_WOLF:
 		for (i = 256; i < 356; i++) {
 			GetNpcIbo(&quarry, i);
-			if (quarry.type() == 537 && Npc_getId(&quarry) == 9)
+			if (quarry.type() == TYPE_WOLF && Npc_getId(&quarry) == 9)
 				break;
 		}
-		/* assigns rather than compares, so a wolf always gives up here */
-		if (i = 356)
+		if (i == 356)
 			return;
 		break;
 	default:

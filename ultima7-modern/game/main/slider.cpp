@@ -15,6 +15,7 @@
 #include "u7event.h"
 #include "bltshape.h"
 #include "systimer.h"
+#include "camera.h"
 
 struct View;
 
@@ -25,7 +26,6 @@ struct Rect : Point {
 };
 
 extern View Viewport;
-extern void CopyFrameBuffer();
 
 uint8_t RepeatButton::handle(MouseState *mouse)
 {
@@ -55,7 +55,7 @@ SliderGump::SliderGump(int16_t low, int16_t high, int16_t increment, int16_t ini
 	up.show();
 	minimum = low;
 	maximum = high;
-	step = increment;
+	step = increment != 0 ? increment : 1;
 	thumbShape = 1438;
 	backgroundShape = 1437;
 	endShape = 1436;
@@ -100,7 +100,7 @@ void SliderGump::draw(View *destination)
 		int16_t thumbY = y + 6;
 		ShapeManager_draw(&gShapeManager, destination, thumbX, thumbY, thumbShape, 0, 0, 0);
 		ShapeManager_draw(&gShapeManager, destination, x + 128, y + 16, endShape, 0, 0, 0);
-		char number[4];
+		char number[7];
 		itoa(value, number, 10);
 		text.print(x + 108, y + 15, number);
 		text.target = previous;
@@ -195,6 +195,8 @@ int16_t SliderGump::valueToX(int16_t amount)
 		return right;
 	else {
 		range = maximum - minimum;
+		if (range == 0)
+			return left;
 		scaled = INT32_C(55) * (amount - minimum);
 		origin = (int32_t)left * range;
 		position = scaled + origin;
@@ -205,7 +207,8 @@ int16_t SliderGump::valueToX(int16_t amount)
 int16_t SliderGump::xToValue(int16_t position)
 {
 	int32_t scaled, origin;
-	int16_t range, result;
+	int16_t range;
+	int32_t result;
 	if (position < left)
 		return minimum;
 	else if (position > right)

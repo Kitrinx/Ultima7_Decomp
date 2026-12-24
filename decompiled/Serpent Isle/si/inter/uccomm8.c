@@ -23,9 +23,7 @@
 #include "gumpmgr.h"
 #include "partymov.h"
 #include "weight.h"
-
-#define USECODE_CONTAINER_TYPE  486
-#define AVATAR_TYPE             721
+#include "typelist.h"
 
 #define IS_CLASS(r, c) ((char)(gItemTypeInfo[(r).type()].typeClass == (c)))
 
@@ -64,7 +62,7 @@ void far UC_SetItemFrame(Value *args)
 	int item = ITEM_ARG(args - 1);
 	objref ref = item;
 
-	ref.ptr()->asTypeFrame().setFlipFrame(ARG(args - 2, 1));
+	ref.ptr()->getTypeFrame().setFlipFrame(ARG(args - 2, 1));
 }
 
 /* 0x1c */
@@ -165,8 +163,8 @@ void far UC_RemoveItem(Value *args)
 	objref ref = item;
 
 	if (ref.valid()) {
-		if (Item_getContainer(&ref).type() == USECODE_CONTAINER_TYPE || ref.type() == USECODE_CONTAINER_TYPE
-			|| ref.type() == AVATAR_TYPE)
+		if (Item_getContainer(&ref).type() == TYPE_USECODE_CONTAINER || ref.type() == TYPE_USECODE_CONTAINER
+			|| ref.type() == TYPE_M_AVATAR)
 			return;
 		if (IS_CLASS(ref, TYPE_CLASS_HUMAN)
 			|| IS_CLASS(ref, TYPE_CLASS_MONSTER) && !IsTemporary(&ref))

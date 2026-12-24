@@ -78,6 +78,11 @@ void LookupLinkdep1(uint16_t id, uint16_t *first, uint16_t *count, uint16_t *off
 {
 	uint16_t end;
 
+	if (id >= Linkdep1Count) {
+		*first = *count = 0;
+		*offset = NO_ROUTINE;
+		return;
+	}
 	*first = PeekWord(Linkdep1Block + id * sizeof(LinkRecord));
 	*offset = PeekWord(Linkdep1Block + id * sizeof(LinkRecord) + 2);
 	end = PeekWord(Linkdep1Block + id * sizeof(LinkRecord) + 4);

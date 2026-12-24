@@ -26,31 +26,19 @@
 #include "script.h"
 #include "actqueue.h"
 #include "init.h"
+#include "item.h"
+#include "typelist.h"
 
 #define NUM_EQUIP_SLOTS 18
 
 /* the address of an NPC's equipment slot in the equipment list */
 #define EQUIP_SLOT(npc, slot) (EquipList + (npc) * (NUM_EQUIP_SLOTS * 2) + (slot) * 2)
 
-#define ITEM(off) ((struct ItemRecord *)ItemAt((off)))
-
 MemoryAddress EquipList;
 
-extern uint8_t Item_getQuantity(objref *ref);
-extern int8_t Item_delete(objref *ref);
-extern objref Item_getContainer(objref *);
-extern uint8_t Item_moveIntoContainer(objref *ref, objref container);
-extern void Item_markEquipped(objref *);
-extern void Item_setWeaponReady(objref *);
-
-#define CLASS_FLAGS(p) (ItemTypeClassFlags[gItemTypeInfo[(p)->typeFrame & 0x3ff].typeClass])
+#define CLASS_FLAGS(p) (ItemTypeClassFlags[gItemTypeInfo[(p).type()].typeClass])
 #define IS_NPC(p) ((uint8_t)((CLASS_FLAGS(p) & CLASS_NPC) != 0))
 #define HAS_CONTENTS(p) ((uint8_t)(CLASS_FLAGS(p) & CLASS_CONTENTS))
-
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_move(objref *, Loc, Loc, int16_t);
-extern void Item_move(objref *, uint8_t, int16_t);
 
 void QueueUnequipScript(ItemId item)
 {
@@ -67,10 +55,11 @@ uint8_t HasEquipUsecode(objref item)
 	uint16_t type;
 	if (!item.valid())
 		return 0;
-	type = ITEM(item.off)->typeFrame & 0x3ff;
+	type = item.type();
 	switch (type) {
-	case 209: case 296: case 336: case 338: case 595: case 701:
-	case 806: case 990: case 996: case 1001: case 1013:
+	case TYPE_SERPENT_ARTIFACT: case TYPE_MAGIC_RINGS: case TYPE_LIGHTSOURCE: case TYPE_LIT_LIGHTSOURCE:
+	case TYPE_TORCH: case TYPE_LIT_TORCH: case TYPE_DAEMON_SWORD: case TYPE_ERINONS_AXE:
+	case TYPE_BELT_OF_STRENGTH: case TYPE_GAUNTLETS_OF_QUICKNESS: case TYPE_HELM_OF_LIGHT:
 		return 1;
 	}
 	return 0;
@@ -137,12 +126,12 @@ uint8_t EquipItem(ItemId item, ItemId wearer, uint8_t slot, uint8_t combine)
 void RunEquipUsecode(objref ref)
 {
 	if (HasEquipUsecode(ref)) {
-		if ((((ITEM(ref.off)->typeFrame & 0x3ff) == 296 &&
+		if (((ref.type() == TYPE_MAGIC_RINGS &&
 			ref.frame() == 0) ||
-			((ITEM(ref.off)->typeFrame & 0x3ff) == 1013 &&
+			(ref.type() == TYPE_HELM_OF_LIGHT &&
 			ref.frame() == 0)) && !(uint8_t)UsableRunning)
 			RunUsable(5, ref.off, -1);
-		else if ((ITEM(ref.off)->typeFrame & 0x3ff) != 806) {
+		else if (ref.type() != TYPE_DAEMON_SWORD) {
 			uint8_t script[128];
 			script[0] = 1;
 			AppendScriptByte(script, 35);
@@ -157,7 +146,7 @@ uint8_t CanEquipInSlot(objref item, ItemId wearer, uint8_t slot, uint8_t combine
 {
 	uint8_t needed;
 	uint16_t type;
-	type = ITEM(item.off)->typeFrame & 0x3ff;
+	type = item.type();
 	needed = ReadyRecords.get(ReadyLookup.get(type))->slot;
 	if (combine) {
 		objref existing;
@@ -165,37 +154,47 @@ uint8_t CanEquipInSlot(objref item, ItemId wearer, uint8_t slot, uint8_t combine
 		if (existing.valid()) return CanStackWith(&existing, item);
 	}
 	if ((int8_t)gItemTypeInfo[type].light && slot != 1 && slot != 0 &&
-		type != 551 && type != 553 && type != 549 && type != 926 && type != 1013) return 0;
-	if ((ITEM(item.off)->typeFrame & 0x3ff) == 704 && (slot == 1 || slot == 0)) return 0;
+		type != TYPE_FIRE_SWORD && type != TYPE_FIREDOOM_STAFF && type != TYPE_LIGHTNING_WHIP
+			&& type != TYPE_SERPENT_SCEPTER && type != TYPE_HELM_OF_LIGHT) return 0;
+	if (item.type() == TYPE_POWDER_KEG && (slot == 1 || slot == 0)) return 0;
 	if ((needed == 8 || needed == 5 || needed == 6) && (slot == 1 || slot == 0)) return 0;
 	if ((slot == 1 || slot == 0) && needed != 20) needed = slot;
 	if (slot == 11) {
-		switch (ITEM(item.off)->typeFrame & 0x3ff) {
-		case 231: case 474: case 508: case 520: case 535: case 547: case 549: case 551: case 552:
-		case 563: case 564: case 567: case 584: case 590: case 593: case 594: case 595: case 596:
-		case 598: case 599: case 604: case 605: case 608: case 622: case 623: case 629: case 630:
-		case 636: case 637: case 659: case 698: case 710: case 771: case 792: case 802: case 926:
-		case 990: case 994: case 996:
+		switch (item.type()) {
+		case TYPE_MAGEBANE: case TYPE_SLING: case TYPE_WORM_HAMMER: case TYPE_WOOD_SWORD:
+		case TYPE_DRAGONSLAYER: case TYPE_MAGIC_SWORD: case TYPE_LIGHTNING_WHIP: case TYPE_FIRE_SWORD:
+		case TYPE_MAGIC_AXE: case TYPE_BLOWGUN: case TYPE_DAGGER_POISONED: case TYPE_SWORD_OF_DEFENCE:
+		case TYPE_KIDNEY_BELT: case TYPE_CLUB: case TYPE_THROWING_AXE: case TYPE_DAGGER: case TYPE_TORCH:
+		case TYPE_MORNING_STAR: case TYPE_CROSSBOW: case TYPE_SWORD: case TYPE_GLASS_SWORD:
+		case TYPE_BOOMERANG: case TYPE_SWORD_DECORATIVE: case TYPE_WHIP: case TYPE_HAMMER: case TYPE_ZOT_WAND:
+		case TYPE_FIRE_WAND: case TYPE_SERPENT_DAGGER: case TYPE_SERPENT_SWORD: case TYPE_MACE:
+		case TYPE_SHEARS: case TYPE_UNIQUE_SWORD: case TYPE_RUDYOMS_WAND: case TYPE_MAGICIANS_WAND:
+		case TYPE_BAG: case TYPE_SERPENT_SCEPTER: case TYPE_ERINONS_AXE: case TYPE_TONGS:
+		case TYPE_BELT_OF_STRENGTH:
 			return objref(GetItemInSlot(wearer, 11)).valid() ? 0 : 1;
 		}
 		return 0;
 	} else if (slot == 15) {
-		switch (ITEM(item.off)->typeFrame & 0x3ff) {
-		case 583: case 801:
+		switch (item.type()) {
+		case TYPE_BED_ROLL: case TYPE_BACKPACK:
 			return objref(GetItemInSlot(wearer, 15)).valid() ? 0 : 1;
 		}
 		return 0;
 	} else if (slot == 16) {
-		switch (ITEM(item.off)->typeFrame & 0x3ff) {
-		case 490: case 543: case 545: case 572: case 578: case 585: case 586: case 609: case 663: case 729:
+		switch (item.type()) {
+		case TYPE_DUPRES_MAGIC_SHIELD: case TYPE_BUCKLER: case TYPE_CURVED_HEATER: case TYPE_WOODEN_SHIELD:
+		case TYPE_SPIKED_SHIELD: case TYPE_DOOR_SHIELD: case TYPE_BRASS_SHIELD: case TYPE_DECORATIVE_SHIELD:
+		case TYPE_MAGIC_SHIELD: case TYPE_SHIELD_HIERARCHY:
 			return objref(GetItemInSlot(wearer, 16)).valid() ? 0 : 1;
 		}
 		return 0;
 	} else if (slot == 17) {
-		switch (ITEM(item.off)->typeFrame & 0x3ff) {
-		case 241: case 553: case 557: case 583: case 589: case 592: case 597: case 600: case 601:
-		case 602: case 603: case 606: case 618: case 620: case 624: case 625: case 626: case 640:
-		case 662: case 711: case 806: case 942:
+		switch (item.type()) {
+		case TYPE_STAFF: case TYPE_FIREDOOM_STAFF: case TYPE_JUGGERNAUT_HAMMER: case TYPE_BED_ROLL:
+		case TYPE_PITCHFORK: case TYPE_SPEAR: case TYPE_BOW: case TYPE_HAMMER_2H: case TYPE_AXE_2H:
+		case TYPE_SWORD_2H: case TYPE_HALBERD: case TYPE_MAGIC_BOW: case TYPE_SCYTHE: case TYPE_RAKE:
+		case TYPE_PICK: case TYPE_SHOVEL: case TYPE_HOE: case TYPE_SERPENT_STAFF: case TYPE_FISHING_ROD:
+		case TYPE_INFINITY_BOW: case TYPE_DAEMON_SWORD: case TYPE_HAMMER_OF_DEDICATION:
 			return objref(GetItemInSlot(wearer, 17)).valid() ? 0 : 1;
 		}
 		return 0;
@@ -211,8 +210,8 @@ uint8_t CanEquipInSlot(objref item, ItemId wearer, uint8_t slot, uint8_t combine
 			if (slot == 1 || slot == 0) return objref(GetItemInSlot(wearer, slot)).valid() ? 0 : 1;
 			return 0;
 		case 20:
-			if (objref(GetItemInSlot(wearer, 1)).valid() != 0 ||
-				objref(GetItemInSlot(wearer, 0)).valid() != 0) return 0;
+			if (objref(GetItemInSlot(wearer, 1)).valid() ||
+				objref(GetItemInSlot(wearer, 0)).valid()) return 0;
 			if (slot == 1 || slot == 0 || slot == 20) return 1;
 			return 0;
 		case 8:
@@ -231,7 +230,7 @@ void UnequipItem(ItemId id)
 	if (!(uint8_t)(GetItemKind(&item) >= 6)) return;
 	owner = Item_getContainer(&item);
 	Item_moveIntoContainer(&item, owner);
-	if (!IS_NPC(ITEM(owner.off))) return;
+	if (!IS_NPC(owner)) return;
 	if (!(uint8_t)((GetNpcBufferForIbo(&NPCRef(owner))->status & NPC_IN_PARTY) != 0)) return;
 	uint8_t i = 0;
 	uint8_t preferredSlots[3] = {15, 11, 17};
@@ -239,14 +238,14 @@ void UnequipItem(ItemId id)
 		switch (i) {
 		case 0:
 			container = objref(GetItemInSlot(owner, preferredSlots[i]));
-			if (container.valid() && HAS_CONTENTS(ITEM(container.off))) {
+			if (container.valid() && HAS_CONTENTS(container)) {
 				Item_moveIntoContainer(&item, container);
 				return;
 			}
 			break;
 		case 1: case 2:
 			container = objref(GetItemInSlot(owner, preferredSlots[i]));
-			if (container.valid() && HAS_CONTENTS(ITEM(container.off))) {
+			if (container.valid() && HAS_CONTENTS(container)) {
 				Item_moveIntoContainer(&item, container);
 				return;
 			}

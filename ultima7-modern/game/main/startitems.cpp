@@ -12,6 +12,7 @@
 #include "search.h"
 #include "rules.h"
 #include "startitems.h"
+#include "typelist.h"
 
 char *const StartItemsFileName = "STARTITM.DAT";
 
@@ -47,7 +48,8 @@ void LoadStartItems(char *dir)
 /* A locked chest is a chest once opened. */
 static uint8_t SameContainer(uint16_t type, uint16_t shape)
 {
-	return type == shape || ((type == 522 || type == 800) && (shape == 522 || shape == 800));
+	return type == shape || ((type == TYPE_LOCKED_CHEST || type == TYPE_CHEST) && (shape == TYPE_LOCKED_CHEST
+		|| shape == TYPE_CHEST));
 }
 
 /* The container lying at the entry's cell, if its region is loaded. */
@@ -59,7 +61,7 @@ static objref FindContainer(const StartItem &entry)
 	if (slot == 255)
 		return 0;
 	for (objref item = ChunkItemLists[slot][y >> 4][x >> 4]; item.valid(); item = item.next()) {
-		ItemRecord *rec = ITEM(item.off);
+		ItemRecord *rec = item.ptr();
 
 		if (rec->position.world.x == x && rec->position.world.y == y
 			&& SameContainer(item.type(), entry.container))

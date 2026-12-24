@@ -16,6 +16,12 @@ struct NpcSaver : DataNode {
 
 #define NPC_COUNT           356
 
+/* Alignments. Good, evil and chaotic are hostile to each other, neutral to none. */
+#define ALIGNMENT_NEUTRAL   0
+#define ALIGNMENT_GOOD      1
+#define ALIGNMENT_EVIL      2
+#define ALIGNMENT_CHAOTIC   3
+
 /* NPC status bits; bits 0-2 hold the facing and bits 3-4 the alignment. */
 #define NPC_ASLEEP      0x80
 #define NPC_CHARMED     0x100

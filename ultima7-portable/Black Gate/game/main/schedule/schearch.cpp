@@ -26,6 +26,7 @@
 #include "text.h"
 #include "script.h"
 #include "cbattack.h"
+#include "typelist.h"
 
 inline int8_t HasClearShot(ItemId attacker, Loc x, Loc y, int16_t z)
 {
@@ -47,10 +48,6 @@ inline int8_t AttackTarget(objref attacker, objref target, int16_t weapon)
 	return AttackItemWithWeapon(attacker, target, weapon);
 }
 
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
-
 /* Archery practice: clear the target, take up a bow and arrows, pace fourteen steps back and shoot. */
 void DoWorkArchery(objref *npc)
 {
@@ -68,7 +65,7 @@ void DoWorkArchery(objref *npc)
 		CUR_SCHED(npc).state++;
 		break;
 	case 1:
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, 735 /* archery target */, -1);
+		Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_ARCHERY_TARGET, -1);
 		break;
 	case 2:
 		if (IsBlocked(npc))
@@ -77,9 +74,9 @@ void DoWorkArchery(objref *npc)
 			CUR_SCHED(npc).state++;
 		break;
 	case 3:
-		FindNearestItem(&target, Item_getX(*npc), Item_getY(*npc), 4, 0, 735 /* archery target */, 0xff, 0xff);
-		if (target.found() && FRAME(ITEM(target.current.off)) != 0) {
-			if (FRAME(ITEM(target.current.off)) % 3 == 1)
+		FindNearestItem(&target, Item_getX(*npc), Item_getY(*npc), 4, 0, TYPE_ARCHERY_TARGET, 0xff, 0xff);
+		if (target.found() && target.current.frame() != 0) {
+			if (target.current.frame() % 3 == 1)
 				NPC(npc)->scheduleToggle = 1;
 			else
 				NPC(npc)->scheduleToggle = 0;
@@ -89,26 +86,26 @@ void DoWorkArchery(objref *npc)
 			CUR_SCHED(npc).state = 5;
 		break;
 	case 4:
-		FindNearestItem(&target, Item_getX(*npc), Item_getY(*npc), 4, 0, 735 /* archery target */, 0xff, 0xff);
-		Item_setFrame(&target.current, NPC(npc)->scheduleToggle ? 0 : FRAME(ITEM(target.current.off)) - 1);
-		if (FRAME(ITEM(target.current.off)) == 0)
+		FindNearestItem(&target, Item_getX(*npc), Item_getY(*npc), 4, 0, TYPE_ARCHERY_TARGET, 0xff, 0xff);
+		Item_setFrame(&target.current, NPC(npc)->scheduleToggle ? 0 : target.current.frame() - 1);
+		if (target.current.frame() == 0)
 			CUR_SCHED(npc).state++;
 		else
 			CUR_SCHED(npc).state = 3;
 		break;
 	case 5:
-		Npc_pushSchedule(npc, WORK_READY_HAND, 597 /* bow */, 1);
+		Npc_pushSchedule(npc, WORK_READY_HAND, TYPE_BOW, 1);
 		break;
 	case 6:
 		held = objref(GetItemInSlot(*npc, 8));
 		if (held.valid()) {
-			if (held.type() == 722 /* arrow */) {
+			if (held.type() == TYPE_ARROW) {
 				CUR_SCHED(npc).state++;
 				break;
 			}
 			Item_moveIntoContainer(&held, *npc);
 		}
-		item = CreateCarriedItem(MakeTypeFrame(722 /* arrow */, 0), *npc);
+		item = CreateCarriedItem(MakeTypeFrame(TYPE_ARROW, 0), *npc);
 		if (item.valid()) {
 			roll = GenerateRandomIntegerInRange(10);
 			if (roll < 2)
@@ -133,7 +130,7 @@ void DoWorkArchery(objref *npc)
 			CUR_SCHED(npc).state++;
 		else {
 			move = CheckMove(Item_getX(*npc), Item_getY(*npc), Item_getZ(npc),
-				ITEM(npc->off)->typeFrame, 2, 1, NPC(npc)->typeFlags);
+				npc->ptr()->typeFrame, 2, 1, NPC(npc)->typeFlags);
 			if ((move & 0x8000) && !(move & 0x2000)) {
 				StepItem(*npc, 2, (int8_t) move, 1);
 				NPC(npc)->scheduleValue++;
@@ -161,7 +158,7 @@ void DoWorkArchery(objref *npc)
 		break;
 	case 10:
 		FindItemInArea(&target, Coord(Item_getX(*npc) - 17), Coord(Item_getY(*npc) + 1),
-			Item_getX(*npc), Coord(Item_getY(*npc) + 1), 0, 735 /* archery target */, 0xff, 0xff);
+			Item_getX(*npc), Coord(Item_getY(*npc) + 1), 0, TYPE_ARCHERY_TARGET, 0xff, 0xff);
 		if (target.found()) {
 			if (NPC(npc)->scheduleToggle) {
 				NPC(npc)->scheduleToggle = 0;

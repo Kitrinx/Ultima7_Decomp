@@ -38,9 +38,8 @@
 #include "plat.h"
 #include "arena.h"
 #include "vidmode.h"
-
-extern objref Item_getContainer(objref *);
-extern objref GetContainedItem(objref *);
+#include "item.h"
+#include "typelist.h"
 
 struct Rect : Point {
 	int16_t x1, y1;
@@ -50,20 +49,6 @@ struct Rect : Point {
 
 inline uint8_t GetEquipmentSlot(uint16_t shape) { return ReadyRecords.get(ReadyLookup.get(shape))->slot; }
 
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_getQuantity(objref *ref);
-extern uint8_t Item_isOkayToTake(objref *);
-extern void Item_setOkayToTake(objref *);
-extern int16_t GetItemBeingDragged(objref *ref);
-extern uint8_t ZapDetachedItem(objref *ref);
-extern uint8_t CreateItem(objref *, TypeFrame);
-extern void Item_setFrame(objref *, int16_t);
-extern void Item_setQuality(objref *, int8_t);
-extern void Item_setTemporary(objref *);
-extern int8_t Item_delete(objref *ref);
-extern uint8_t Item_getQualityFlags(objref *);
-extern void Item_setQualityFlags(objref *, uint8_t);
 extern "C" void PlaySfx(uint8_t number, int16_t volume, int16_t pan, int16_t flags);
 
 int16_t EarthquakeCount;
@@ -86,8 +71,8 @@ void PickWorldCoordsOnItem(int16_t x, int16_t y, Coord *wx, Coord *wy, int16_t *
 	if (target->valid()) {
 		int16_t unusedType = target->type();
 		int16_t rise = (uint8_t)(target->z() + gItemTypeInfo[target->type()].height) * 4;
-		int16_t w = GetFootprintX(*(TypeFrame *)&target->ptr()->typeFrame);
-		int16_t h = GetFootprintY(*(TypeFrame *)&target->ptr()->typeFrame);
+		int16_t w = GetFootprintX(target->ptr()->getTypeFrame());
+		int16_t h = GetFootprintY(target->ptr()->getTypeFrame());
 		int16_t tx, ty;
 		WorldCoordsToScreen(Item_getX(*target), Item_getY(*target), &tx, &ty);
 		int16_t x0 = tx - w * 8 - rise - 8;
@@ -134,8 +119,8 @@ int16_t CountHeldItems(int8_t allParty, objref container, int16_t type, int16_t 
 		for (int16_t i = PartySize - 1; i >= 0; i--) {
 			if (FindItemInContainer(&found, PartyMembers[i], 0, type, quality, frame)) {
 				do {
-					if (Item_getContainer(&found.current).type() != 522 && /* locked chest */
-						Item_getContainer(&found.current).type() != 798)   /* sealed box */
+					if (Item_getContainer(&found.current).type() != TYPE_LOCKED_CHEST &&
+						Item_getContainer(&found.current).type() != TYPE_SEALED_BOX)
 						quantity += Item_getQuantity(&found.current);
 				} while (FindItem(&found));
 			}
@@ -143,8 +128,8 @@ int16_t CountHeldItems(int8_t allParty, objref container, int16_t type, int16_t 
 	} else {
 		if (FindItemInContainer(&found, container, 0, type, quality, frame)) {
 			do {
-				if (Item_getContainer(&found.current).type() != 522 && /* locked chest */
-					Item_getContainer(&found.current).type() != 798)   /* sealed box */
+				if (Item_getContainer(&found.current).type() != TYPE_LOCKED_CHEST &&
+					Item_getContainer(&found.current).type() != TYPE_SEALED_BOX)
 					quantity += Item_getQuantity(&found.current);
 			} while (FindItem(&found));
 		}
@@ -236,10 +221,10 @@ int16_t TryToPlaceItem(objref target, uint8_t combine, uint8_t mark)
 				} else if (occupied.isContainer() && !container.valid()) {
 					int16_t type = occupied.type();
 					/* not a locked chest or sealed box */
-					if (type != 522 && type != 798 && CanHoldBulk(occupied, dragged)) {
+					if (type != TYPE_LOCKED_CHEST && type != TYPE_SEALED_BOX && CanHoldBulk(occupied, dragged)) {
 						/* 553 firedoom staff, 551 fire sword */
-						if (!(uint8_t)gItemTypeInfo[dragged.type()].light || dragged.type() == 553
-							|| dragged.type() == 551) {
+						if (!(uint8_t)gItemTypeInfo[dragged.type()].light || dragged.type() == TYPE_FIREDOOM_STAFF
+							|| dragged.type() == TYPE_FIRE_SWORD) {
 							container = occupied;
 							npc = 0;
 						}
@@ -262,13 +247,13 @@ int16_t TryToPlaceItem(objref target, uint8_t combine, uint8_t mark)
 			return error;
 		if (!container.isBody()) {
 			int16_t type = container.type();
-			if (type == 522 || type == 798) {   /* locked chest, sealed box */
+			if (type == TYPE_LOCKED_CHEST || type == TYPE_SEALED_BOX) {
 				error = 3;
 			} else if (!CanHoldBulk(container, dragged)) {
 				error = 4;
 			} else if ((uint8_t)gItemTypeInfo[dragged.type()].light) {
 				int16_t type = dragged.type();
-				if (type != 553 && type != 551)     /* firedoom staff, fire sword */
+				if (type != TYPE_FIREDOOM_STAFF && type != TYPE_FIRE_SWORD)
 					return 3;
 			}
 			if (error)
@@ -460,7 +445,7 @@ uint8_t CanHoldBulk(objref container, objref item)
 void WearOffInvisibility(objref item)
 {
 	AreaSearch found;
-	FindItemInContainer(&found, item, 1, 296, 255, 255);  /* ring of invisibility */
+	FindItemInContainer(&found, item, 1, TYPE_RING_OF_INVISIBILITY, 255, 255);
 	if (found.current.valid()) {
 		if (GenerateRandomIntegerInRange(10000) >= 5)
 			return;

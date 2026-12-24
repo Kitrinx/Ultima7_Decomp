@@ -17,9 +17,8 @@
 #include "partymov.h"
 #include "rules.h"
 #include "bgfeed.h"
+#include "typelist.h"
 
-#define FOOD_TYPE       377
-#define CUP_TYPE        628
 #define FED_UP          24      /* food level past which nobody eats */
 #define EATING_SOUND    91
 
@@ -52,7 +51,7 @@ static objref FindPartyFood(void)
 	AreaSearch search;
 
 	for (int8_t i = 0; i < PartySize; i++) {
-		for (FindItemInContainer(&search, PartyMembers[i], 0, FOOD_TYPE, -1, 255); search.found(); FindItem(&search)) {
+		for (FindItemInContainer(&search, PartyMembers[i], 0, TYPE_FOOD, -1, 255); search.found(); FindItem(&search)) {
 			if (FoodValue[search.current.frame() & 31])
 				return search.current;
 		}
@@ -65,7 +64,7 @@ static objref FindPartyFood(void)
  * 616 in frame 20) one at a time, as Serpent Isle's scripts give it. 0 for anything else. */
 static uint8_t GobletValue(objref item)
 {
-	if (PlayingBlackGate() && item.type() == CUP_TYPE && item.frame() == 15 && Item_getQuality(&item) == 77)
+	if (PlayingBlackGate() && item.type() == TYPE_CUP && item.frame() == 15 && Item_getQuality(&item) == 77)
 		return 24;
 	if (IsGameShape(item.type(), GAME_SI, 616) && item.frame() == 20)
 		return 1;
@@ -76,7 +75,7 @@ static uint8_t GobletValue(objref item)
 static objref FindPartyGoblet(void)
 {
 	AreaSearch search;
-	const int16_t types[] = { CUP_TYPE, (int16_t)GameShape(GAME_SI, 616) };
+	const int16_t types[] = { TYPE_CUP, (int16_t)GameShape(GAME_SI, TYPE_BOTTLE) };
 
 	for (int8_t i = 0; i < PartySize; i++)
 		for (uint8_t k = 0; k < 2; k++)
@@ -125,16 +124,18 @@ void FeedPartyMember(void)
 	HavePlayerSelect(&who, &x, &y, &z);
 	if (!who.valid() || !who.isNpc() || !Item_isPartyMember(who) || !CanEat(who))
 		return;
+	if (NPCRef(who).buffer()->food > FED_UP) {
+		if (CanTalk(who))
+			Bark(who, "\"No, thank thee.\"");
+		return;
+	}
 	for (;;) {
 		uint8_t level = NPCRef(who).buffer()->food;
 		uint8_t value;
 		const char *remark;
 
-		if (level > FED_UP) {
-			if (CanTalk(who))
-				Bark(who, "\"No, thank thee.\"");
+		if (level > FED_UP)
 			return;
-		}
 		food = FindPartyFood();
 		if (food.valid())
 			value = FoodValue[food.frame() & 31];

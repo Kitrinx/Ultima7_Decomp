@@ -7,8 +7,8 @@
 
 /* A type's three flag bytes in TFA.DAT. */
 struct TypeInfo {
-	unsigned hasSfx:1, strangeMovement:1, animated:1, solid:1, water:1, height:3;
-	unsigned typeClass:4, field:1, door:1, bargePart:1, transparent:1;
+	unsigned hasSfx:1, multipart:1, animated:1, solid:1, water:1, height:3;
+	unsigned typeClass:4, hazard:1, door:1, bargePart:1, clickThrough:1;
 	unsigned footprintX:3, footprintY:3, light:1, translucent:1;
 };
 
@@ -70,7 +70,7 @@ inline unsigned char objref::isContainer()
 {
 	return ItemTypeClassFlags[gItemTypeInfo[type()].typeClass] & CLASS_CONTENTS;
 }
-inline unsigned char objref::multipart() { return gItemTypeInfo[type()].strangeMovement; }
+inline unsigned char objref::multipart() { return gItemTypeInfo[type()].multipart; }
 #endif
 
 

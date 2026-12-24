@@ -29,15 +29,11 @@ int16_t ItemFreeCount = 0;
 int16_t OffMapItemLink;
 int16_t ChunkItemLists[4][16][16];
 
-#define TYPE(rec) Item_shape(RecordItem(rec))
-#define TYPE_CLASS(rec) (ShapeInfo(TYPE(rec))->typeClass)
+#define TYPE_CLASS(rec) (ShapeInfo((rec).type())->typeClass)
 #define CLASS_FLAGS(rec) (ItemTypeClassFlags[TYPE_CLASS(rec)])
-#define RECORD_KIND(rec) (*(uint8_t *)&ItemTypeClassFlags[TYPE_CLASS(rec)] & CLASS_RECORDS)
-#define TYPE_FLAGS(ref) CLASS_FLAGS(ITEM((ref)->off))
-#define IS_VALID(ref) ((int8_t)((ref) != 0))
+#define RECORD_KIND(rec) ((uint8_t)CLASS_FLAGS(rec) & CLASS_RECORDS)
 #define IS_CLASS(rec, n) ((uint8_t)(TYPE_CLASS(rec) == (n)))
 #define HAS_TYPE_CLASS(rec) ((uint8_t)!IS_CLASS(rec, TYPE_CLASS_NONE))
-#define IS_NPC(rec) ((uint8_t)((CLASS_FLAGS(rec) & CLASS_NPC) != 0))
 
 inline uint8_t GetLocationKind(ItemInfo &info) { return (int16_t)info.flags & 7; }
 inline int8_t IsContained(ItemInfo &info) { return GetLocationKind(info) >= LOCATION_CONTAINED; }
@@ -48,9 +44,9 @@ inline int8_t IsContained(ItemInfo &&info) { return IsContained(info); }
 inline int8_t IsOnMap(ItemInfo &&info) { return IsOnMap(info); }
 inline uint8_t IsEquipped(ItemInfo &&info) { return IsEquipped(info); }
 
-inline uint8_t HasStrangeMovement(objref *ref)
+inline uint8_t IsMultipart(objref *ref)
 {
-	return ShapeInfo(Item_shape(*ref))->strangeMovement;
+	return ShapeInfo(Item_shape(*ref))->multipart;
 }
 
 inline uint8_t MoveItem(objref *ref, CellCoord x, CellCoord y)
@@ -100,7 +96,7 @@ Coord Item_getX(objref &ref)
 	if (IsContained(info)) {
 		return Item_getX(Item_getContainer(&ref));
 	} else {
-		result.value = ITEM(ref.off)->position.world.x + RegionX[Item_getRegion(&ref)].value;
+		result.value = ref.ptr()->position.world.x + RegionX[Item_getRegion(&ref)].value;
 		return result;
 	}
 }
@@ -115,7 +111,7 @@ Coord Item_getY(objref &ref)
 	if (IsContained(info)) {
 		return Item_getY(Item_getContainer(&ref));
 	} else {
-		result.value = ITEM(ref.off)->position.world.y + RegionY[Item_getRegion(&ref)].value;
+		result.value = ref.ptr()->position.world.y + RegionY[Item_getRegion(&ref)].value;
 		return result;
 	}
 }
@@ -129,7 +125,7 @@ void Item_getXAndY(objref &ref, int16_t *x, int16_t *y)
 	if (IsContained(info)) {
 		Item_getXAndY(Item_getContainer(&ref), x, y);
 	} else {
-		ItemRecord *record = ITEM(ref.off);
+		ItemRecord *record = ref.ptr();
 		uint8_t region = Item_getRegion(&ref);
 		*x = record->position.world.x + RegionX[region].value;
 		*y = record->position.world.y + RegionY[region].value;
@@ -141,11 +137,11 @@ ItemInfo GetItemZAndStuff(objref *ref)
 	uint8_t records;
 	int16_t extra;
 
-	records = (int8_t)CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS;
+	records = (int8_t)CLASS_FLAGS(*ref) & CLASS_RECORDS;
 	if (records == 0) {
-		return ITEM(ref->off)->data.direct.z;
+		return ref->ptr()->data.direct.z;
 	} else if (records >= 2) {
-		extra = ITEM(ref->off)->data.extra;
+		extra = ref->ptr()->data.extra;
 		return EXTRA(extra)->z;
 	} else {
 		return 0;
@@ -157,11 +153,11 @@ void SetItemZAndStuff(objref *ref, ItemInfo &info)
 	uint8_t records;
 	int16_t extra;
 
-	records = (int8_t)CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS;
+	records = (int8_t)CLASS_FLAGS(*ref) & CLASS_RECORDS;
 	if (records == 0) {
-		ITEM(ref->off)->data.direct.z = info.flags;
+		ref->ptr()->data.direct.z = info.flags;
 	} else if (records >= 2) {
-		extra = ITEM(ref->off)->data.extra;
+		extra = ref->ptr()->data.extra;
 		EXTRA(extra)->z = info.flags;
 	}
 }
@@ -176,20 +172,19 @@ void Item_clearTemporary(objref *ref)
 	MaskItemZAndStuff(ref, 0xf7);
 }
 
-int16_t Item_hasHitPoints(objref *ref)
+uint8_t Item_hasHitPoints(objref *ref)
 {
-	return CLASS_FLAGS(ITEM(ref->off)) & CLASS_HIT_POINTS;
+	return CLASS_FLAGS(*ref) & CLASS_HIT_POINTS;
 }
 
 uint8_t Item_hasQuantity(objref *ref)
 {
-	return (CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUANTITY) &&
-		!((uint8_t)((CLASS_FLAGS(ITEM(ref->off)) & CLASS_NPC) != 0));
+	return (CLASS_FLAGS(*ref) & CLASS_QUANTITY) && !ref->isNpc();
 }
 
 uint8_t Item_hasQuality(objref *ref)
 {
-	return CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY;
+	return CLASS_FLAGS(*ref) & CLASS_QUALITY;
 }
 
 uint8_t Item_isOkayToTake(objref *ref)
@@ -197,15 +192,15 @@ uint8_t Item_isOkayToTake(objref *ref)
 	int16_t extra;
 	int16_t flag;
 
-	if ((uint8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
+	if ((uint8_t)(CLASS_FLAGS(*ref) & CLASS_QUALITY_FLAGS)) {
 		return Item_getQualityFlags(ref) & QUALITY_OKAY_TO_TAKE;
 	}
-	if ((uint8_t)Item_hasQuantity(ref)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if (Item_hasQuantity(ref)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			flag = EXTRA(extra)->flags & 0x80;
 		} else {
-			flag = ITEM(ref->off)->data.direct.quality & 0x80;
+			flag = ref->ptr()->data.direct.quality & 0x80;
 		}
 		return flag != 0;
 	}
@@ -216,14 +211,14 @@ void Item_setOkayToTake(objref *ref)
 {
 	int16_t extra;
 
-	if ((uint8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
+	if ((uint8_t)(CLASS_FLAGS(*ref) & CLASS_QUALITY_FLAGS)) {
 		Item_setQualityFlags(ref, Item_getQualityFlags(ref) | QUALITY_OKAY_TO_TAKE);
-	} else if ((uint8_t)Item_hasQuantity(ref)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	} else if (Item_hasQuantity(ref)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			EXTRA(extra)->flags |= 0x80;
 		} else {
-			ITEM(ref->off)->data.direct.quality |= 0x80;
+			ref->ptr()->data.direct.quality |= 0x80;
 		}
 	}
 }
@@ -232,14 +227,14 @@ void Item_clearOkayToTake(objref *ref)
 {
 	int16_t extra;
 
-	if ((uint8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
+	if ((uint8_t)(CLASS_FLAGS(*ref) & CLASS_QUALITY_FLAGS)) {
 		Item_setQualityFlags(ref, Item_getQualityFlags(ref) & ~QUALITY_OKAY_TO_TAKE);
-	} else if ((uint8_t)Item_hasQuantity(ref)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	} else if (Item_hasQuantity(ref)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			EXTRA(extra)->flags &= ~0x80;
 		} else {
-			ITEM(ref->off)->data.direct.quality &= ~0x80;
+			ref->ptr()->data.direct.quality &= ~0x80;
 		}
 	}
 }
@@ -269,13 +264,13 @@ void Item_setLocationKind(objref *ref, uint8_t value)
 	uint8_t records;
 	int16_t extra;
 
-	records = RECORD_KIND(ITEM(ref->off));
+	records = RECORD_KIND(*ref);
 	value &= 7;
 	if (records == 0) {
-		ITEM(ref->off)->data.direct.z &= ~7;
-		ITEM(ref->off)->data.direct.z |= value;
+		ref->ptr()->data.direct.z &= ~7;
+		ref->ptr()->data.direct.z |= value;
 	} else if (records >= 2) {
-		extra = ITEM(ref->off)->data.extra;
+		extra = ref->ptr()->data.extra;
 		EXTRA(extra)->z &= ~7;
 		EXTRA(extra)->z |= value;
 	}
@@ -286,11 +281,11 @@ void MaskItemZAndStuff(objref *ref, uint8_t value)
 	uint8_t records;
 	int16_t extra;
 
-	records = RECORD_KIND(ITEM(ref->off));
+	records = RECORD_KIND(*ref);
 	if (records == 0) {
-		ITEM(ref->off)->data.direct.z &= value;
+		ref->ptr()->data.direct.z &= value;
 	} else if (records >= 2) {
-		extra = ITEM(ref->off)->data.extra;
+		extra = ref->ptr()->data.extra;
 		EXTRA(extra)->z &= value;
 	}
 }
@@ -300,11 +295,11 @@ void OrItemZAndStuff(objref *ref, uint8_t value)
 	uint8_t records;
 	int16_t extra;
 
-	records = RECORD_KIND(ITEM(ref->off));
+	records = RECORD_KIND(*ref);
 	if (records == 0) {
-		ITEM(ref->off)->data.direct.z |= value;
+		ref->ptr()->data.direct.z |= value;
 	} else if (records >= 2) {
-		extra = ITEM(ref->off)->data.extra;
+		extra = ref->ptr()->data.extra;
 		EXTRA(extra)->z |= value;
 	}
 }
@@ -325,10 +320,10 @@ void Item_unequip(objref *ref)
 	uint8_t slot;
 	int16_t npc;
 
-	if ((int8_t)((uint8_t)((uint16_t)info.flags & 7) == LOCATION_EQUIPPED)) {
+	if (IsEquipped(info)) {
 		Item_setLocationKind(ref, LOCATION_CONTAINED);
 		container = Item_getContainer(ref);
-		npc = Item_getNpcNumber(&NPCRef(container));
+		npc = NPCRef(container).number();
 		if (npc != -1) {
 			for (slot = 0; slot < 18; slot++) {
 				if (PeekWord(EquipList + npc * 36 + slot * 2) == ref->off) {
@@ -346,12 +341,12 @@ int8_t Item_getHitPoints(objref *ref)
 {
 	int16_t extra;
 
-	if ((uint8_t)Item_hasHitPoints(ref)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if (Item_hasHitPoints(ref)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			return EXTRA(extra)->hitPoints;
 		} else {
-			return ITEM(ref->off)->data.direct.quality;
+			return ref->ptr()->data.direct.quality;
 		}
 	} else {
 		return 0;
@@ -362,12 +357,12 @@ void Item_setHitPoints(objref *ref, uint8_t value)
 {
 	int16_t extra;
 
-	if ((uint8_t)Item_hasHitPoints(ref)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if (Item_hasHitPoints(ref)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			EXTRA(extra)->hitPoints = value;
 		} else {
-			ITEM(ref->off)->data.direct.quality = value;
+			ref->ptr()->data.direct.quality = value;
 		}
 	}
 }
@@ -376,12 +371,12 @@ uint8_t Item_getQualityFlags(objref *ref)
 {
 	int16_t extra;
 
-	if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_QUALITY_FLAGS)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			return EXTRA(extra)->qualityFlags;
 		}
-		return ITEM(ref->off)->data.direct.quality;
+		return ref->ptr()->data.direct.quality;
 	}
 	return 0;
 }
@@ -390,12 +385,12 @@ void Item_setQualityFlags(objref *ref, uint8_t value)
 {
 	int16_t extra;
 
-	if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_QUALITY_FLAGS)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_QUALITY_FLAGS)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			EXTRA(extra)->qualityFlags = value;
 		} else {
-			ITEM(ref->off)->data.direct.quality = value;
+			ref->ptr()->data.direct.quality = value;
 		}
 	}
 }
@@ -404,12 +399,12 @@ uint8_t Item_getQuantity(objref *ref)
 {
 	int16_t extra;
 
-	if ((int8_t)Item_hasQuantity(ref)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if (Item_hasQuantity(ref)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			return EXTRA(extra)->flags & 0x7f;
 		} else {
-			return ITEM(ref->off)->data.direct.quality & 0x7f;
+			return ref->ptr()->data.direct.quality & 0x7f;
 		}
 	}
 	return 1;
@@ -419,13 +414,13 @@ void Item_storeQuantity(objref *ref, uint8_t quantity)
 {
 	int16_t extra;
 
-	if ((int8_t)Item_hasQuantity(ref)) {
+	if (Item_hasQuantity(ref)) {
 		quantity &= 0x7f;
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			EXTRA(extra)->flags = (EXTRA(extra)->flags & 0x80) | quantity;
 		} else {
-			ITEM(ref->off)->data.direct.quality = (ITEM(ref->off)->data.direct.quality & 0x80) | quantity;
+			ref->ptr()->data.direct.quality = (ref->ptr()->data.direct.quality & 0x80) | quantity;
 		}
 	}
 }
@@ -434,19 +429,19 @@ uint8_t Item_getQuality(objref *ref)
 {
 	int16_t extra;
 
-	if ((int8_t)Item_hasQuality(ref)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if (Item_hasQuality(ref)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			return EXTRA(extra)->quality;
 		}
-		return ITEM(ref->off)->data.direct.quality;
+		return ref->ptr()->data.direct.quality;
 	}
 	return 0;
 }
 
 uint8_t Item_getCharges(objref *ref)
 {
-	if ((int8_t)Item_hasQuality(ref)) {
+	if (Item_hasQuality(ref)) {
 		return Item_getQuality(ref);
 	} else {
 		return 1;
@@ -457,12 +452,12 @@ void Item_setQuality(objref *ref, int8_t quality)
 {
 	int16_t extra;
 
-	if ((int8_t)Item_hasQuality(ref)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if (Item_hasQuality(ref)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			EXTRA(extra)->quality = quality;
 		} else {
-			ITEM(ref->off)->data.direct.quality = quality;
+			ref->ptr()->data.direct.quality = quality;
 		}
 	}
 }
@@ -475,12 +470,12 @@ uint8_t Item_getRegion(objref *ref)
 	kind = GetLocationKind(GetItemZAndStuff(ref));
 	if (kind <= 3)
 		return LoadedRegions[kind];
-	if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_REGION)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_REGION)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			return EXTRA(extra)->region;
 		}
-		return ITEM(ref->off)->data.direct.quality;
+		return ref->ptr()->data.direct.quality;
 	}
 	return 255;
 }
@@ -489,12 +484,12 @@ void Item_setRegion(objref *ref, uint8_t region)
 {
 	int16_t extra;
 
-	if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_REGION)) {
-		if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_RECORDS)) {
-			extra = ITEM(ref->off)->data.extra;
+	if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_REGION)) {
+		if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_RECORDS)) {
+			extra = ref->ptr()->data.extra;
 			EXTRA(extra)->region = region;
 		} else {
-			ITEM(ref->off)->data.direct.quality = region;
+			ref->ptr()->data.direct.quality = region;
 		}
 	}
 }
@@ -521,7 +516,7 @@ void AllocateItemRecords(objref *ref, int16_t count)
 		record.off = ref->off;
 		Item_setGameType(record, PlayedGame());
 		for (i = 1; i < count; i++) {
-			ITEM(record.off)->data.extra = ItemFreeList;
+			record.ptr()->data.extra = ItemFreeList;
 			record.off = ItemFreeList;
 			ItemFreeList = ITEM(ItemFreeList)->next;
 			Item_setGameType(record, PlayedGame());
@@ -551,7 +546,7 @@ inline int16_t GetContentsOf(objref *container)
 void Item_linkIntoContainer(objref *ref, objref container)
 {
 	Item_setLocationKind(ref, LOCATION_CONTAINED);
-	ITEM(ref->off)->next = GetContentsOf(&container);
+	ref->ptr()->next = GetContentsOf(&container);
 	Item_setContents(&container, *ref);
 	Item_setContainer(ref, container);
 }
@@ -571,7 +566,7 @@ uint8_t CreateItem(objref *ref, TypeFrame type, CellCoord x, CellCoord y, int16_
 
 uint8_t CreateItemInContainer(objref *ref, TypeFrame type, objref container)
 {
-	if (container.valid() && (int8_t)(CLASS_FLAGS(ITEM(container.off)) & CLASS_CONTENTS)) {
+	if (container.valid() && (int8_t)(CLASS_FLAGS(container) & CLASS_CONTENTS)) {
 		if (CreateItem(ref, type)) {
 			return PlaceItemInContainer(ref, container);
 		}
@@ -588,11 +583,11 @@ int16_t * Item_findLink(objref *ref)
 	if (ref->valid()) {
 		kind = GetLocationKind(GetItemZAndStuff(ref));
 		if (kind <= 3) {
-			x = ITEM(ref->off)->position.world.x >> 4;
-			y = ITEM(ref->off)->position.world.y >> 4;
+			x = ref->ptr()->position.world.x >> 4;
+			y = ref->ptr()->position.world.y >> 4;
 			link = &ChunkItemLists[kind][y][x];
 		} else if (kind >= LOCATION_CONTAINED) {
-			link = &EXTRA(ITEM(Item_getContainer(ref).off)->data.extra)->contents;
+			link = &EXTRA(Item_getContainer(ref).ptr()->data.extra)->contents;
 		} else if (kind == LOCATION_OFF_MAP) {
 			link = &OffMapItemLink;
 			OffMapItemLink = ref->off;
@@ -647,14 +642,14 @@ objref Item_getContainer(objref *ref)
 	objref parent = 0;
 
 	if (IsContained(GetItemZAndStuff(ref)))
-		parent.off = ITEM(ref->off)->position.parent;
+		parent.off = ref->ptr()->position.parent;
 	return parent;
 }
 
 void Item_setContainer(objref *ref, objref parent)
 {
 	if (IsContained(GetItemZAndStuff(ref)))
-		ITEM(ref->off)->position.parent = parent.off;
+		ref->ptr()->position.parent = parent.off;
 }
 
 objref GetContainedItem(objref *ref)
@@ -662,8 +657,8 @@ objref GetContainedItem(objref *ref)
 	objref contents = 0;
 	int16_t extra;
 
-	if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_CONTENTS)) {
-		extra = ITEM(ref->off)->data.extra;
+	if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_CONTENTS)) {
+		extra = ref->ptr()->data.extra;
 		contents.off = EXTRA(extra)->contents;
 	}
 	return contents;
@@ -673,8 +668,8 @@ int16_t Item_getExtraRecord(objref *ref)
 {
 	int16_t extra = 0;
 
-	if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_CONTENTS))
-		extra = ITEM(ref->off)->data.extra;
+	if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_CONTENTS))
+		extra = ref->ptr()->data.extra;
 	return extra;
 }
 
@@ -682,8 +677,8 @@ void Item_setContents(objref *ref, objref contents)
 {
 	int16_t extra;
 
-	if ((int8_t)(CLASS_FLAGS(ITEM(ref->off)) & CLASS_CONTENTS)) {
-		extra = ITEM(ref->off)->data.extra;
+	if ((int8_t)(CLASS_FLAGS(*ref) & CLASS_CONTENTS)) {
+		extra = ref->ptr()->data.extra;
 		EXTRA(extra)->contents = contents.off;
 	}
 }
@@ -706,7 +701,7 @@ uint8_t Item_isWithin(objref *ref, objref container)
 
 void FreeItemRecord(objref *ref)
 {
-	int16_t *record = (int16_t *)ITEM(ref->off);
+	int16_t *record = (int16_t *)ref->ptr();
 
 	*record = ItemFreeList;
 	*++record = 0;
@@ -751,8 +746,8 @@ uint8_t Item_move(objref *ref, CellCoord x, CellCoord y)
 {
 	if (!ref->valid())
 		return 0;
-	if (HasStrangeMovement(ref)) {
-		if (!OnStrangeMoverStep(*ref, x, y, GetItemZAndStuff(ref).z()))
+	if (IsMultipart(ref)) {
+		if (!OnMultipartStep(*ref, x, y, GetItemZAndStuff(ref).z()))
 			return 0;
 	}
 	if (FindRegionSlot(x, y) == 255 && !ref->isNpc())
@@ -775,8 +770,8 @@ uint8_t Item_move(objref *ref, Loc x, Loc y, int16_t z)
 {
 	if (!ref->valid())
 		return 0;
-	if (HasStrangeMovement(ref)) {
-		if (!OnStrangeMoverStep(*ref, x, y, z))
+	if (IsMultipart(ref)) {
+		if (!OnMultipartStep(*ref, x, y, z))
 			return 0;
 	}
 	if (z < 0 || z > 15)
@@ -856,7 +851,7 @@ uint8_t Item_detach(objref *ref)
 	uint8_t notify;
 	int16_t kind;
 
-	notify = HasStrangeMovement(ref) && !Item_getContainer(ref).valid();
+	notify = IsMultipart(ref) && !Item_getContainer(ref).valid();
 	link = Item_findLink(ref);
 	if (link) {
 		kind = GetItemZAndStuff(ref).kind();
@@ -865,13 +860,13 @@ uint8_t Item_detach(objref *ref)
 		} else if (IsEquipped(GetItemZAndStuff(ref))) {
 			Item_unequip(ref);
 		}
-		*link = ITEM(ref->off)->next;
-		ITEM(ref->off)->next = DetachedItems.off;
+		*link = ref->ptr()->next;
+		ref->ptr()->next = DetachedItems.off;
 		DetachedItems.off = ref->off;
-		if ((uint8_t)(TYPE_FLAGS(ref) & CLASS_REGION) && kind <= 3)
+		if ((uint8_t)(CLASS_FLAGS(*ref) & CLASS_REGION) && kind <= 3)
 			Item_setRegion(ref, LoadedRegions[kind]);
 		if (notify) {
-			OnStrangeMoverRemoved(*ref);
+			OnMultipartRemoved(*ref);
 		}
 		return 1;
 	}
@@ -890,11 +885,11 @@ uint8_t CreateItem(objref *ref, TypeFrame frame)
 		Item_setTypeFrame(*ref, frame);
 		Item_clearTemporary(ref);
 		Item_setQualityFlags(ref, 0);
-		if ((uint8_t)(TYPE_FLAGS(ref) & CLASS_CONTENTS)) {
+		if ((uint8_t)(CLASS_FLAGS(*ref) & CLASS_CONTENTS)) {
 			empty.off = 0;
 			Item_setContents(ref, empty);
 		}
-		ITEM(ref->off)->next = DetachedItems.off;
+		ref->ptr()->next = DetachedItems.off;
 		DetachedItems.off = ref->off;
 		return 1;
 	}
@@ -915,18 +910,18 @@ uint8_t PlaceItemDirect(objref *ref, Loc x, Loc y, int16_t z)
 			chunkX = (x.value & 0xff) >> 4;
 			chunkY = (y.value & 0xff) >> 4;
 			head = &ChunkItemLists[regionIndex][chunkY][chunkX];
-			DetachedItems.off = ITEM(ref->off)->next;
-			ITEM(ref->off)->position.world.x = x;
-			ITEM(ref->off)->position.world.y = y;
+			DetachedItems.off = ref->ptr()->next;
+			ref->ptr()->position.world.x = x;
+			ref->ptr()->position.world.y = y;
 			Item_setLocationKind(ref, regionIndex);
-			ITEM(ref->off)->next = *head;
+			ref->ptr()->next = *head;
 			*head = ref->off;
-			if ((uint8_t)(TYPE_FLAGS(ref) & CLASS_REGION))
+			if ((uint8_t)(CLASS_FLAGS(*ref) & CLASS_REGION))
 				Item_setRegion(ref, LoadedRegions[regionIndex]);
 			return 1;
 		} else if (ref->isNpc()) {
-			DetachedItems.off = ITEM(ref->off)->next;
-			ITEM(ref->off)->next = 0;
+			DetachedItems.off = ref->ptr()->next;
+			ref->ptr()->next = 0;
 			Item_setLocationKind(ref, LOCATION_OFF_MAP);
 			Item_setRegion(ref, GetRegionAt(x, y, CurrentMap));
 			return 1;
@@ -950,7 +945,7 @@ uint8_t PlaceItemInContainer(objref *ref, objref container)
 {
 	ref->off = DetachedItems.off;
 	if (ref->valid()) {
-		DetachedItems.off = ITEM(ref->off)->next;
+		DetachedItems.off = ref->ptr()->next;
 		Item_linkIntoContainer(ref, container);
 		return 1;
 	}
@@ -961,8 +956,8 @@ uint8_t PlaceItemOffMap(objref *ref)
 {
 	ref->off = DetachedItems.off;
 	if (ref->valid()) {
-		DetachedItems.off = ITEM(ref->off)->next;
-		ITEM(ref->off)->next = 0;
+		DetachedItems.off = ref->ptr()->next;
+		ref->ptr()->next = 0;
 		Item_setLocationKind(ref, LOCATION_OFF_MAP);
 		return 1;
 	}
@@ -983,24 +978,24 @@ uint8_t ZapDetachedItem(objref *ref)
 	ref->off = DetachedItems.off;
 	Item_setLocationKind(ref, LOCATION_DELETED);
 	if (ref->valid()) {
-		if (HAS_TYPE_CLASS(ITEM(ref->off)) && !IS_CLASS(ITEM(ref->off), TYPE_CLASS_BUILDING))
+		if (HAS_TYPE_CLASS(*ref) && !IS_CLASS(*ref, TYPE_CLASS_BUILDING))
 			DetachItem(ref->off);
-		DetachedItems.off = ITEM(ref->off)->next;
-		if (IS_NPC(ITEM(ref->off))) {
-			GetNpcIbo(&npc, Item_getNpcNumber(&NPCRef(ref->off)));
+		DetachedItems.off = ref->ptr()->next;
+		if (ref->isNpc()) {
+			GetNpcIbo(&npc, NPCRef(ref->off).number());
 			if (npc == *ref) {
-				if (IS_CLASS(ITEM(ref->off), TYPE_CLASS_MONSTER))
+				if (IS_CLASS(*ref, TYPE_CLASS_MONSTER))
 					Npc_freeMonsterNumber(&npc);
 				else
 					Npc_freeNumber(&npc);
 				SaveNpcSlot(NpcSlotOf[Item_getNpcNumber(&npc)]);
 			}
 		}
-		records = RECORD_KIND(ITEM(ref->off));
+		records = RECORD_KIND(*ref);
 		if (records != 0) {
-			objref extra = ITEM(ref->off)->data.extra;
+			objref extra = ref->ptr()->data.extra;
 			if (records == 3) {
-				objref secondary = ITEM(extra.off)->data.extra;
+				objref secondary = extra.ptr()->data.extra;
 				FreeItemRecord(&secondary);
 			}
 			FreeItemRecord(&extra);
@@ -1012,20 +1007,17 @@ uint8_t ZapDetachedItem(objref *ref)
 	return result;
 }
 
-int16_t GetItemBeingDragged(objref *ref)
+uint8_t GetItemBeingDragged(objref *ref)
 {
 	ref->off = DetachedItems.off;
-	if (ref->off != 0) {
-		return 1;
-	}
-	return 0;
+	return ref->off != 0;
 }
 
 uint8_t IsItemDetached(objref *ref)
 {
 	objref current = DetachedItems.off;
 
-	while (IS_VALID(current.off)) {
+	while (current.valid()) {
 		if (current == *ref)
 			return 1;
 		current = current.next();
@@ -1042,6 +1034,7 @@ int16_t CountDetachedItems()
 	return count;
 }
 
+/* How far apart two items' nearest edges are along each axis, 0 where they overlap; the longest counts. */
 extern "C" int16_t Item_greatestDeltaToItem(objref &ref, objref other)
 {
 	Coord x1, y1, x2, y2;
@@ -1051,24 +1044,34 @@ extern "C" int16_t Item_greatestDeltaToItem(objref &ref, objref other)
 	z1 = Item_getZ(&ref);
 	Item_getXAndY(other, &x2.value, &y2.value);
 	z2 = Item_getZ(&other);
-	if (x1 < x2)
+	if (x1 < x2) {
 		x2 = x2 - GetFootprintX(Item_typeFrame(other));
-	else if (x2 < x1)
+		if (x2 < x1)
+			x2 = x1;
+	} else if (x2 < x1) {
 		x1 = x1 - GetFootprintX(Item_typeFrame(ref));
-	if (y1 < y2)
+		if (x1 < x2)
+			x1 = x2;
+	}
+	if (y1 < y2) {
 		y2 = y2 - GetFootprintY(Item_typeFrame(other));
-	else if (y2 < y1)
+		if (y2 < y1)
+			y2 = y1;
+	} else if (y2 < y1) {
 		y1 = y1 - GetFootprintY(Item_typeFrame(ref));
+		if (y1 < y2)
+			y1 = y2;
+	}
 	if (z1 < z2) {
-		if (z2 < z1 + ShapeInfo(TYPE(ITEM(ref.off)))->height)
+		if (z2 < z1 + ShapeInfo(ref.type())->height)
 			z1 = z2;
 		else
-			z1 = z1 + ShapeInfo(TYPE(ITEM(other.off)))->height;
+			z1 = z1 + ShapeInfo(ref.type())->height;
 	} else if (z2 < z1) {
-		if (z1 < z2 + ShapeInfo(TYPE(ITEM(other.off)))->height)
+		if (z1 < z2 + ShapeInfo(other.type())->height)
 			z2 = z1;
 		else
-			z2 = z2 + ShapeInfo(TYPE(ITEM(ref.off)))->height;
+			z2 = z2 + ShapeInfo(other.type())->height;
 	}
 	return GetDistance(x1, y1, z1, x2, y2, z2);
 }
@@ -1076,7 +1079,7 @@ extern "C" int16_t Item_greatestDeltaToItem(objref &ref, objref other)
 void Item_setInvisible(objref *ref)
 {
 	Item_setQualityFlags(ref, Item_getQualityFlags(ref) | QUALITY_INVISIBLE);
-	if ((int8_t)((CLASS_FLAGS(ITEM(ref->off)) & CLASS_NPC) != 0))
+	if (ref->isNpc())
 		CombatGroups.loseSightOf(ref->off);
 }
 
@@ -1092,7 +1095,7 @@ int16_t Item_greatestDeltaToCoords(objref &ref, CellCoord targetX, CellCoord tar
 	if (targetY < y)
 		y = y - GetFootprintY(Item_typeFrame(ref)) + 1;
 	if (targetZ < z)
-		z = z - ShapeInfo(TYPE(ITEM(ref.off)))->height + 1;
+		z = z - ShapeInfo(ref.type())->height + 1;
 	return GetDistance(x, y, z, targetX, targetY, targetZ);
 }
 
@@ -1179,7 +1182,7 @@ void CheckItemLists(void)
 		for (j = 0; j < 16; j++)
 			for (i = 0; i < 16; i++) {
 				current = ChunkItemLists[k][j][i];
-				while (IS_VALID(current.off)) {
+				while (current.valid()) {
 					if ((current.off & 7) != 0 || (uint16_t)(current.off) > ItemBufferBytes)
 						FatalError("Item list corrupt.\n");
 					current = current.next();

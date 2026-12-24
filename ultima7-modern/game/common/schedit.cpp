@@ -43,6 +43,9 @@ uint8_t Schedule_insertEntry(Schedules *s, uint8_t npc)
 
 	if (npc >= s->count || s->index[npc] + 8 == *(s->index + npc + 1))
 		return 0;
+	/* the entries are full */
+	if (s->index[s->count] >= 999)
+		return 0;
 	position = *(s->index + npc + 1);
 	MoveFarMemory(s->entries + (position + 1), s->entries + position,
 		(998 - position) * sizeof(ScheduleEntry));

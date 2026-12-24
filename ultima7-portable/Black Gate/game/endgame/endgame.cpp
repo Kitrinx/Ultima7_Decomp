@@ -15,29 +15,6 @@
 #include "preload.h"
 #include "../ultima7/programs.h"
 #include <new>
-
-/* U7's sound setup and audio switches, read the way the game reads them. */
-struct SoundConfig {
-	int8_t device;            /* 's' Sound Blaster, 'a' Adlib, 'r' Roland, 'p' none */
-	int16_t musicPort;
-	int16_t speechPort;
-	int16_t irq;
-	int16_t dma;
-	int8_t speechEnabled;
-	SoundConfig();
-	void reset();
-	void readConfig(char *name);
-	void close();
-	int16_t isRoland();
-	int16_t isAdlib();
-	int16_t isSoundBlaster();
-	int16_t hasMusic();
-};
-
-struct AudioOptions {
-	uint8_t music, speech, effects;
-};
-
 #include "endview.h"
 #include "iff.h"
 #include "palette.h"

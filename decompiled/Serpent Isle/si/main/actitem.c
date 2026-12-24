@@ -40,7 +40,7 @@ WorkHandler WorkTypeHandlers[53] = {
 	WalkToScheduleSchedule, WalkToSpotSchedule, DoWorkCheckShutters, DoWorkCheckArea
 };
 inline unsigned char HasNoSchedule(objref *ref) { return NPC(ref)->currentSchedule == 0; }
-inline unsigned GetHeight(objref *ref) { return gItemTypeInfo[ref->ptr()->typeFrame & 0x3ff].height; }
+inline unsigned GetHeight(objref *ref) { return gItemTypeInfo[ref->type()].height; }
 
 objref far GetBackpackItem(objref ref)
 {

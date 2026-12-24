@@ -56,7 +56,7 @@ uint8_t SpellScrollGump::handle(MouseState *event)
 		case BUTTON_CLICKED:
 			return GUMP_CLOSE;
 		default:
-			return 0;
+			return result;
 		}
 	} else if ((result = picture.handle(event)) != 0) {
 		switch (result) {
@@ -64,6 +64,8 @@ uint8_t SpellScrollGump::handle(MouseState *event)
 			return GUMP_READ_SCROLL;
 		case BUTTON_CLICKED:
 			return GUMP_NO_DROP;
+		case GUMP_HANDLED:
+			return result;
 		default:
 			return 0;
 		}

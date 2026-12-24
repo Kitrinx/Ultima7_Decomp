@@ -31,8 +31,10 @@
 #include "u7ibuf.h"
 #include "mapview.h"
 #include "uccomm7.h"
+#include "npcref.h"
 #include "rules.h"
 #include "startitems.h"
+#include "typelist.h"
 
 /* the view is ScreenWidth / 8 by 25 cells, centred on centerX, centerY */
 #define VIEW_HALF_WIDTH  ViewHalfWidth()
@@ -60,9 +62,16 @@ ItemSnapshot *PaintItemCopy;
 int16_t PaintFrameCount, PaintFrame;
 int16_t UnusedItemResetWord;
 uint8_t LoadedRegions[4];
-extern objref AvatarRef;
 
 inline uint8_t HasQualityFlags(objref &ref, uint8_t mask) { return Item_getQualityFlags(&ref) & mask; }
+inline uint8_t GetQualityFlags(objref &ref) { return Item_getQualityFlags(&ref); }
+inline void SetQualityFlags(objref &ref, uint8_t flags) { Item_setQualityFlags(&ref, flags); }
+inline void SetItemFrame(objref &ref, int16_t frame) { Item_setFrame(&ref, frame); }
+inline uint8_t GetItemRegion(objref &ref) { return Item_getRegion(&ref); }
+inline uint8_t GetQualityFlags(objref &&ref) { return GetQualityFlags(ref); }
+inline void SetQualityFlags(objref &&ref, uint8_t flags) { SetQualityFlags(ref, flags); }
+inline void SetItemFrame(objref &&ref, int16_t frame) { SetItemFrame(ref, frame); }
+inline uint8_t GetItemRegion(objref &&ref) { return GetItemRegion(ref); }
 inline uint8_t GivesLight(int16_t type) { return ShapeInfo(type)->light; }
 inline uint8_t IsAmbient(int16_t type) { return ShapeInfo(type)->hasSfx; }
 inline uint8_t IsAnimated(int16_t type) { return ShapeInfo(type)->animated != 0; }
@@ -88,7 +97,8 @@ int16_t CeilingZ = 15;
 uint8_t CheatKeyFToggle = 1;
 uint8_t ForceCellReload = 0;
 uint8_t AnimationEnabled = 1;
-static uint16_t AnimationDraws;
+#define ANIMATIONS_PER_SECOND 5
+static uint16_t AnimationDue;      /* an animation step is due when this reaches the frame limit */
 
 /* Keeps the 2 by 2 regions around x, y loaded, with x, y at least 32 cells inside them: saves the
  * slots no longer wanted, then loads the missing regions into the free slots. */
@@ -250,6 +260,9 @@ bool IsInOriginalLightBox(int16_t cellX)
 	return ScreenWidth == SCREEN_WIDTH || (cellX >= VIEW_HALF_WIDTH - 20 && cellX <= VIEW_HALF_WIDTH + 29);
 }
 
+/* The world is being shown between two game steps: no shape animates, sounds or changes the light. */
+static uint8_t PaintingStill = 0;
+
 void WorldView::paintItem(int16_t handle)
 {
 	PaintItemRecord = (ItemRecord *)ItemAt(handle);
@@ -275,18 +288,18 @@ void WorldView::paintItem(int16_t handle)
 					if (GenerateRandomIntegerInRange(100) >= 25)
 						break;
 				case 3: {
-					uint16_t flags = Item_getQualityFlags(&objref(handle));
+					uint16_t flags = GetQualityFlags(handle);
 					if (flags & 4) {
 						if (--PaintFrame < 0) {
 							PaintFrame = 1;
 							flags ^= 4;
-							Item_setQualityFlags(&objref(handle), flags);
+							SetQualityFlags(handle, flags);
 						}
 					} else {
 						if (++PaintFrame >= PaintFrameCount) {
 							PaintFrame = PaintFrameCount - 2;
 							flags ^= 4;
-							Item_setQualityFlags(&objref(handle), flags);
+							SetQualityFlags(handle, flags);
 						}
 					}
 					break;
@@ -348,16 +361,21 @@ void WorldView::paintItem(int16_t handle)
 					break;
 				}
 				if (GetTypeAnimation(DrawType) != 14)
-					Item_setFrame(&objref(handle), PaintFrame);
+					SetItemFrame(handle, PaintFrame);
 				snapshot.typeFrame.setFrame(PaintFrame);
 			}
 		}
-		uint8_t region = Item_getRegion(&objref(handle));
+		uint8_t region = GetItemRegion(handle);
 		DrawCellX = ((snapshot.position.world.x + RegionX[region] - centerX) + VIEW_HALF_WIDTH) & 63;
 		DrawCellY = ((snapshot.position.world.y + RegionY[region] - centerY) + VIEW_HALF_HEIGHT) & 63;
+		if ((LastBargeMove.behindX || LastBargeMove.behindY) && IsOnMovedBarge(handle)) {
+			/* the barge keeps its place on screen while the world slides past */
+			DrawCellX = (DrawCellX - LastBargeMove.behindX) & 63;
+			DrawCellY = (DrawCellY - LastBargeMove.behindY) & 63;
+		}
 		DrawFrameNumber = renderer.frame(DrawType, snapshot.typeFrame.frame());
 		DrawMirrored = snapshot.typeFrame.flipped();
-		DrawZOffset = GetItemZAndStuff(&objref(handle)).z() * 4;
+		DrawZOffset = objref(handle).z() * 4;
 		DrawTranslucent = ShapeInfo(DrawType)->translucent;
 		if (HasQualityFlags(objref(handle), QUALITY_INVISIBLE)) {
 			if (objref(handle).isNpc() && !HasNpcStatus(objref(handle), NPC_IN_PARTY))
@@ -382,9 +400,9 @@ void WorldView::paintItem(int16_t handle)
 	} else {
 		DrawFrameNumber = renderer.frame(DrawType, snapshot.typeFrame.frame());
 		if (ClocksSwingInThrees()) {
-			if (DrawType == 252 || DrawType == 695)
+			if (DrawType == TYPE_GRANDFATHER_CLOCK_EW || DrawType == TYPE_GRANDFATHER_CLOCK_NS)
 				DrawFrameNumber = (DrawFrameNumber + (renderer.animationTick >> 2)) % 3;
-		} else if (DrawType == 695) {
+		} else if (DrawType == TYPE_GRANDFATHER_CLOCK_NS) {
 			PaintFrameCount = ShapeManager_getFrameCount(renderer.shapes, DrawType);
 			if ((DrawFrameNumber + 1) % 6 == 0)
 				DrawFrameNumber -= 5;
@@ -394,7 +412,7 @@ void WorldView::paintItem(int16_t handle)
 				DrawFrameNumber++;
 		}
 	}
-	if (IsAmbient(DrawType) && GameTime.running() && !GameInput.isGumpMode()) {
+	if (!PaintingStill && IsAmbient(DrawType) && GameTime.running() && !GameInput.isGumpMode()) {
 		AnimationPhase = renderer.animationTick & 3;
 		PlayItemAmbientSound(DrawType, DrawFrameNumber,
 			GetDelta(Item_getX(objref(handle)), centerX), GetDelta(Item_getY(objref(handle)), centerY),
@@ -413,17 +431,29 @@ void WorldView::repaintItem(int16_t handle)
 	paintItem(handle);
 }
 
-void WorldView::paint()
+void WorldView::paint(uint8_t still)
 {
 	objref current;
 	int16_t left, top;
 	int16_t oldLight;
 
+	PaintingStill = still;
 	UpdateAnimationEnabled();
+	/* carts turn their wheels once for each move shown */
 	BargeAnimationDue = 1;
-	/* Shapes and their one-shot sounds step on every other draw. */
-	if (AnimationEnabled && AnimatesEveryOtherDraw() && (++AnimationDraws & 1))
+	if (still)
 		AnimationEnabled = 0;
+	/* Shapes and their one-shot sounds step on every other draw at 10 frames a second, on every
+	 * draw at 5 or fewer. */
+	if (AnimationEnabled && LimitsAnimationRate()) {
+		uint16_t fps = (uint16_t) plat_setting("frame_limit");
+
+		AnimationDue += ANIMATIONS_PER_SECOND;
+		if (AnimationDue < fps)
+			AnimationEnabled = 0;
+		else
+			AnimationDue %= fps;
+	}
 	if (AnimationEnabled) {
 		renderer.animationTick++;
 		PaintTick++;
@@ -447,11 +477,16 @@ void WorldView::paint()
 		paintItem(current.off);
 	if (InfravisionEnabled)
 		LightTotal += 750;
-	PlayAmbientSounds();
 	DrawTranslation = 0;
-	LightTotal >>= 5;
-	if (LightTotal != oldLight)
-		SetLightLevel(LightTotal);
+	if (still)
+		LightTotal = oldLight;
+	else {
+		PlayAmbientSounds();
+		LightTotal >>= 5;
+		if (LightTotal != oldLight)
+			SetLightLevel(LightTotal);
+	}
+	PaintingStill = 0;
 	Viewport.clip.x = 0;
 	Viewport.clip.y = 0;
 	Viewport.clip.x1 = ScreenWidth - 1;
@@ -584,6 +619,6 @@ extern "C" void ResetMapviewGlobals(void)
 	CheatKeyFToggle = 1;
 	ForceCellReload = 0;
 	AnimationEnabled = 1;
-	AnimationDraws = 0;
+	AnimationDue = 0;
 	memset(&snapshot, 0, sizeof snapshot);
 }

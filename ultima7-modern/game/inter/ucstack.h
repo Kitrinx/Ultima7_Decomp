@@ -5,8 +5,12 @@
 
 #define STACK_SIZE  80
 
+/* the most arguments an engine call reads */
+#define MOST_ARGS   8
+
 /* the interpreter's values: every function's arguments and locals, then its work */
 struct ValueStack {
+	Value missing[MOST_ARGS];   /* arguments a call at the bottom of the stack left out: empty */
 	Value values[STACK_SIZE];
 	int16_t count;
 	ValueStack() { count = 0; }

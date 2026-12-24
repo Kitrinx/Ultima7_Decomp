@@ -10,18 +10,9 @@
 
 /* the bed usecode sends the avatar to */
 int16_t NapBed;
-/* the seat usecode chose for each party member */
-/* SI.EXE kept usehook's LastUsecodeFunction right after the array: index 8, GetPartyIndex's answer
- * for a non-member of a full party, lands there. */
-static struct {
-	int16_t refs[8];
-	uint16_t lastUsecodeFunction;
-} PartySitArea;
-int16_t (&PartySitRefs)[8] = PartySitArea.refs;
-uint16_t &LastUsecodeFunction = PartySitArea.lastUsecodeFunction;
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+/* the seat usecode chose for each party member; the ninth is for GetPartyIndex's answer for a
+ * non-member of a full party */
+int16_t PartySitRefs[9];
 #define IN_PARTY(n) ((int8_t) (((n)->status & NPC_IN_PARTY) != 0))
 
 /* The sitting schedule; a party member that cannot stay seated rejoins the avatar. */
@@ -46,7 +37,7 @@ void RunMajorSitSchedule(objref *npc)
 			break;
 		case 6:
 			if (IsBlocked(npc)) {
-				if ((int8_t) Item_isAvatar(npc))
+				if (Item_isAvatar(npc))
 					SetPartyWorkType(WORK_FOLLOW_AVT);
 				else {
 					Npc_setSchedule(npc, WORK_FOLLOW_AVT);

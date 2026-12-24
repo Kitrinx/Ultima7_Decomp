@@ -30,6 +30,7 @@
 #include "ready.h"
 #include "rules.h"
 #include "bginv.h"
+#include "combmode.h"
 
 BgPaperdoll::BgPaperdoll(NPCRef item)
 	: InventoryGump(item), attackModeButton(BgGump(12)), protectButton(BgGump(7))
@@ -44,7 +45,7 @@ BgPaperdoll::BgPaperdoll(NPCRef item)
 		attackModeButton.setFrame(Item_getDefaultAttackMode(NPCRef(Gump::object())));
 	add(&protectButton);
 	protectButton.show();
-	if (GetGroupLeader(1) == number && number != -1)
+	if (GetGroupLeader(ALIGNMENT_GOOD) == number && number != -1)
 		protectButton.setFrame(1);
 	moveTo(bounds.x, bounds.y);
 }
@@ -53,16 +54,16 @@ BgPaperdoll::BgPaperdoll(NPCRef item)
 uint8_t BgPaperdoll::setLeader(uint8_t on)
 {
 	if (!on) {
-		ClearGroupLeader(1);
-		ReleaseProtectors(1, -1);
+		ClearGroupLeader(ALIGNMENT_GOOD);
+		ReleaseProtectors(ALIGNMENT_GOOD, -1);
 		return GUMP_HANDLED;
 	}
-	if (attackModeButton.getFrame() == 4) {
+	if (attackModeButton.getFrame() == ATTACK_PROTECT) {
 		protectButton.setFrame(0);
 		return GUMP_HANDLED;
 	}
 	if (GetPartySize() > 1) {
-		int16_t old = GetGroupLeader(1);
+		int16_t old = GetGroupLeader(ALIGNMENT_GOOD);
 
 		if (old != -1) {
 			objref npc;
@@ -94,23 +95,23 @@ uint8_t BgPaperdoll::handle(MouseState *event)
 	if (result == GUMP_HANDLED)
 		return result;
 	int16_t frame = attackModeButton.getFrame();
-	if (frame == 4 && protectButton.getFrame() != 0) {
+	if (frame == ATTACK_PROTECT && protectButton.getFrame() != 0) {
 		frame++;
 		attackModeButton.setFrame(frame);
 	}
 	if (!NPCRef(Gump::object()).isAvatar()) {
-		if (frame == 9)
-			attackModeButton.setFrame(0);
+		if (frame == ATTACK_MANUAL)
+			attackModeButton.setFrame(ATTACK_NEAREST);
 	} else {
 		switch (frame) {
-		case 3:
-		case 4:
-			attackModeButton.setFrame(5);
+		case ATTACK_BERSERK:
+		case ATTACK_PROTECT:
+			attackModeButton.setFrame(ATTACK_DEFEND);
 			break;
-		case 6:
-		case 7:
-		case 8:
-			attackModeButton.setFrame(9);
+		case ATTACK_FLANK:
+		case ATTACK_FLEE:
+		case ATTACK_RANDOM:
+			attackModeButton.setFrame(ATTACK_MANUAL);
 			break;
 		}
 	}

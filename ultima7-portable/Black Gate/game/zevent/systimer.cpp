@@ -11,13 +11,6 @@
 
 #define TICKS_PER_SECOND 60
 
-/* A stopwatch that can be stopped and restarted. */
-struct Stopwatch {
-	int8_t running;
-	uint32_t start;
-	uint32_t total;
-};
-
 uint32_t TickCount = 0;        /* ticks, 60 a second */
 
 static uint8_t TickTimerInstalled = 0;
@@ -53,7 +46,7 @@ void SysTimer::install()
 void Stopwatch_stop(Stopwatch *w)
 {
 	if (w->running) {
-		w->total += TickCount - w->start;
+		w->total += TickCount - w->startTime;
 		w->running = 0;
 	}
 }
@@ -61,13 +54,13 @@ void Stopwatch_stop(Stopwatch *w)
 uint32_t Stopwatch_getElapsed(Stopwatch *w)
 {
 	if (w->running)
-		return w->total + TickCount - w->start;
+		return w->total + TickCount - w->startTime;
 	return w->total;
 }
 
 void Stopwatch_waitUntil(Stopwatch *w, uint32_t t)
 {
-	while (t + w->start - TickCount > 0)
+	while (t + w->startTime - TickCount > 0)
 		plat_yield();
 }
 

@@ -27,10 +27,11 @@
 #include "npcpath.h"
 #include "movepath.h"
 #include "npcref.h"
+#include "combmode.h"
 
-/* NPC alignment bits, where 1 is good. */
+/* NPC alignment bits. */
 #define STATUS_ALIGNMENT    0x18
-#define STATUS_GOOD         0x08
+#define STATUS_GOOD         (ALIGNMENT_GOOD << 3)
 
 inline void SetNpcStatus(objref *ref, unsigned clear, unsigned set)
 {
@@ -86,7 +87,7 @@ unsigned char far BringNpcNearAvatar(objref member, int unused, int limit)
 	Coord oldY = Item_getY(member);
 	Coord y = oldY;
 	char oldZ = Item_getZ(&member);
-	TypeFrame typeFrame(ITEM(member.off)->typeFrame);
+	TypeFrame typeFrame(member.ptr()->typeFrame);
 	unsigned char edge = 1;
 	char dx = 0;
 	char dy = 0;
@@ -250,7 +251,7 @@ void far AddToParty(objref member, unsigned char quiet)
 			SetNpcStatus(&member, STATUS_ALIGNMENT, STATUS_GOOD);
 			Npc_setSchedule(&member, WORK_FOLLOW_AVT);
 			NPC(&member)->schedules[NPC(&member)->currentSchedule].state = 1;
-			NPC(&member)->defaultAttackMode = 0;
+			NPC(&member)->defaultAttackMode = ATTACK_NEAREST;
 			ActionQueue.remove(member.off, 1, 0);
 		}
 		AreaSearch iter;
@@ -301,7 +302,7 @@ void far RemoveFromParty(objref member, unsigned char removeAll)
 	if (removeAll && (found || foundDowned)) {
 		SetNpcStatus(&member, NPC_IN_PARTY, 0);
 		SetNpcStatus(&member, STATUS_ALIGNMENT, 0);
-		NPC(&member)->defaultAttackMode = 0;
+		NPC(&member)->defaultAttackMode = ATTACK_NEAREST;
 		ActionQueue.remove(member.off, 1, 0);
 		Npc_setSchedule(&member, WORK_WANDER);
 		NPC(&member)->schedules[NPC(&member)->currentSchedule].state = 1;
@@ -373,7 +374,7 @@ unsigned char far FindArrivalSpot(objref member, Position *destination)
 	}
 	destination->x = GenerateRandomIntegerInRange(GetDelta(highX, lowX)) + (int)lowX;
 	destination->y = GenerateRandomIntegerInRange(GetDelta(highY, lowY)) + (int)lowY;
-	unsigned typeFrame = ITEM(member.off)->typeFrame;
+	unsigned typeFrame = member.ptr()->typeFrame;
 	for (char z = 0; z <= 15; ++z) {
 		if (CanTypeMoveTo(destination->x, destination->y, z, typeFrame)) {
 			destination->z = z;
@@ -397,7 +398,7 @@ void far PlacePartyAround(Coord x, Coord y, char z)
 		for (int direction = 0; direction < 8; ++direction) {
 			dx = DirectionDX[direction];
 			dy = DirectionDY[direction];
-			if (CanTypeMoveTo(x + dx, y + dy, z, ITEM(PartyMembers[i].off)->typeFrame)) {
+			if (CanTypeMoveTo(x + dx, y + dy, z, PartyMembers[i].ptr()->typeFrame)) {
 				if (NPC(&PartyMembers[i])->workType != WORK_WAIT) {
 					Item_move(&PartyMembers[i], x + dx, y + dy, z);
 					placed = 1;

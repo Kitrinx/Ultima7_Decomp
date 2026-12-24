@@ -26,6 +26,7 @@
 #include "item.h"
 #include "weapons.h"
 #include "ammo.h"
+#include "typelist.h"
 
 objref HitTargetItem;
 Coord HitX, HitY;
@@ -39,8 +40,8 @@ void far ApplyMonsterHit(objref attacker, objref target, char damage)
 {
 	NaturalDamage = damage;
 	HitTargetItem = target;
-	HitX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
-	HitY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
+	HitX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->getTypeFrame()) >> 1));
+	HitY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->getTypeFrame()) >> 1));
 	HitZ = Item_getZ(&target) + (gItemTypeInfo[target.type()].height >> 1);
 	HitFromExplosion = 0;
 	if (attacker.valid() && !attacker.isNpc())
@@ -69,8 +70,8 @@ void far ApplyHitAtCoords(objref attacker, Coord x, Coord y, int z, int weapon, 
 void far ApplyWeaponHit(objref attacker, objref target, int weapon, int ammo, int missile, unsigned char fromExplosion)
 {
 	HitTargetItem = target;
-	HitX = Coord(Item_getX(target) - (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
-	HitY = Coord(Item_getY(target) - (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
+	HitX = Coord(Item_getX(target) - (GetFootprintX(target.ptr()->getTypeFrame()) >> 1));
+	HitY = Coord(Item_getY(target) - (GetFootprintY(target.ptr()->getTypeFrame()) >> 1));
 	HitZ = Item_getZ(&target) + (gItemTypeInfo[target.type()].height >> 1);
 	HitSourceItem = missile;
 	HitFromExplosion = fromExplosion;
@@ -100,7 +101,7 @@ static void far ApplyHit(objref attacker, int weaponNumber, int ammoNumber)
 		return;
 	resist = 16;
 	if (!attacker.isNpc() && !weapon.none()) {
-		if (weapon->type == 702 /* cannon */)
+		if (weapon->type == TYPE_CANNON)
 			attacker = AvatarRef;
 	}
 	if (attacker.isNpc()) {
@@ -112,7 +113,7 @@ static void far ApplyHit(objref attacker, int weaponNumber, int ammoNumber)
 		(objref &)self = objref(0);
 		strength = 0;
 		intelligence = 16;
-		alignment = 3;
+		alignment = ALIGNMENT_CHAOTIC;
 	}
 	if (weapon.none()) {
 		damage = NaturalDamage;
@@ -185,7 +186,7 @@ static void far ApplyHit(objref attacker, int weaponNumber, int ammoNumber)
 				result = DealDamage(strength, damage, damageType, HitTargetItem, self);
 			if (HitTargetItem.isNpc() && result != 0) {
 				if (HitTargetItem.multipart()) {
-					HitTargetItem = GetStrangeMoverTarget(HitTargetItem);
+					HitTargetItem = GetMultipartTarget(HitTargetItem);
 				}
 				NPCRef npc = HitTargetItem;
 				/* protection wards off the weapon's effects */
@@ -228,7 +229,7 @@ static void far ApplyHit(objref attacker, int weaponNumber, int ammoNumber)
 void far BreakHitItem(objref ref)
 {
 	int type = ref.type();
-	if (type == 704 /* powder keg */)
+	if (type == TYPE_POWDER_KEG)
 		ExplodePowderKeg(ref);
 	else if (!PowderKegExploding)
 		RunUsable(4, ref, 0x626);

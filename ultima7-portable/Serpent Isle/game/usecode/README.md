@@ -1,35 +1,47 @@
 # Usecode
 
-Retail Serpent Isle + Silver Seed. From the repository root, the strict check is:
+This is the source for the usecode of Serpent Isle and The Silver Seed. All 1,237 functions are in
+readable form.
 
-    python3 .agents/tools/si-reconstruction/usecode_check.py
+`usecode.lnk` lists the `.use` files in the order they are built, `usecode.uh` holds the names they
+share, and `usecode.map` holds each routine's number.
 
-Build its compiler with `make -C ultima7-usecode` first. The check builds a private source copy,
-compares all three files with pinned retail originals, and checks that retained source stayed unchanged.
-All 1,237 functions use readable source; no `#bytes` or `#linear` records remain.
+To build it, run these from the top of the repository:
 
-The `.use` files here compile in the order `usecode.lnk` gives, against the names in
-`usecode.uh`, as Origin's were. To build:
+```sh
+make -C ultima7-usecode
+mkdir out
+ultima7-usecode/build/u7ucproj "ultima7-portable/Serpent Isle/game/usecode/project.u7p" out
+```
 
-    u7ucproj project.u7p <directory>
+The build writes `USECODE`, `LINKDEP1` and `LINKDEP2` into the output folder, which must already
+exist. Copy all three into the game's `STATIC` folder. With `--check`, the build also fails unless
+`USECODE` matches the shipped file.
 
-That writes `USECODE`, `LINKDEP1` and `LINKDEP2`; copy all three into the game's `STATIC`
-folder. With `--check` the build also fails unless `USECODE` matches the shipped file.
-Direct builds rewrite `usecode.map`; use the strict check for preserved-source acceptance.
+When you change it:
 
-When changing it:
+- A usable takes its number from its `usableindex` line in `usecode.uh`.
+- A routine keeps the number listed for its name in `usecode.map`. A new routine gets the next free
+  number, and the build adds it to the map. If you rename a routine, the build treats it as new. To
+  keep the old number, put `#id(0x...)` after the new name.
+- Add any new file to `usecode.lnk`.
+- The build works out which functions each function calls and how many local variables it needs. It
+  refuses a call with the wrong number of arguments, a call that uses the result of a function that
+  doesn't return one, and a call that ignores a result.
+- To run a function, the game loads it along with everything it can call. It can load at most 35
+  functions and 65,389 bytes at once. If any function would need more, the build writes nothing.
 
-- A usable's number comes from its `usableindex` line in `usecode.uh`. A routine keeps the
-  number `usecode.map` holds for its name; a new routine takes the next free number, and
-  the build adds it to the map. A renamed routine is a new one, unless `#id(0x...)` after
-  its name keeps the old number.
-- A new file is added to `usecode.lnk`.
-- The build puts any function a call names in the caller's link table, sizes the locals to
-  the slots used, and refuses a call with the wrong argument count or one whose result is
-  used when there is none, or left unused when there is one.
-- To run a function the engine loads it with everything it can call: 35 functions and
-  65,389 bytes at most. The build refuses anything past that, and writes nothing.
-- `preserve_calls "OpenTrial_i"` retains its shipped call signature defects. This caller
-  requires the complete expected retail USECODE hash before any output or map is written.
-  Other callers retain signature checks. Editing this project requires removing that policy
-  and correcting the calls.
+## Before you change anything
+
+The original `OpenTrial_i`, in `TRIAL.use`, has a bug: it uses `Bark_i` and `LordOrLady` in each
+other's place, so both get the wrong number of arguments. The `preserve_calls` line in `project.u7p`
+lets the compiler accept this, but only while `USECODE` matches the shipped file. To build a changed
+version, first:
+
+1. Delete the `preserve_calls` line from `project.u7p`.
+2. Swap the two names in the three lines of `OpenTrial_i` that call `LordOrLady`. For example, the
+   first one becomes:
+
+   ```text
+   Bark_i(10, (("@" + ~LordOrLady()) + "...@"), v1);
+   ```

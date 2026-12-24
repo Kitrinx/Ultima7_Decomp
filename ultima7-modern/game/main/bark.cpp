@@ -19,6 +19,9 @@
 #include "item.h"
 #include "type.h"
 #include "cullmask.h"
+#include "u7manage.h"
+#include "savegame.h"
+#include "npcref.h"
 #include "rules.h"
 
 struct Point {
@@ -30,22 +33,6 @@ struct Rect : Point {
 	Rect() : Point() { x1 = 0; y1 = 0; }
 	void move(int16_t dx, int16_t dy) { x0 += dx; y0 += dy; x1 += dx; y1 += dy; }
 };
-struct Bark {
-	int16_t shape;
-	uint8_t mode;
-	int16_t lifetime, textHeight, xOffset, yOffset, item;
-	uint8_t frame;
-	Coord x, y;
-	int16_t dx, dy;
-	uint8_t flags;
-	Bark() { shape = -1; }
-	uint8_t active() { return shape != -1; }
-	uint8_t isText() { return textHeight != 0; }
-	void offset(int16_t x, int16_t y) { xOffset = x; yOffset = y; }
-};
-
-extern uint8_t SaveLoadActive;
-extern objref AvatarRef;
 
 inline uint8_t IsCreature(objref r) {
 	return (ItemTypeClassFlags[ShapeInfo(Item_shape(r))->typeClass] & CLASS_NPC) != 0;
@@ -175,11 +162,19 @@ int16_t SpriteManager_playEdgeSprite(SpriteManager *pool, uint8_t direction, int
 	return index;
 }
 
+/* Whether the sprite files hold a picture for shape: script numbers can go past them. */
+static uint8_t HasPicture(int16_t shape)
+{
+	return shape >= 0 && shape < FIRST_FILE_BLOCK && (gShapeManager.loaded(shape) || gShapeManager.get(shape) != 0);
+}
+
 int16_t SpriteManager_playSprite(SpriteManager *pool, CellCoord x, CellCoord y, int16_t dx, int16_t dy, int16_t shape,
 	uint8_t frame, int16_t lifetime, uint8_t mode)
 {
 	int16_t index = SpriteManager_findFreeSprite(pool);
 	if (index != -1) {
+		if (!HasPicture(shape))
+			return -1;
 		Sprite_initMovingEffect(&pool->sprites[index], x, y, dx, dy, shape, frame, lifetime, mode);
 	}
 	return index;
@@ -193,6 +188,8 @@ int16_t SpriteManager_playSpriteForItem(SpriteManager *pool, int16_t item, int16
 	}
 	int16_t index = SpriteManager_findFreeSprite(pool);
 	if (index != -1) {
+		if (!HasPicture(shape))
+			return -1;
 		Sprite_initItemEffect(&pool->sprites[index], item, -x, -y, dx, dy, shape, frame, mode, lifetime);
 	}
 	return index;
@@ -212,7 +209,7 @@ void SpriteManager_stopItemSprites(SpriteManager *pool, int16_t item, uint8_t te
 
 void SpriteManager_stopSprite(SpriteManager *pool, int16_t index)
 {
-	if (pool->sprites[index].active()) {
+	if (index >= 0 && pool->sprites[index].active()) {
 		Sprite_free(&pool->sprites[index]);
 	}
 }

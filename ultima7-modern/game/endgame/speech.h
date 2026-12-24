@@ -19,9 +19,16 @@ struct StreamSound : DigitalSound {
 	~StreamSound();
 	void init(SoundDriver *d, const uint8_t *from, int32_t size, uint16_t buffer);
 	void readLinear(void *to, int32_t size);
-	void CopyLinearToFar(void *to, int32_t from, int32_t size) { memcpy(to, memory + from, size); }
-	uint8_t PeekByte(int32_t at) { return memory[at]; }
-	uint16_t PeekWord(int32_t at) { return (uint16_t) (memory[at] | memory[at + 1] << 8); }
+	/* past the end lie zeros, which end a voice, and silence */
+	void CopyLinearToFar(void *to, int32_t from, int32_t size)
+	{
+		if (from >= 0 && size <= length - from)
+			memcpy(to, memory + from, size);
+		else
+			memset(to, 0x80, size);
+	}
+	uint8_t PeekByte(int32_t at) { return at >= 0 && at < length ? memory[at] : 0; }
+	uint16_t PeekWord(int32_t at) { return (uint16_t) (PeekByte(at) | PeekByte(at + 1) << 8); }
 	void service();
 	uint8_t isDone();
 	void start(uint8_t packType, uint8_t rate);

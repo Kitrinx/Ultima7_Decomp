@@ -12,6 +12,7 @@
 #include "actitem.h"
 #include "script.h"
 #include "search.h"
+#include "typelist.h"
 
 /* Read: sit at a book, with the one in front set to the reading frame of its three until done. */
 void far DoWorkRead(objref *npc)
@@ -27,7 +28,7 @@ void far DoWorkRead(objref *npc)
 
 	switch (CUR_SCHED(npc).state) {
 	case 0:
-		Npc_pushSchedule(npc, WORK_SIT, 642 /* book */, -1);
+		Npc_pushSchedule(npc, WORK_SIT, TYPE_BOOK, -1);
 		break;
 	case 1:
 		if (IsBlocked(npc))
@@ -36,7 +37,7 @@ void far DoWorkRead(objref *npc)
 			do {
 				FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]), /* Borland: dir + 7 reads past DirDeltaX/Y into the next tables */
 					WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
-					0, 642 /* book */, 0xff, 0xff);
+					0, TYPE_BOOK, 0xff, 0xff);
 				i++;
 			} while (!book.found() && i <= 9);
 			/* books come in threes of frames: the first is shown while read, the second after */
@@ -51,7 +52,7 @@ void far DoWorkRead(objref *npc)
 		do {
 			FindItemInArea(&book, WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]), /* Borland: dir + 7 reads past DirDeltaX/Y into the next tables */
 				WrapCoord(x + DirDeltaX[dir + (i & 7)]), WrapCoord(y + DirDeltaY[dir + (i & 7)]),
-				0, 642 /* book */, 0xff, 0xff);
+				0, TYPE_BOOK, 0xff, 0xff);
 			i++;
 		} while (!book.found() && i <= 9);
 		if (book.found() && book.current.frame() % 3 == 0)

@@ -49,15 +49,11 @@
 #include "iteminfo.h"
 #include "collide.h"
 #include "u7map.h"
-
-#define SHAPE_JAWBONE       555
-#define SHAPE_SPELL_SCROLL  715
-#define SHAPE_KEY           641
+#include "typelist.h"
 
 uint8_t AddKeyToKeyring(NPCRef owner, objref key);
 
-#define TYPE(p) ((p)->typeFrame & 0x3ff)
-#define TYPE_CLASS(p) (gItemTypeInfo[TYPE(p)].typeClass)
+#define TYPE_CLASS(p) (gItemTypeInfo[(p).type()].typeClass)
 #define IS_CLASS(p, f) ((int8_t) (TYPE_CLASS(p) == (f)))
 
 uint8_t DisplayItemDialog(objref obj, uint8_t stats)
@@ -102,7 +98,7 @@ uint8_t DisplayItemDialog(objref obj, uint8_t stats)
 		if (!combat)
 			return 0;
 		dialog = combat;
-	} else if (IS_CLASS(ITEM(obj.off), TYPE_CLASS_HUMAN)) {
+	} else if (IS_CLASS(obj, TYPE_CLASS_HUMAN)) {
 		doll = new InventoryGump(NPCRef(obj));
 		if (!doll)
 			return 0;
@@ -111,17 +107,17 @@ uint8_t DisplayItemDialog(objref obj, uint8_t stats)
 		if (n > 8)
 			n = 7;
 		dialog->moveTo(PaperdollPositions[n]->x, PaperdollPositions[n]->y);
-	} else if (IS_CLASS(ITEM(obj.off), TYPE_CLASS_SPELLBOOK)) {
+	} else if (IS_CLASS(obj, TYPE_CLASS_SPELLBOOK)) {
 		book = new Spellbook(obj);
 		if (!book)
 			return 0;
 		dialog = book;
-	} else if (TYPE(ITEM(obj.off)) == SHAPE_JAWBONE) {
+	} else if (obj.type() == TYPE_JAWBONE) {
 		jawbone = new JawboneGump(obj);
 		if (!jawbone)
 			return 0;
 		dialog = jawbone;
-	} else if (TYPE(ITEM(obj.off)) == SHAPE_SPELL_SCROLL) {
+	} else if (obj.type() == TYPE_MAGIC_SCROLL) {
 		scroll = new SpellScrollGump(obj);
 		if (!scroll)
 			return 0;
@@ -178,12 +174,12 @@ void DropDraggedItem(objref obj, Panel *from, Panel *to, uint8_t quantity, uint8
 	to->setDragY(dy);
 	x = Item_getX(obj);
 	y = Item_getY(obj);
-	if (quantity && (uint8_t)Item_getQuantity(&obj) > 1 && (from != to || !gump)) {
+	if (quantity && Item_getQuantity(&obj) > 1 && (from != to || !gump)) {
 		objref dragged;
 		int16_t count;
 		int16_t total;
 
-		total = (uint8_t)Item_getQuantity(&obj);
+		total = Item_getQuantity(&obj);
 		CloneItem(&obj);
 		GetItemBeingDragged(&dragged);
 		count = RunSliderGump(0, total, 1, total, -1, -1);
@@ -212,7 +208,7 @@ void DropDraggedItem(objref obj, Panel *from, Panel *to, uint8_t quantity, uint8
 
 		while (IsContained(&owner))
 			owner = Item_getContainer(&owner);
-		if (IS_CLASS(ITEM(owner.off), TYPE_CLASS_HUMAN) && TYPE(ITEM(obj.off)) == SHAPE_KEY) {
+		if (IS_CLASS(owner, TYPE_CLASS_HUMAN) && obj.type() == TYPE_UNIQUE_KEY) {
 			if (AddKeyToKeyring(NPCRef(owner), obj))
 				return;
 		}
@@ -253,12 +249,12 @@ void DragItem(Panel *from, MouseState *state)
 		drag.drag(state);
 	}
 	node = 0;
-	quantity = IS_CLASS(ITEM(obj.off), TYPE_CLASS_QUANTITY);
+	quantity = IS_CLASS(obj, TYPE_CLASS_QUANTITY);
 	while (List_stepForward(&OpenItemDialogsList, (DoubleLink **) &node)) {
 		result = node->dialog->handle(GetLastMouseState());
 		if (result == GUMP_NO_DROP) {
 			if (quantity) {
-				ReturnDraggedItem(from, (uint8_t)Item_getQuantity(&obj));
+				ReturnDraggedItem(from, Item_getQuantity(&obj));
 				return;
 			}
 			ReturnDraggedItem(from, -1);

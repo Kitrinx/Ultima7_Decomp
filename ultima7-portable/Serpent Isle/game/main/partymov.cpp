@@ -21,10 +21,10 @@
 #include "movepath.h"
 #include "coord.h"
 #include "npcref.h"
+#include "item.h"
+#include "camera.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define NPC(p) GetNpcBufferForIbo(p)
-#define ITEM(r) ((ItemRecord *)ItemAt((r).off))
 
 /* PartyMemberFlags bits. */
 #define MEMBER_STEPPED  1   /* moved this turn */
@@ -32,8 +32,6 @@
 #define MEMBER_ON_PATH  4   /* walking a route back to the avatar */
 
 /* Where a party member can be set down. */
-struct Position { Coord x, y; int8_t z; };
-
 /* A party member's step, run as a script on it. */
 struct StepScript {
 	int8_t kind, code;
@@ -44,15 +42,6 @@ struct StepScript {
 
 void RemovePartyFromCollision(void);
 void AddPartyToCollision(void);
-
-extern Coord Item_getX(objref &);
-extern Coord Item_getY(objref &);
-extern uint8_t Item_forceMove(objref *, Loc, Loc, int16_t);
-extern void Item_forceMove(objref *, uint8_t, int16_t);
-extern uint8_t Item_getQualityFlags(objref *);
-extern int16_t IsWorldPosOnScreen(Coord a, Coord b);
-extern uint8_t Item_move(objref *, Loc, Loc, int16_t);
-extern void Item_move(objref *, uint8_t, int16_t);
 
 int8_t FormationFacing = 0;
 int8_t FormationSize = 0;
@@ -292,7 +281,7 @@ int8_t CanReachLeader(Coord x, Coord y, int8_t z, int8_t member, Coord leaderX, 
 	int8_t dir;
 	int8_t other;
 	int8_t result = 0;
-	uint16_t shape = ITEM(PartyMembers[member])->typeFrame;
+	uint16_t shape = PartyMembers[member].ptr()->typeFrame;
 	uint8_t typeFlags = GetNpcBufferForIbo(&PartyMembers[member])->typeFlags;
 
 	switch (DISTANCE(x, y, leaderX, leaderY)) {
@@ -334,7 +323,7 @@ void StepAroundMember(int8_t first, int8_t member, int8_t avoid)
 	Coord tx = Item_getX(PartyMembers[head]) + (SLOT_X(member) - SLOT_X(head));
 	Coord ty = Item_getY(PartyMembers[head]) + (SLOT_Y(member) - SLOT_Y(head));
 	int8_t direction = DirectionBySign[GetSign(GetDelta(tx, x)) + 1][GetSign(GetDelta(ty, y)) + 1];
-	TypeFrame shape = ITEM(PartyMembers[member])->typeFrame;
+	TypeFrame shape = PartyMembers[member].ptr()->typeFrame;
 	uint8_t flags = GetNpcBufferForIbo(&PartyMembers[member])->typeFlags;
 
 	for (int8_t i = 0; i < 8; i++) {
@@ -346,7 +335,7 @@ void StepAroundMember(int8_t first, int8_t member, int8_t avoid)
 			Item_forceMove(&PartyMembers[member], d, (int8_t) result);
 			uint16_t other = CheckMove(Item_getX(PartyMembers[first]),
 				Item_getY(PartyMembers[first]), Item_getZ(&PartyMembers[first]),
-				TypeFrame(ITEM(PartyMembers[first])->typeFrame), avoid, 1,
+				TypeFrame(PartyMembers[first].ptr()->typeFrame), avoid, 1,
 				GetNpcBufferForIbo(&PartyMembers[first])->typeFlags);
 			Item_forceMove(&PartyMembers[first], avoid, (int8_t) other);
 			return;
@@ -421,7 +410,7 @@ int8_t ChooseFollowStep(int8_t member, int8_t head, int8_t direction, int8_t *ou
 		best = 2;
 		*outDir = -1;
 	}
-	uint16_t shape = ITEM(m)->typeFrame;
+	uint16_t shape = m.ptr()->typeFrame;
 	uint8_t typeFlags = NPC(&m)->typeFlags;
 	for (dir = 0; dir < 8; dir++) {
 		flags = CheckMove(mx, my, memberZ, shape, dir, 1, typeFlags);
@@ -483,14 +472,14 @@ int8_t MoveParty(int8_t direction)
 	int8_t tried, result;
 	uint8_t found;
 	int16_t tryDist, bestDist;
-	int8_t bestDz, tryDz;
+	int8_t bestDz = 0, tryDz;    /* a step taken before any member set it used a stray byte in DOS */
 	int16_t passes;
 	uint16_t flags;
 	int16_t pass;
 
 	x = Item_getX(PartyMembers[0]);
 	y = Item_getY(PartyMembers[0]);
-	uint16_t shape = ITEM(PartyMembers[0])->typeFrame;
+	uint16_t shape = PartyMembers[0].ptr()->typeFrame;
 
 	SeparateDownedMembers();
 	RemovePartyFromCollision();

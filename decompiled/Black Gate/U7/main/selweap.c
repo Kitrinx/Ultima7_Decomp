@@ -22,6 +22,7 @@
 #include "ammo.h"
 #include "armor.h"
 #include "item.h"
+#include "typelist.h"
 
 inline unsigned WeaponRange(objref &who, int weapon) { return GetWeaponRange(who, weapon); }
 
@@ -56,7 +57,7 @@ int far RateWeapon(objref who, objref held, int minimum)
 		}
 	} else
 		weaponIndex = GetWeaponNumber(held);
-	if (weaponIndex.isNull() || (held.valid() && held.type() == 702))    /* cannon */
+	if (weaponIndex.isNull() || (held.valid() && held.type() == TYPE_CANNON))
 		return -1;
 	WeaponRecords.read(weaponIndex.index, &weaponData);
 	score = weaponData.damage;
@@ -150,7 +151,7 @@ unsigned char far SelectWeapon(objref who, unsigned char randomize, int mode)
 	occupied = 0;
 
 	current = objref(GetItemInSlot(who, 1));
-	if (current.valid() && IsInParty(&who) && current.type() != 702) {  /* cannon */
+	if (current.valid() && IsInParty(&who) && current.type() != TYPE_CANNON) {
 		weapon.index = GetWeaponNumber(current);
 		if (CountWeaponAmmo(who, weapon.index))
 			return 1;
@@ -176,7 +177,7 @@ unsigned char far SelectWeapon(objref who, unsigned char randomize, int mode)
 	bestScore = RateWeapon(who, best, mode);
 	for (FindItemInContainer(&items, who, 0, -1, 255, 255); items.current.valid(); FindItem(&items)) {
 		if (occupied == 0 || (unsigned char)ReadyRecords.get(ReadyLookup.get(items.current.type()))->slot != 20) {
-			if (items.current.type() == 704 || items.current.type() == 702)    /* powder keg, cannon */
+			if (items.current.type() == TYPE_POWDER_KEG || items.current.type() == TYPE_CANNON)
 				rating = -1;
 			else
 				rating = RateWeapon(who, items.current, mode);

@@ -21,7 +21,7 @@ struct far ItemRecord {
 		struct far { unsigned char z, quality; } direct;
 	} data;
 	void setTypeFrame(TypeFrame value) { typeFrame = value.bits; }
-	TypeFrame far &asTypeFrame() { return *(TypeFrame far *)&typeFrame; }
+	TypeFrame far &getTypeFrame() { return *(TypeFrame far *)&typeFrame; }
 };
 
 /* A record's first six bytes, copied to draw an item without changing it. */

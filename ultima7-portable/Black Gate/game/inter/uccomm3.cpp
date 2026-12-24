@@ -19,17 +19,7 @@
 #include "party.h"
 #include "coord.h"
 #include "sche.h"
-
-extern uint8_t StartAutoroute(Coord x, Coord y, int8_t z, int16_t silent, int16_t callback, int16_t argument, int16_t event);
-extern void SetRouteFailureUsecode(int16_t, int16_t, int16_t);
-
-#define UCCOMM_ERROR(line)  AssertFail(__FILE__, line)
-
-/* the int in element i of the usecode value at v */
-#define ARG(v, i)   GetListNode(v, i)->toInt()
-
-#define NPC(p)  GetNpcBufferForIbo(p)
-#define CUR_SCHED(p)    (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "movepath.h"
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 
@@ -44,7 +34,7 @@ void UC_SetSpeaker(Value *args, Value *)
 	else if (npc < 0 && npc > UC_AVATAR)
 		face = -npc;
 	else
-		UCCOMM_ERROR(147);
+		AssertFail(__FILE__, 147);
 	frame = ARG(args - 2, 1);
 	ShowSpeaker(face, frame);
 }
@@ -66,7 +56,7 @@ void UC_CloseSpeaker(Value *args, Value *)
 	else if (npc < 0 && npc > UC_AVATAR)
 		face = -npc;
 	else
-		UCCOMM_ERROR(188);
+		AssertFail(__FILE__, 188);
 	RemoveSpeaker(face);
 }
 
@@ -134,7 +124,7 @@ void UC_SetWorkType(Value *args, Value *)
 	objref r = obj;
 	int8_t type = ARG(args - 2, 1);
 
-	if ((int8_t)Item_isAvatar(&r) && NPC(&r)->workType == WORK_COMBAT && type != WORK_COMBAT)
+	if (Item_isAvatar(&r) && NPC(&r)->workType == WORK_COMBAT && type != WORK_COMBAT)
 		BreakOffCombat();
 	else {
 		Npc_setSchedule(&r, type);

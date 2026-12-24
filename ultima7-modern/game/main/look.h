@@ -1,7 +1,14 @@
 #ifndef LOOK_H
 #define LOOK_H
 
-struct LookScanner;
+/* A line of text read in pieces from pos. */
+struct LookScanner {
+	char text[80];
+	int16_t pos;
+	LookScanner() { text[0] = 0; pos = 0; }
+	uint8_t empty() { return strcmp(text, "") == 0; }
+	uint8_t has(int8_t c) { return strchr(text, c) != 0; }
+};
 struct objref;
 
 void ProduceItemDisplayName(char *out, objref *item, uint8_t quantity);

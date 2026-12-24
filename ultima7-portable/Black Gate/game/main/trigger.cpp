@@ -22,19 +22,12 @@
 #include "actqueue.h"
 #include "weapons.h"
 #include "ammo.h"
+#include "npcref.h"
 
 #define EGG(r) ((EggRecord *)ItemAt(ITEM((r).off)->data.extra))
-#define TYPE_CLASS(r) (gItemTypeInfo[ITEM((r).off)->typeFrame & 0x3ff].typeClass)
+#define TYPE_CLASS(r) (gItemTypeInfo[(r).type()].typeClass)
 #define IS_EGG(r) ((uint8_t)(TYPE_CLASS(r) == TYPE_CLASS_EGG))
 #define IS_NPC(r) ((uint8_t)((ItemTypeClassFlags[TYPE_CLASS(r)] & CLASS_NPC) != 0))
-
-struct Script {
-	uint8_t length, data[127];
-	Script() { length = 1; }
-	uint8_t valid() { return length != 0; }
-};
-
-extern int16_t IsActionQueueRoom();
 
 inline EggRecord *GetEggData(objref ref) { return EGG(ref); }
 
@@ -43,22 +36,6 @@ inline int16_t GetAmmoType(uint16_t type)
 	CheckMojoBounds(INT32_C(1024), (uint32_t)type);
 	return PeekWord(AmmoLookup.addr + type * 2);
 }
-
-struct WeaponRef {
-	int16_t index;
-	WeaponRef() {}
-	WeaponRef(int16_t n) { index = n; }
-	WeaponRecord *operator->() { return WeaponRecords.get(index); }
-};
-
-struct AmmoRef {
-	int16_t index;
-	AmmoRef() {}
-	AmmoRef(int16_t n) { index = n; }
-	AmmoRecord *operator->() { return AmmoRecords.get(index); }
-};
-
-extern objref AvatarRef;
 
 inline uint8_t IsUnderRoof(objref r) { return IsUnderMountain(r); }
 
@@ -220,7 +197,7 @@ void Egg_fireMissile(EggRecord *egg, objref ref, Coord x, Coord y)
 			attack))
 			return;
 	}
-	if ((uint8_t)IsActionQueueRoom())
+	if (IsActionQueueRoom())
 		ActionQueue.add(ref.off, (char *)MakeScript(SCRIPT_NO_HALT, SCRIPT_SFX, 7, SCRIPT_END));
 }
 

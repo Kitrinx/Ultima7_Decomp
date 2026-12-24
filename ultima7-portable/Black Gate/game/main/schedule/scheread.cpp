@@ -13,9 +13,7 @@
 #include "actitem.h"
 #include "script.h"
 #include "search.h"
-
-#define NPC(p) GetNpcBufferForIbo(p)
-#define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])
+#include "typelist.h"
 
 /* Borland's DirDeltaX and DirDeltaY ran on into the next tables, which dir + 7 reads. */
 static const int16_t ReadDeltaX[15] = { 0, 1, 1, 1, 0, -1, -1, -1, 0, -1, -1, 0, 1, 1, 1 };
@@ -35,7 +33,7 @@ void DoWorkRead(objref *npc)
 
 	switch (CUR_SCHED(npc).state) {
 	case 0:
-		Npc_pushSchedule(npc, WORK_SIT, 642 /* book */, -1);
+		Npc_pushSchedule(npc, WORK_SIT, TYPE_BOOK, -1);
 		break;
 	case 1:
 		if (IsBlocked(npc))
@@ -44,7 +42,7 @@ void DoWorkRead(objref *npc)
 			do {
 				FindItemInArea(&book, WrapCoord(x + ReadDeltaX[dir + (i & 7)]), WrapCoord(y + ReadDeltaY[dir + (i & 7)]),
 					WrapCoord(x + ReadDeltaX[dir + (i & 7)]), WrapCoord(y + ReadDeltaY[dir + (i & 7)]),
-					0, 642 /* book */, 0xff, 0xff);
+					0, TYPE_BOOK, 0xff, 0xff);
 				i++;
 			} while (!book.found() && i <= 9);
 			/* books come in threes of frames: the first is shown while read, the second after */
@@ -59,7 +57,7 @@ void DoWorkRead(objref *npc)
 		do {
 			FindItemInArea(&book, WrapCoord(x + ReadDeltaX[dir + (i & 7)]), WrapCoord(y + ReadDeltaY[dir + (i & 7)]),
 				WrapCoord(x + ReadDeltaX[dir + (i & 7)]), WrapCoord(y + ReadDeltaY[dir + (i & 7)]),
-				0, 642 /* book */, 0xff, 0xff);
+				0, TYPE_BOOK, 0xff, 0xff);
 			i++;
 		} while (!book.found() && i <= 9);
 		if (book.found() && book.current.frame() % 3 == 0)

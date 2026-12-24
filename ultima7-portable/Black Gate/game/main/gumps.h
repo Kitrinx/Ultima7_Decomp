@@ -28,6 +28,8 @@ struct ControlNode : DoubleLink {
 	void *operator new(size_t);
 };
 
+struct PointOffset { int16_t x, y; };
+
 struct Point {
 	int16_t x, y;
 	Point() { x = 0; y = 0; }

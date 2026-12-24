@@ -3,7 +3,6 @@
  * Original folder unknown.
  */
 
-#include <dos.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -14,8 +13,7 @@
 #include "item.h"
 #include "type.h"
 #include "gumpmgr.h"
-
-#define ITEM(off) ((struct ItemRecord far *) MK_FP(ItemBufferSegment, (off)))
+#include "typelist.h"
 
 /* a line of text read in pieces from pos */
 struct LookScanner {
@@ -26,9 +24,7 @@ struct LookScanner {
 	unsigned char has(char c) { return strchr(text, c) != 0; }
 };
 
-#define TYPE(rec) ((rec)->typeFrame & 0x3ff)
-#define FRAME(rec) (((rec)->typeFrame & 0x7c00) >> 10)
-#define TYPE_CLASS(rec) (gItemTypeInfo[TYPE(rec)].typeClass)
+#define TYPE_CLASS(rec) (gItemTypeInfo[(rec).type()].typeClass)
 
 char *DescriptFileName = "DESCRIPT.FLX";
 
@@ -102,23 +98,23 @@ void far ProduceItemDisplayName(char *out, unsigned type, unsigned char quantity
 	LookScanner name, base, result, article, single, plural;
 
 	switch (type) {
-	case 842:   /* reagent */
+	case TYPE_REAGENT:
 		AppendTextEntry(name.text, frame, 8, 0);
 		break;
-	case 955:   /* amulet */
+	case TYPE_AMULET:
 		AppendTextEntry(name.text, frame, 3, 8);
 		break;
-	case 377:   /* food item */
+	case TYPE_FOOD:
 		AppendTextEntry(name.text, frame, 32, 11);
 		break;
-	case 650:   /* sextant */
+	case TYPE_SEXTANT:
 		AppendTextChoice(name.text, frame, 1, 43, 44);
 		break;
-	case 675:   /* desk item */
+	case TYPE_DESK_ITEM:
 		AppendTextEntry(name.text, frame, 21, 45);
 		break;
-	case 721:   /* Avatar */
-	case 989:   /* Avatar */
+	case TYPE_M_AVATAR:
+	case TYPE_F_AVATAR:
 		strcat(result.text, GetGameText(2, 66));
 		break;
 	default:
@@ -158,9 +154,9 @@ void far LookAtItem(void)
 
 		unusedState = *GetLastMouseState();
 		if (obj.valid()) {
-			type = TYPE(ITEM(obj.off));
-			frame = FRAME(ITEM(obj.off));
-			counted = TYPE_CLASS(ITEM(obj.off)) == TYPE_CLASS_QUANTITY;
+			type = obj.type();
+			frame = obj.frame();
+			counted = TYPE_CLASS(obj) == TYPE_CLASS_QUANTITY;
 			if (!counted)
 				quantity = 0;
 			else

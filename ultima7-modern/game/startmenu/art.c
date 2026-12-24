@@ -78,10 +78,10 @@ static const uint8_t *FrameAt(const ArtEntry *shape, int16_t frame)
 {
 	uint32_t offset;
 
-	if (frame < 0 || frame >= ArtFrameCount(shape))
+	if (frame < 0 || frame >= ArtFrameCount(shape) || 8 + 4 * frame > shape->size)
 		return 0;
 	offset = Read32(shape->data + 4 + 4 * frame);
-	if (offset + 8 > (uint32_t) shape->size)
+	if (offset > (uint32_t) shape->size - 8)
 		return 0;
 	return shape->data + offset;
 }

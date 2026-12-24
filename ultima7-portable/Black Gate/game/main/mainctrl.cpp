@@ -43,17 +43,8 @@
 #include "palfade.h"
 #include "npcref.h"
 #include "mainctrl.h"
-
-extern int8_t CheatsEnabled;
-extern uint8_t FrameRateShown;
-
-extern void ShowDebugMenu();
-extern void ShowReadableTexts();
-extern void ConsoleBlankLine(int16_t, int16_t);
-extern void ConsolePrintAt(int16_t, int16_t, char *, ...);
-extern void ConsolePrintAndWait(int16_t, int16_t, char *, ...);
-extern void CheatPlaySound();
-extern void EmptyPickedContainer();
+#include "cheat.h"
+#include "typelist.h"
 
 inline uint8_t WrapDir(int16_t dir) { return dir & 7; }
 
@@ -192,7 +183,7 @@ void ShowCheatKeys()
 
 void ShowVersion()
 {
-	BeginConversation(797); /* scroll */
+	BeginConversation(TYPE_SCROLL);
 	FarString text;
 	text.append(GameTitle);
 	text.append(TildeString);
@@ -323,22 +314,22 @@ void ProcessKey(uint16_t key, int16_t mouseX, int16_t mouseY, uint8_t *steps)
 				Coord x, y;
 				int16_t z;
 				HavePlayerSelect(&selected, &x, &y, &z);
-				if ((selected.ptr()->typeFrame & 0x3ff) == 607) {   /* path */
+				if (selected.type() == TYPE_PATH) {
 					HidePointer();
 					for (i = 1; i < 12; i++)
 						ConsoleBlankLine(1, i);
 					ConsolePrintAt(1, 1, "Path Data");
-					ConsolePrintAt(1, 3, "Qual=%3d", (uint8_t)Item_getQuality(&selected));
-					ConsolePrintAt(1, 5, "Code=%s", GetGameText(4, (uint8_t)Item_getQuality(&selected) & 31));
+					ConsolePrintAt(1, 3, "Qual=%3d", Item_getQuality(&selected));
+					ConsolePrintAt(1, 5, "Code=%s", GetGameText(4, Item_getQuality(&selected) & 31));
 					for (i = 32, line = 0; i <= 128; i <<= 1, line++)
 						ConsolePrintAt(1, line + 7, "%s:  %c", GetGameText(4, line + 26),
-							(int8_t)((uint8_t)Item_getQuality(&selected) & i ? 'Y' : 'N'));
+							(int8_t)(Item_getQuality(&selected) & i ? 'Y' : 'N'));
 					ConsolePrintAndWait(1, 11, "Hit a key.");
 					ShowPointer();
 				} else {
 					CheatPrintfAtCoordsWait(1, 1, "Ref = %d, @%x %x %x\nType = %d, Frame = %d, Qual = %d)",
-						selected.off, x.value, y.value, z, selected.ptr()->typeFrame & 0x3ff,
-						(selected.ptr()->typeFrame & 0x7c00) >> 10, (uint8_t)Item_getQuality(&selected));
+						selected.off, x.value, y.value, z, selected.type(),
+						selected.frame(), Item_getQuality(&selected));
 				}
 			}
 			break;

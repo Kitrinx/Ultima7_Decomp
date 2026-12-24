@@ -8,16 +8,17 @@
 #include "random.h"
 #include "actitem.h"
 #include "script.h"
+#include "typelist.h"
 
 /* Fencing practice: take up a two-handed sword and swing at the dummy. */
 void far DoWorkFencing(objref *npc)
 {
 	switch (CUR_SCHED(npc).state) {
 	case 0:
-		Npc_pushSchedule(npc, WORK_READY_HAND, 602 /* two-handed sword */, 1, 0);
+		Npc_pushSchedule(npc, WORK_READY_HAND, TYPE_SWORD_2H, 1, 0);
 		break;
 	case 1:
-		Npc_pushSchedule(npc, WORK_GOTO_ITEM, 860 /* fencing dummy */, -1, 0);
+		Npc_pushSchedule(npc, WORK_GOTO_ITEM, TYPE_FENCING_DUMMY, -1, 0);
 		break;
 	case 2:
 		if (IsBlocked(npc))

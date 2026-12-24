@@ -29,6 +29,7 @@
 #include "weapons.h"
 #include "ammo.h"
 #include "item.h"
+#include "typelist.h"
 
 extern int far FindWeaponAmmo(objref, int, objref far &);
 extern "C" unsigned char far RollToHit(objref, objref, int);
@@ -194,8 +195,8 @@ char far StrikeItem(objref actor, objref target)
 	if (weapon.isNull())
 		weapon = -1;
 	StrikeTargetItem = target;
-	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
-	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
+	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->getTypeFrame()) >> 1));
+	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->getTypeFrame()) >> 1));
 	StrikeTargetZ = Item_getZ(&target) + gItemTypeInfo[target.type()].height / 2;
 	return ResolveAttack(actor, weapon.index);
 }
@@ -218,8 +219,8 @@ unsigned char far StrikeItemWithWeapon(objref actor, objref target, int weapon)
 	if (!target.valid())
 		return 0;
 	StrikeTargetItem = target;
-	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->asTypeFrame()) >> 1));
-	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->asTypeFrame()) >> 1));
+	StrikeTargetX = Coord(Item_getX(target) + (GetFootprintX(target.ptr()->getTypeFrame()) >> 1));
+	StrikeTargetY = Coord(Item_getY(target) + (GetFootprintY(target.ptr()->getTypeFrame()) >> 1));
 	StrikeTargetZ = Item_getZ(&target) + gItemTypeInfo[target.type()].height / 2;
 	return ResolveAttack(actor, weapon);
 }
@@ -336,7 +337,7 @@ static char far ResolveAttack(objref actor, int number)
 			}
 			if (ranged)
 				Item_setQuality(&missile, 0);
-		} else if (details.projectile == 948) {        /* a triple crossbow fires three bolts */
+		} else if (details.projectile == TYPE_TRIPLE_BOLT) {    /* a triple crossbow fires three bolts */
 			if (Item_getQuantity(&ammoItem) > 3) {
 				Item_setQuantity(ammoItem, Item_getQuantity(&ammoItem) - 3, 0);
 			} else if (objref(GetItemInSlot(actor, 8)) == ammoItem) {
@@ -406,10 +407,10 @@ static char far ResolveAttack(objref actor, int number)
 		!details.autoHit && !ammo.autoHit && !RollToHit(actor, StrikeTargetItem, bonus))
 		return 0;
 	if (details.damage)
-		PlaySoundAtItem(details.type == 604 ? 37 : 4, StrikeTargetItem);    /* Glass Sword */
+		PlaySoundAtItem(details.type == TYPE_GLASS_SWORD ? 37 : 4, StrikeTargetItem);
 	if (weapon.none())
 		ApplyMonsterHit(actor, StrikeTargetItem, damage);
-	else if (details.type == 704)   /* powder keg */
+	else if (details.type == TYPE_POWDER_KEG)
 		ExplodePowderKeg(StrikeTargetItem);
 	else
 		ApplyWeaponHit(actor, StrikeTargetItem, number, ammoIndex.index, 0, 0);

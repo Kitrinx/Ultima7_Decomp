@@ -78,8 +78,10 @@ void PollKeyAndTranslateWithMouse(uint16_t *key, int16_t *x, int16_t *y)
 {
 	int16_t shift;
 	uint8_t event, button;
-	MouseState state;
+	/* An arrow key leaves the last button and position as they were. */
+	MouseState state = *GetLastMouseState();
 
+	state.action = 0;
 	*key = 0;
 	*x = *y = 0;
 	*key = PollKey(1);

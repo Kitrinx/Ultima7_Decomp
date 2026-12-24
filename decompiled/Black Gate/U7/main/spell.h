@@ -13,12 +13,12 @@ public:
 	int getCastCount(int spell);
 };
 
-void SetSpellbookBookmark(NPCRef book, char bookmark);
 unsigned char DoesSpellbookHaveSpell(objref *book, unsigned char spell);
 void AddSpellToSpellbook(objref *book, unsigned char spell);
-void RemoveSpellFromSpellbook(int *book, unsigned char spell);
-void ClearSpellbook(int *book);
+void RemoveSpellFromSpellbook(objref *book, unsigned char spell);
+void ClearSpellbook(objref *book);
 char GetSpellbookBookmark(objref *book);
+void SetSpellbookBookmark(NPCRef book, char bookmark);
 
 extern unsigned char ReagentCounts[8];
 

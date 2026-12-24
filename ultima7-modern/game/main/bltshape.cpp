@@ -32,6 +32,9 @@ void SetDrawTargetViewport() { DrawTarget = &Viewport; }
 int16_t ShapeManager_getFrameCount(ShapeManager *shapes, int16_t shape)
 {
 	shapes->find(shape);
+	/* a missing shape's header read as all ones on DOS */
+	if (shapes->cur == 0)
+		return (0xffff >> 2) - 1;
 	if (IsTileShape(shape)) {
 		return shapes->cur->size >> 6;
 	} else {

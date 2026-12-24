@@ -30,6 +30,7 @@
 #include "mapview.h"
 #include "itable.h"
 #include "item.h"
+#include "typelist.h"
 
 typedef unsigned char boolean;
 
@@ -51,7 +52,7 @@ inline unsigned char GetItemFlags(objref *ref, unsigned char mask)
 /* Virtue stones remember where they were marked. */
 inline unsigned char KeepsPosition(objref *ref)
 {
-	return gItemTypeInfo[ref->ptr()->typeFrame & 0x3ff].typeClass == TYPE_CLASS_VIRTUE_STONE;
+	return gItemTypeInfo[ref->type()].typeClass == TYPE_CLASS_VIRTUE_STONE;
 }
 
 unsigned char objref::cellX()
@@ -283,8 +284,8 @@ void UpdateNPCStatus()
 					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~0x40;
 					GetNpcBufferForIbo(&ref)->typeFlagsHigh = GetNpcBufferForIbo(&ref)->typeFlagsHigh & ~0x80;
 					type = ref.type();
-					ChangeStatus(&ref, 0x18, 0x18);   /* alignment: chaotic */
-					Npc_setSchedule(&ref, type == 354 || RollChance(4) ? 0 : 12);
+					ChangeStatus(&ref, 0x18, ALIGNMENT_CHAOTIC << 3);
+					Npc_setSchedule(&ref, type == TYPE_LICHE_KING || RollChance(4) ? 0 : 12);
 					GetNpcBufferForIbo(&ref)->schedules[GetNpcBufferForIbo(&ref)->currentSchedule].state = 1;
 				}
 				if (HasStatus(&ref, NPC_IN_PARTY)) {
@@ -345,10 +346,10 @@ unsigned GetCursorLength()
 
 void HideMarkerShapes()
 {
-	RemapShapeRecord(275, 688);
-	RemapShapeRecord(200, 688);
-	RemapShapeRecord(961, 688);
-	RemapShapeRecord(607, 688);
+	RemapShapeRecord(TYPE_EGG, TYPE_BLANK);
+	RemapShapeRecord(TYPE_TRAP, TYPE_BLANK);
+	RemapShapeRecord(TYPE_BARGE, TYPE_BLANK);
+	RemapShapeRecord(TYPE_PATH, TYPE_BLANK);
 }
 
 unsigned char PostItemScript(unsigned char *script, objref ref)

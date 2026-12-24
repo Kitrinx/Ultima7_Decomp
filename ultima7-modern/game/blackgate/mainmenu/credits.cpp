@@ -38,15 +38,6 @@ using BgSound::SpeechFinished;
 #define CENTRE_X        159
 #define FLIGHT_POINTS   96
 
-/* A stopwatch that can be stopped and restarted. */
-struct Stopwatch {
-	char running;
-	uint32_t start, total;
-	Stopwatch() { total = start = 0; running = 0; }
-	void begin() { start = TickCount; running = 1; }
-	uint32_t elapsed() { return running ? total + TickCount - start : total; }
-};
-
 /* The thunderclap of the bolt that ends the butterfly. */
 static SoundEffect ZapSound(0, 116, 60, 127, 60, 0, 0);
 
@@ -74,6 +65,9 @@ static void SayEntry(int16_t entry)
 	SpeechCard.resetPlayback();
 	MenuSpeech.playEntry(DataPath(StaticPath, "u7speech.spc"), entry, 0);
 	SpeechCard.play(&MenuSpeech);
+	/* an empty entry never starts, so never ends */
+	if (!MenuSpeech.primed)
+		SpeechFinished = 1;
 }
 
 void ShowButterfly(uint16_t speed)
@@ -92,7 +86,7 @@ void ShowButterfly(uint16_t speed)
 		Stopwatch clock;
 		Song song(&Music, MusicFlex, 0);
 
-		clock.begin();
+		clock.start();
 		song.play();
 		int16_t point = 0;
 		uint32_t frames = 0;
@@ -104,7 +98,7 @@ void ShowButterfly(uint16_t speed)
 				butterfly.advance();
 				screen.paint(0, 0);
 				frames++;
-				while (clock.elapsed() / speed < frames)
+				while (Stopwatch_getElapsed(&clock) / speed < frames)
 					plat_yield();
 			}
 		}
@@ -245,9 +239,7 @@ void ShowQuotes(uint32_t stepTicks, int16_t unused)
 			(*line)->setAlign(ALIGN_CENTRE);
 			(*line)->setSpacing(1);
 			(*line)->setOwnImage(image.data);
-			if (next >= text.count)
-				break;
-			(*line)->setText(text.getLine(next++));
+			(*line)->setText(next < text.count ? text.getLine(next++) : (char *) "");
 		}
 	}
 	done = 0;
@@ -372,9 +364,7 @@ void ShowCredits(uint32_t stepTicks, int16_t unused)
 			(*line)->setAlign(ALIGN_CENTRE);
 			(*line)->setSpacing(1);
 			(*line)->setOwnImage(image.data);
-			if (next >= text.count)
-				break;
-			(*line)->setText(text.getLine(next++));
+			(*line)->setText(next < text.count ? text.getLine(next++) : (char *) "");
 			y += (*line)->isText() ? spacing : (*line)->imageHeight();
 		}
 	}

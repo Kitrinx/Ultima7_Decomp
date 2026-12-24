@@ -7,8 +7,6 @@
 #include <stdlib.h>
 #include "collide.h"
 #include "datanode.h"
-#include "adlib.h"
-#include "midiplay.h"
 #include "systimer.h"
 #include "random.h"
 #include "coord.h"
@@ -17,6 +15,8 @@
 #include "gtimer.h"
 #include "u7ibuf.h"
 #include "u7sound.h"
+#include "npcref.h"
+#include "typelist.h"
 #include <new>
 
 #define CONTINUOUS_SOUNDS   10
@@ -27,13 +27,6 @@ inline uint8_t ChimeDue()
 	int16_t step = GameTime.ticks % TICKS_PER_HOUR / GameTime.rate;
 
 	return step % 10 == 0 && (uint16_t)(step / 10) <= (GameTime.getHour() + 11) % 12;
-}
-
-extern objref AvatarRef;
-
-inline ItemRecord *GetItemRecord(objref ref)
-{
-	return ref.ptr();
 }
 
 uint8_t WaterWheelPlayed = 0, MillStonePlayed = 0;
@@ -106,37 +99,39 @@ void PlayItemAmbientSound(uint16_t type, int16_t frame, int16_t dx, int16_t dy)
 		distance = abs(dx) * 2 + abs(dy) * 2;
 	pan = 64 - dx * 2;
 	switch (type) {
-	case 739:
+	case TYPE_FIREPIT:
 		if (frame != 0 && GenerateRandomIntegerInRange(100) < 5)
 			sound = GenerateRandomIntegerInRange(3) + 45;
 		break;
-	case 825:
+	case TYPE_CAMPFIRE:
 		if (frame != 0 && GenerateRandomIntegerInRange(100) < 5)
 			sound = GenerateRandomIntegerInRange(3) + 45;
 		break;
-	case 796:
+	case TYPE_BAR_B_Q:
 		if (GenerateRandomIntegerInRange(100) < 5)
 			sound = GenerateRandomIntegerInRange(3) + 45;
 		break;
-	case 289: case 551: case 553: case 561: case 630: case 895: case 992:
-		if ((type == 551 || type == 553) && QuietWeapons)
+	case TYPE_FIRE_PILLAR: case TYPE_FIRE_SWORD: case TYPE_FIREDOOM_STAFF: case TYPE_BLUE_FLAME:
+	case TYPE_FIRE_WAND: case TYPE_FIRE_FIELD: case TYPE_BURNING_URN:
+		if ((type == TYPE_FIRE_SWORD || type == TYPE_FIREDOOM_STAFF) && QuietWeapons)
 			break;
 		if (GenerateRandomIntegerInRange(100) < 20)
 			sound = GenerateRandomIntegerInRange(3) + 45;
 		break;
 	/* surf */
-	case 612: case 613: case 632: case 699: case 736: case 751: case 808:
-	case 834: case 875: case 907: case 911: case 918: case 1012: case 1020: case 1022:
+	case TYPE_SURF_1: case TYPE_SURF_2: case TYPE_SURF_3: case TYPE_SURF_4: case TYPE_SURF_5: case TYPE_SURF_7:
+	case TYPE_SURF_8: case TYPE_SURF_9: case TYPE_SURF_10: case TYPE_SURF_11: case TYPE_SURF_12:
+	case TYPE_SURF_14: case TYPE_SURF_13: case TYPE_SURF_15: case TYPE_SURF_16:
 		if (GenerateRandomIntegerInRange(100) < 40)
 			sound = 109;
 		break;
 	/* bubbles */
-	case 335:
+	case TYPE_SWAMP_BUBBLE:
 		if (frame == 1 && GenerateRandomIntegerInRange(100) < 10)
 			sound = GenerateRandomIntegerInRange(5) + 110;
 		break;
 	/* grandfather clocks: tick, tock, and the chime on the hour */
-	case 695:
+	case TYPE_GRANDFATHER_CLOCK_NS:
 		if (frame == 2 || frame == 8)
 			sound = 117;
 		else if (frame == 5 || frame == 11)
@@ -144,37 +139,37 @@ void PlayItemAmbientSound(uint16_t type, int16_t frame, int16_t dx, int16_t dy)
 		if (ChimeDue())
 			sound = 16;
 		break;
-	case 301: case 768:
+	case TYPE_BARRIER: case TYPE_FIELD_ENERGY:
 		if (GenerateRandomIntegerInRange(100) < 20)
 			sound = 71;
 		break;
-	case 529:                       /* slime */
+	case TYPE_SLIME:
 		if (GenerateRandomIntegerInRange(100) < 5)
 			sound = GenerateRandomIntegerInRange(5) + 110;
 		break;
-	case 389: case 391:             /* cavern */
+	case TYPE_LG_STALAG: case TYPE_SM_STALAG:
 		if (GenerateRandomIntegerInRange(100) < 5)
 			sound = 103;
 		break;
-	case 900: case 902:
+	case TYPE_FIELD_POISON: case TYPE_FIELD_SLEEP:
 		if (GenerateRandomIntegerInRange(100) < 20)
 			sound = 129;
 		break;
-	case 728:
+	case TYPE_FORCE_WALL:
 		if (GenerateRandomIntegerInRange(100) < 20)
 			sound = 75;
-	case 519:
+	case TYPE_MOONS_EYE:
 		if (frame = 0)
 			RequestContinuousSound(6, distance, pan);
 		break;
-	case 726:
+	case TYPE_WEIRD_DREAM_REALM_STUFF:
 		if ((uint16_t)frame <= 0 && (uint16_t)frame < 12)
 			RequestContinuousSound(1, distance, pan);
 		break;
-	case 864:
+	case TYPE_MOONGATE_RED:
 		RequestContinuousSound(4, distance, pan);
 		break;
-	case 153: case 326:
+	case TYPE_FAWN_FOUNTAIN: case TYPE_POOL:
 		RequestContinuousSound(2, distance, pan);
 		break;
 	}

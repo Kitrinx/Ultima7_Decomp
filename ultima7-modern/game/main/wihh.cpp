@@ -28,7 +28,10 @@
 #include "equip.h"
 #include "wihh.h"
 #include "init.h"
+#include "npcref.h"
+#include "view.h"
 #include "rules.h"
+#include "typelist.h"
 
 #define NUM_EQUIP_SLOTS 18
 #define EQUIP_SLOT(npc, slot) (EquipList + (npc) * (NUM_EQUIP_SLOTS * 2) + (slot) * 2)
@@ -45,11 +48,7 @@ struct Hotspot {
 	uint8_t x, y;
 };
 
-extern objref AvatarRef;
-#define NPC(p) GetNpcBufferForIbo(p)
 #define FLAG(p, m) ((uint8_t) ((NPC(p)->status & (m)) != 0))
-
-extern View Viewport;
 
 int16_t CastingFramesLeft = 0;
 /* WIHH.DAT: per type, the offset of its frames' hotspots. */
@@ -174,16 +173,19 @@ int8_t GetWihhHotspot(uint16_t type, int16_t frame, int8_t flip, int16_t *x, int
 	uint16_t entry;
 	*x = 255;
 	*y = 255;
-	switch (type) {
-	case 336:
-	case 403:
-	case 450:
-	case 456:
-	case 489:
-	case 591:
-	case 635:
-	case 929:
-		return 0;
+	/* Serpent Isle's file keeps Black Gate's entries under these numbers, which it reused */
+	if (ShapeGame(type) == GAME_SI) {
+		switch (type & 0x3ff) {
+		case TYPE_LIGHTSOURCE:
+		case TYPE_CLOTHES_BEING_MADE:
+		case TYPE_MAGIC_ORBS:
+		case TYPE_FLUX_ANALYZER:
+		case TYPE_PLASMIC_ROD:
+		case TYPE_SERPENT_ARROW:
+		case TYPE_SERPENT_EARRING:
+		case TYPE_PHILANDERERS_FRIEND:
+			return 0;
+		}
 	}
 	if (IsForeignShape(type))
 		entry = ReadOtherWihhWord(type, (type & 0x3ff) * 2);
@@ -215,19 +217,19 @@ int16_t GetLightStrength(int16_t type, int16_t frame, ItemId obj)
 	int16_t value, dx, dy;
 	/* these lights have the same numbers in either game */
 	int16_t n = type & 0x3ff;
-	if (n == 338)   /* lit light source */
+	if (n == TYPE_LIT_LIGHTSOURCE)
 		strength = LightSourceStrength[frame];
-	else if (n == 739)  /* firepit */
+	else if (n == TYPE_FIREPIT)
 		strength = frame * 2;
-	else if (type == BG_LIGHTNING_TYPE && PlayingBlackGate())
+	else if (type == TYPE_LIGHTNING && PlayingBlackGate())
 		strength = frame ? 5 : 0;
-	else if (n == 198)    /* light */
+	else if (n == TYPE_AMBIENT_LIGHT)
 		strength = 3;
-	else if (n == 701)  /* lit torch */
+	else if (n == TYPE_LIT_TORCH)
 		strength = 5;
 	else if (GlowsLikeTorch(type))
 		strength = 5;
-	else if (n == 526 || n == 825)  /* lit lamp, campfire */
+	else if (n == 526 || n == TYPE_CAMPFIRE)  /* lit lamp, campfire */
 		strength = 7;
 	dx = GetDelta(Item_getX(obj.off), Item_getX(AvatarRef));
 	dy = GetDelta(Item_getY(obj.off), Item_getY(AvatarRef));
@@ -250,7 +252,7 @@ void DrawHeldItem(ItemId obj, int16_t x, int16_t y)
 	int16_t type, frame, npcFrame;
 	int8_t flipped, light;
 	int16_t height, npcX, npcY, heldX, heldY;
-	source = ITEM(npc.off);
+	source = npc.ptr();
 	target = &base;
 	target->position = source->position;
 	target->typeFrame = Item_typeFrame(npc);
@@ -259,7 +261,7 @@ void DrawHeldItem(ItemId obj, int16_t x, int16_t y)
 	held.off = 0;
 	if (CastingFramesLeft != 0 && npc.off == AvatarRef.off) {
 		CastingFramesLeft--;
-		heldTypeFrame = 859;   /* casting frames */
+		heldTypeFrame = TYPE_CASTING_FRAMES;
 	} else {
 		held = objref(GetItemInSlot(npc, 1));
 		heldTypeFrame = Item_typeFrame(held);
@@ -269,7 +271,7 @@ void DrawHeldItem(ItemId obj, int16_t x, int16_t y)
 	light = ShapeInfo(type)->light;
 	if (GetWihhHotspot(npcTypeFrame.type(), npcTypeFrame.frame(), flipped, &npcX, &npcY)) {
 		npcFrame = npcTypeFrame.frame();
-		if ((type & 0x3ff) != 338)   /* lit light source, in either game */
+		if ((type & 0x3ff) != TYPE_LIT_LIGHTSOURCE)   /* lit light source, in either game */
 			frame = HeldItemFrame[npcFrame];
 		if (frame != 0 && GetWihhHotspot(type, frame, flipped, &heldX, &heldY)) {
 			height = Item_getZ(&npc) * 4;

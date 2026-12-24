@@ -13,6 +13,7 @@
 #include "slime.h"
 #include "objref.h"
 #include "search.h"
+#include "typelist.h"
 
 inline int8_t operator==(const Coord &a, const Coord &b)
 {
@@ -29,7 +30,7 @@ inline void SetFrame(uint16_t *typeFrame, uint16_t frame)
  * west. */
 static void Slime_setJoin(objref ref, uint8_t direction, int8_t enabled)
 {
-	uint16_t frame = (ref.ptr()->typeFrame & 0x7c00) >> 10;
+	uint16_t frame = ref.frame();
 	int16_t mask = 2 << (direction / 2);
 
 	if (enabled)
@@ -51,7 +52,8 @@ static void Slime_joinNeighbors(objref ref, Coord x, Coord y, int8_t enabled)
 	int16_t z = Item_getZ(&ref);
 	Coord otherX, otherY;
 
-	FindItemInArea(&search, Coord(x.value - 2), Coord(y.value - 2), Coord(x.value + 2), Coord(y.value + 2), 4, 529,
+	FindItemInArea(&search, Coord(x.value - 2), Coord(y.value - 2), Coord(x.value + 2), Coord(y.value + 2), 4,
+		TYPE_SLIME,
 		255, 255, z, z);  /* slime */
 	while (search.found()) {
 		Item_getXAndY(search.current, &otherX.value, &otherY.value);
@@ -78,29 +80,29 @@ static void Slime_joinNeighbors(objref ref, Coord x, Coord y, int8_t enabled)
 	Item_setFrame(&ref, frame);
 }
 
-void OnStrangeMoverRemoved(objref ref)
+void OnMultipartRemoved(objref ref)
 {
 	Coord x, y;
 
 	Item_getXAndY(ref, &x.value, &y.value);
-	switch (ref.ptr()->typeFrame & 0x3ff) {
-	case 529:   /* slime */
+	switch (ref.type()) {
+	case TYPE_SLIME:
 		Slime_joinNeighbors(ref, x, y, 0);
 		break;
 	}
 }
 
-void OnStrangeMoverPlaced(objref ref, Coord *x, Coord *y)
+void OnMultipartPlaced(objref ref, Coord *x, Coord *y)
 {
-	switch (ref.ptr()->typeFrame & 0x3ff) {
-	case 529:   /* slime */
+	switch (ref.type()) {
+	case TYPE_SLIME:
 		Slime_joinNeighbors(ref, *x, *y, 1);
 		break;
 	}
 }
 
 /* A moving slime leaves blood behind it most of the time. */
-uint8_t OnStrangeMoverStep(objref ref, Loc, Loc, int16_t)
+uint8_t OnMultipartStep(objref ref, Loc, Loc, int16_t)
 {
 	AreaSearch search;
 	Coord x, y;
@@ -109,12 +111,12 @@ uint8_t OnStrangeMoverStep(objref ref, Loc, Loc, int16_t)
 	x.value = Item_getX(ref).value;
 	y.value = Item_getY(ref).value;
 	z = Item_getZ(&ref);
-	switch (ref.ptr()->typeFrame & 0x3ff) {
-	case 529:   /* slime */
-		if (!(uint8_t)FindItemInArea(&search, x, y, 0, 912, 255, 255)) {     /* blood */
+	switch (ref.type()) {
+	case TYPE_SLIME:
+		if (!(uint8_t)FindItemInArea(&search, x, y, 0, TYPE_BLOOD_TRAILS, 255, 255)) {
 			if (GenerateRandomIntegerInRange(6)) {
 				if (CreateItem(&search.current,
-					TypeFrame(912 | (((GenerateRandomIntegerInRange(4) + 4) << 10) & 0x7c00)), x, y, z))
+					TypeFrame(TYPE_BLOOD_TRAILS | (((GenerateRandomIntegerInRange(4) + 4) << 10) & 0x7c00)), x, y, z))
 					Item_setTemporary(&search.current);
 			}
 		} else {
@@ -128,7 +130,7 @@ uint8_t OnStrangeMoverStep(objref ref, Loc, Loc, int16_t)
 uint8_t HasEvenCellPlacement(int16_t type)
 {
 	switch (type) {
-	case 529: return 1;     /* slime */
+	case TYPE_SLIME: return 1;
 	default: return 0;
 	}
 }
@@ -136,29 +138,29 @@ uint8_t HasEvenCellPlacement(int16_t type)
 uint8_t HasFixedFrames(int16_t type)
 {
 	switch (type) {
-	case 529: return 1;     /* slime */
+	case TYPE_SLIME: return 1;
 	default: return 0;
 	}
 }
 
-int16_t GetStrangeMoverFrame(ItemId id, int16_t value)
+int16_t GetMultipartFrame(ItemId id, int16_t value)
 {
 	objref ref = id.off;
-	uint16_t type = ref.ptr()->typeFrame & 0x3ff;
+	uint16_t type = ref.type();
 
 	switch (type) {
-	case 529: return -1;    /* slime */
+	case TYPE_SLIME: return -1;
 	default: return value;
 	}
 }
 
-ItemId GetStrangeMoverTarget(ItemId original)
+ItemId GetMultipartTarget(ItemId original)
 {
 	objref ref = original.off;
 
-	if (!(uint8_t)gItemTypeInfo[ref.ptr()->typeFrame & 0x3ff].strangeMovement)
+	if (!(uint8_t)gItemTypeInfo[ref.type()].multipart)
 		return original;
-	switch (ref.ptr()->typeFrame & 0x3ff) {
+	switch (ref.type()) {
 	default: return original;
 	}
 }
