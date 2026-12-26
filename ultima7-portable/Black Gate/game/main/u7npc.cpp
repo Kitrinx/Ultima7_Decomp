@@ -12,7 +12,7 @@
 #include "easyfile.h"
 #include "u7manage.h"
 #include "datanode.h"
-#include "sche.h"
+#include "appts.h"
 #include "itembuf.h"
 #include "makemojo.h"
 #include "monsters.h"

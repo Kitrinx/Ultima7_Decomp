@@ -16,6 +16,7 @@
 #include "combmode.h"
 #include "usehook.h"
 #include "movepath.h"
+#include "schedule.h"
 
 /* the usable's event when the walk is given up */
 #define EVENT_PATH_FAILED   14

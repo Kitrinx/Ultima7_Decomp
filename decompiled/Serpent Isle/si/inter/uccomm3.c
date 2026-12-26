@@ -17,7 +17,7 @@
 #include "combat.h"
 #include "party.h"
 #include "coord.h"
-#include "sche.h"
+#include "schesit.h"
 #include "movepath.h"
 
 extern unsigned char far StartAutoroute(Coord x, Coord y, char z, int silent, int callback, int argument, int event,

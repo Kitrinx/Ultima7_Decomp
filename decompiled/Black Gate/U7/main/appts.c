@@ -17,6 +17,7 @@
 #include "attack.h"
 #include "mapview.h"
 #include "npcref.h"
+#include "appts.h"
 #define NPC_FLAG(p, mask) ((unsigned char) ((NPC(p)->status & (mask)) != 0))
 
 

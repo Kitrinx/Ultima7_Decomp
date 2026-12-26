@@ -20,6 +20,7 @@
 #include "script.h"
 #include "movepath.h"
 #include "typelist.h"
+#include "schedule.h"
 
 #define FLAG(v, m) ((unsigned char) ((v) & (m)))
 

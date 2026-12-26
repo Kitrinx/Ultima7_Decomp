@@ -3,6 +3,8 @@
  * Folder inferred from compiler flags and link order.
  */
 
+#include "schedule.h"
+
 /* The special work type has nothing to do. */
 void RunSpecialSchedule(void)
 {

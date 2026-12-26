@@ -9,6 +9,7 @@
 #include "mapview.h"
 #include "item.h"
 #include "loadreg.h"
+#include "u7reload.h"
 #include "npcref.h"
 
 unsigned char ReloadingTerrain = 0;

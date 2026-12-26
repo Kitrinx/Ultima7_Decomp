@@ -2,6 +2,8 @@
  * Borland C++ 2.0 -mm -O -G rebuilds it byte for byte.
  */
 
+#include "schedule.h"
+
 void RunWaitSchedule(void)
 {
 }

@@ -15,7 +15,7 @@
 #include "combpick.h"
 #include "legalmov.h"
 #include "missile.h"
-#include "equip.h"
+#include "randstat.h"
 #include "slime.h"
 #include "random.h"
 #include "makemojo.h"

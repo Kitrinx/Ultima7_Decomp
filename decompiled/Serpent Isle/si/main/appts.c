@@ -16,6 +16,7 @@
 #include "attack.h"
 #include "mapview.h"
 #include "npcref.h"
+#include "appts.h"
 #define NPC_FLAG(p, mask) ((unsigned char) ((NPC(p)->status & (mask)) != 0))
 #define DEAD(p) ((unsigned char) (Item_getHitPoints(p) <= 0))
 #define IS_KIND(p, expected) ((char) (GetItemZAndStuff(p).kind() == (expected)))

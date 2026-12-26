@@ -16,6 +16,7 @@
 #include "sprite.h"
 #include "text.h"
 #include "movepath.h"
+#include "schedule.h"
 
 /* TEXT.FLX lines 1243-1250, less the 1024 GetGameText adds for group 1 */
 #define TEXT_DANCE_SONG     219 /* "Dee dee, dee da..." and seven more */

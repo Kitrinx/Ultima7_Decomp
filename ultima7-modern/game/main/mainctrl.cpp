@@ -13,6 +13,7 @@
 #include "arena.h"
 #include "u7manage.h"
 #include "target.h"
+#include "getpick.h"
 #include "u7npc.h"
 #include "use.h"
 #include "u7event.h"

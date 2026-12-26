@@ -23,7 +23,7 @@
 #include "text.h"
 #include "script.h"
 #include "combatai.h"
-#include "sche.h"
+#include "appts.h"
 #include "actitem.h"
 #include "actqueue.h"
 #include "legalmov.h"

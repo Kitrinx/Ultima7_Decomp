@@ -27,6 +27,7 @@
 #include "party.h"
 #include "search.h"
 #include "target.h"
+#include "getpick.h"
 #include "weight.h"
 #include "random.h"
 #include "itable.h"

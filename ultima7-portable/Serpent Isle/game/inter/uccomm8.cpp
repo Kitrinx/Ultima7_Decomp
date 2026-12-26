@@ -21,6 +21,7 @@
 #include "coord.h"
 #include "item.h"
 #include "target.h"
+#include "getpick.h"
 #include "gumpmgr.h"
 #include "partymov.h"
 #include "weight.h"

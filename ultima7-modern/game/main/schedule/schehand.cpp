@@ -11,6 +11,7 @@
 #include "wihh.h"
 #include "actutil.h"
 #include "equip.h"
+#include "schedule.h"
 
 /*
  * Take an item of the wanted type into the hand (slot 1): from the pack, else from nearby, else, when

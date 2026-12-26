@@ -25,7 +25,7 @@
 #include "preload.h"
 #include "oops.h"
 #include "bltshape.h"
-#include "text.h"
+#include "nocando.h"
 #include "sprite.h"
 #include "tools.h"
 #include "u7point.h"

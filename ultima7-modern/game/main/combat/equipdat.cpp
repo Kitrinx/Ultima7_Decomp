@@ -8,7 +8,7 @@
 #include "dosio.h"
 #include "oops.h"
 #include "makemojo.h"
-#include "equip.h"
+#include "equipdat.h"
 
 char EquipFileName[] = "equip.dat";
 EquipTable EquipRecords;

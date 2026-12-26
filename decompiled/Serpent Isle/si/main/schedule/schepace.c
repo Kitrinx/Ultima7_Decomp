@@ -20,6 +20,7 @@
 #include "search.h"
 #include "voolook.h"
 #include "monsters.h"
+#include "schedule.h"
 
 inline char FindItemAt(AreaSearch *search, Loc x, Loc y, int flags, int type, char quality, int frame)
 {

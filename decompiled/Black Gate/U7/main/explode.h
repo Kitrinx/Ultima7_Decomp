@@ -12,8 +12,4 @@ extern char ExplosionSounds[];
 void EmptyExplodeStub();
 void Explode(objref attacker, Loc x, Loc y, int width, int weaponNum, int ammoNum, objref projectile);
 
-/* Defined with the powder keg. */
-extern unsigned char PowderKegExploding;
-void far ExplodePowderKeg(objref source);
-
 #endif

@@ -12,6 +12,7 @@
 #include "script.h"
 #include "search.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Read: sit at a book, with the one in front set to the reading frame of its three until done. */
 void far DoWorkRead(objref *npc)

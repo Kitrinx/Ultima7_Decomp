@@ -8,6 +8,7 @@
 #include "actmove.h"
 #include "random.h"
 #include "combat.h"
+#include "schedule.h"
 #define IN_PARTY(n) ((unsigned char) (((n)->status & NPC_IN_PARTY) != 0))
 
 /* the check picked in state 1 */

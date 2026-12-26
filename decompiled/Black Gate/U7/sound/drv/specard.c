@@ -5,6 +5,7 @@
 #include <dos.h>
 #include "lowlevel.h"
 #include "dosio.h"
+#include "rmhook.h"
 #include "init.h"
 #include "oops.h"
 #include "systimer.h"

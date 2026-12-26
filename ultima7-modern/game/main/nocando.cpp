@@ -5,7 +5,7 @@
 #include "u7port.h"
 #include "u7point.h"
 #include "mouse.h"
-#include "text.h"
+#include "nocando.h"
 #include "systimer.h"
 #include "u7sound.h"
 #include "rules.h"

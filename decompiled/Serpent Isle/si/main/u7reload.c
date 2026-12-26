@@ -9,6 +9,7 @@
 #include "item.h"
 #include "loadreg.h"
 #include "npcref.h"
+#include "u7reload.h"
 
 unsigned char ReloadingTerrain = 0;
 unsigned char unused_global_4 = 0xff;

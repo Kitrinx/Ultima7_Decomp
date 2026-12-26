@@ -17,6 +17,7 @@
 #include "itemovr1.h"
 #include "itemovr2.h"
 #include "loadreg.h"
+#include "u7reload.h"
 #include "sysusage.h"
 #include "u7manage.h"
 #include "u7npc.h"

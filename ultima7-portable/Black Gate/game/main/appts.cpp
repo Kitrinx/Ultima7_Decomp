@@ -18,6 +18,7 @@
 #include "attack.h"
 #include "mapview.h"
 #include "npcref.h"
+#include "appts.h"
 #define NPC_FLAG(p, mask) ((uint8_t) ((NPC(p)->status & (mask)) != 0))
 
 int16_t unused_global_1 = -1;

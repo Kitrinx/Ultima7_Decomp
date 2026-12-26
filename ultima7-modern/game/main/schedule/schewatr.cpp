@@ -13,6 +13,7 @@
 #include "script.h"
 #include "rules.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Fill the water trough: carry buckets from the well and pour them in until it shows full (frame 3). */
 void DoWorkFillWaterTrough(objref *npc)

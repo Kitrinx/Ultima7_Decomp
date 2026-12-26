@@ -12,6 +12,8 @@
 #include "bodies.h"
 #include "cast.h"
 #include "equip.h"
+#include "equipdat.h"
+#include "randstat.h"
 #include "search.h"
 #include "combat.h"
 #include "wihh.h"

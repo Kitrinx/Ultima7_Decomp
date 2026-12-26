@@ -17,6 +17,7 @@
 #include "target.h"
 #include "camera.h"
 #include "gumpmgr.h"
+#include "getpick.h"
 
 #define CLICKED(s) ((int8_t) (((s).action == MOUSE_CLICK || (s).action == MOUSE_DOUBLE_CLICK) && (s).button == 1))
 

@@ -4,6 +4,8 @@
  */
 
 #include "u7port.h"
+#include "schedule.h"
+
 /* The special work type has nothing to do. */
 void RunSpecialSchedule(void)
 {

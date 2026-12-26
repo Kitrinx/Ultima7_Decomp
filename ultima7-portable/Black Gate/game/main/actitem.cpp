@@ -19,7 +19,7 @@
 #include "actqueue.h"
 #include "legalmov.h"
 #include "movepath.h"
-#include "sche.h"
+#include "schedule.h"
 #include "scheserv.h"
 #include "search.h"
 #include "sortitem.h"

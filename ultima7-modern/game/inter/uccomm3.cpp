@@ -18,7 +18,7 @@
 #include "combat.h"
 #include "party.h"
 #include "coord.h"
-#include "sche.h"
+#include "schesit.h"
 #include "movepath.h"
 
 extern void PathfindNPC(int16_t number, Coord x, Coord y, int8_t z, uint8_t event, int16_t item, int16_t func,

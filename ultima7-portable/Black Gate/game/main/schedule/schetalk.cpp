@@ -20,6 +20,7 @@
 #include "text.h"
 #include "usehook.h"
 #include "script.h"
+#include "schedule.h"
 #define FLAG(v, m) ((uint8_t) ((v) & (m)))
 
 /*

@@ -7,6 +7,7 @@
 #include "item.h"
 #include "coord.h"
 #include "target.h"
+#include "getpick.h"
 #include "itable.h"
 #include "text.h"
 #include "debug.h"

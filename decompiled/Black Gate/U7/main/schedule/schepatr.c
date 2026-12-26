@@ -21,6 +21,7 @@
 #include "movepath.h"
 #include "npcref.h"
 #include "typelist.h"
+#include "schedule.h"
 
 
 /* frames of the plant a patroller lays on a grave */

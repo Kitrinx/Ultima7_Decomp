@@ -13,8 +13,4 @@ void far LoadRegionMap(unsigned char *region, void far *buf);
 void far LoadRegion(unsigned char *region, int slot);
 void far EmptyRegionHook(unsigned char *region, void far *buf);
 
-extern unsigned char ReloadingTerrain;
-extern unsigned char unused_global_4;
-void ReloadRegionTerrain(void);
-
 #endif

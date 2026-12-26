@@ -15,6 +15,7 @@
 #include "actutil.h"
 #include "script.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Blacksmith: heat a sword blank in the firepit, hammer it on the anvil and quench it in the trough. */
 void RunBlacksmithSchedule(objref *npc)

@@ -6,6 +6,7 @@
 #include "item.h"
 #include "u7npc.h"
 #include "random.h"
+#include "schedule.h"
 
 /* Kid games: play tag, over and over; the only game on the list. */
 void far RunKidGamesSchedule(objref *npc)

@@ -9,6 +9,7 @@
 #include "u7npc.h"
 #include "search.h"
 #include "target.h"
+#include "getpick.h"
 #include "random.h"
 #include "sprite.h"
 #include "sounds.h"

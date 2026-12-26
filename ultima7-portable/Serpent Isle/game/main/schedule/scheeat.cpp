@@ -13,6 +13,7 @@
 #include "text.h"
 #include "search.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Eat at the inn: sit, then now and then eat the food ahead or call for service. */
 void RunEatAtInnSchedule(objref *npc)

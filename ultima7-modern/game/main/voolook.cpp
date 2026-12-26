@@ -15,6 +15,7 @@
 #include "ammo.h"
 #include "armor.h"
 #include "equip.h"
+#include "equipdat.h"
 #include "monsters.h"
 #include "ready.h"
 #include "weapons.h"

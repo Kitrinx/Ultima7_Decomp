@@ -35,7 +35,7 @@
 #include "itemcmd.h"
 #include "itemovr1.h"
 #include "look.h"
-#include "text.h"
+#include "nocando.h"
 #include "palfade.h"
 #include "partymov.h"
 #include "sortitem.h"

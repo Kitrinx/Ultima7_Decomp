@@ -20,6 +20,7 @@
 #include "text.h"
 #include "script.h"
 #include "search.h"
+#include "schedule.h"
 
 inline int8_t FindItemAt(AreaSearch *search, Loc x, Loc y, int16_t flags, int16_t type, int8_t quality, int16_t frame)
 {

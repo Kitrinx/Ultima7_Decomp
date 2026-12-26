@@ -22,6 +22,7 @@
 #include "sche.h"
 #include "movepath.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* frames of the plant a patroller laid on a grave; this game no longer reads them */
 char GraveFlowerFrames[5] = { 1, 2, 3, 6, 7 };

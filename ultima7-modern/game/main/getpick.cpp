@@ -17,6 +17,7 @@
 #include "camera.h"
 #include "gumpmgr.h"
 #include "mevent.h"
+#include "getpick.h"
 
 /* Let the player pick an object, or a spot, with the mouse. */
 int8_t HavePlayerSelect(objref *picked, Coord *px, Coord *py, int16_t *pz)

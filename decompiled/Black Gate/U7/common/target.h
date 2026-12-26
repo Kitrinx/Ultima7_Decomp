@@ -14,8 +14,4 @@ extern long ShadowNpcBuffer;
 void far AllocateNPCPoses(long *table);
 void far GetNPCPose(long *table, int i, struct NPCPose *buf);
 
-struct Coord;
-
-char far HavePlayerSelect(objref *picked, Coord *px, Coord *py, int *pz);
-
 #endif

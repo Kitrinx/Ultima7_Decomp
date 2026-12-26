@@ -15,7 +15,7 @@
 #include "u7point.h"
 #include "savegame.h"
 #include "actqueue.h"
-#include "sche.h"
+#include "appts.h"
 #include "itable.h"
 #include "itemcmd.h"
 #include "bitarray.h"

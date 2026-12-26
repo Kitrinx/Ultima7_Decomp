@@ -15,6 +15,7 @@
 #include "search.h"
 #include "npcref.h"
 #include "typelist.h"
+#include "powder.h"
 
 unsigned char PowderKegExploding = 0;
 

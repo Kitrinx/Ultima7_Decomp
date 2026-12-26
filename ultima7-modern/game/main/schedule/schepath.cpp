@@ -19,6 +19,7 @@
 #include "movepath.h"
 #include "rules.h"
 #include "camera.h"
+#include "schedule.h"
 
 /* the usable's event when the walk is given up */
 #define EVENT_PATH_FAILED   14

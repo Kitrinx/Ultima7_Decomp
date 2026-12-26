@@ -14,7 +14,7 @@
 #include "debug.h"
 #include "combmode.h"
 #include "combatai.h"
-#include "equip.h"
+#include "randstat.h"
 #include "wihh.h"
 #include "coord.h"
 #include "typefram.h"

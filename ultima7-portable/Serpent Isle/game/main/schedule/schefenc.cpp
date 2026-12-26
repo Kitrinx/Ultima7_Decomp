@@ -10,6 +10,7 @@
 #include "actitem.h"
 #include "script.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Fencing practice: take up a two-handed sword and swing at the dummy. */
 void DoWorkFencing(objref *npc)

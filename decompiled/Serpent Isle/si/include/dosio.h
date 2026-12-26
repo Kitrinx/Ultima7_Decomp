@@ -41,7 +41,6 @@ long far pascal ReadFileBlock(int handle, long pos, long count, void far *buf);
 long far pascal DosSeek(int handle, long pos, char method);
 void far pascal WriteFileBlock(int handle, long pos, long count, char far *buf);
 
-void UnhookInterrupt(int vector);
 #ifdef __cplusplus
 }
 #endif

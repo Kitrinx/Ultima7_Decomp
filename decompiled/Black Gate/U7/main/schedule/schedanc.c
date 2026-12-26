@@ -14,6 +14,7 @@
 #include "usehook.h"
 #include "script.h"
 #include "movepath.h"
+#include "schedule.h"
 
 
 /* the NPC's facing, and that facing turned by n eighths, as SCRIPT_FACE operands */

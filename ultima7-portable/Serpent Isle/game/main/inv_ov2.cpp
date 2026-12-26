@@ -21,6 +21,7 @@
 #include "equip.h"
 #include "makemojo.h"
 #include "text.h"
+#include "nocando.h"
 #include "use.h"
 #include "usehook.h"
 #include "weight.h"

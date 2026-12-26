@@ -22,6 +22,7 @@
 #include "movepath.h"
 #include "rules.h"
 #include "typelist.h"
+#include "schedule.h"
 
 #define FLAG(v, m) ((uint8_t) ((v) & (m)))
 

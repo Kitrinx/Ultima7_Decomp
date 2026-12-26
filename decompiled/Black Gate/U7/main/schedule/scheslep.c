@@ -26,8 +26,9 @@
 #include "type.h"
 #include "npcref.h"
 #include "movepath.h"
-#include "sche.h"
+#include "schesit.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* the bed usecode sends the avatar to */
 /* the type of bed the sleeper has chosen */

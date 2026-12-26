@@ -5,7 +5,7 @@
 
 #include "u7point.h"
 #include "mouse.h"
-#include "text.h"
+#include "nocando.h"
 #include "systimer.h"
 
 extern "C" void far PlaySfx(unsigned char number, int volume, int pan, int flags);

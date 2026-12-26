@@ -15,6 +15,7 @@
 #include "actitem.h"
 #include "script.h"
 #include "movepath.h"
+#include "schedule.h"
 
 /* Wander to random spots within fifteen cells; after three failed walks, pause a while. */
 void RunWanderSchedule(NPCRef *npc)

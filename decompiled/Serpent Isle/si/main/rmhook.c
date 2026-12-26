@@ -6,6 +6,7 @@
 #include "dosio.h"
 #include <dos.h>
 #include "init.h"
+#include "rmhook.h"
 
 /* Restores an interrupt vector's previous handler and drops its hook from the list. */
 void UnhookInterrupt(int vector)

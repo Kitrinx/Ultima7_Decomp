@@ -13,6 +13,7 @@
 #include "script.h"
 #include "search.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Borland's DirDeltaX and DirDeltaY ran on into the next tables, which dir + 7 reads. */
 static const int16_t ReadDeltaX[15] = { 0, 1, 1, 1, 0, -1, -1, -1, 0, -1, -1, 0, 1, 1, 1 };

@@ -3,6 +3,8 @@
  * Folder inferred from compiler flags and link order.
  */
 
+#include "schedule.h"
+
 /* Wait: the NPC stays where it is. */
 void RunWaitSchedule(void)
 {

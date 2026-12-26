@@ -5,6 +5,7 @@
 
 #include <dos.h>
 #include "dosio.h"
+#include "rmhook.h"
 #include "coord.h"
 #include "easyfile.h"
 #include "flex.h"

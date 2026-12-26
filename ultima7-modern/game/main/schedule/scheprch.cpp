@@ -18,6 +18,7 @@
 #include "search.h"
 #include "rules.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Preach: at the podium, exhort the congregation, visit one of its members, or pray at the icon. */
 void RunPreachSchedule(objref *npc)

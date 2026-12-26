@@ -15,7 +15,7 @@
 #include "bogus.h"
 #include "cast.h"
 #include "itemovr1.h"
-#include "text.h"
+#include "nocando.h"
 #include "use.h"
 #include "type.h"
 #include "npcref.h"

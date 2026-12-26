@@ -22,7 +22,7 @@
 #include "itemrec.h"
 #include "u7ibuf.h"
 #include "target.h"
-#include "sche.h"
+#include "appts.h"
 #include "movepath.h"
 #include "weather.h"
 #include "tools.h"

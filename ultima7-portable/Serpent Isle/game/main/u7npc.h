@@ -127,6 +127,7 @@ extern NpcBufferPool NpcPool;
 void Npc_setSchedule(objref *who, int8_t activity);
 void Npc_pushSchedule(objref *who, int8_t activity, int16_t x, int16_t y, int8_t counter);
 void Npc_popSchedule(objref *who, int16_t result);
+void ResetNpcSchedules(void);
 
 NpcBuffer * GetNpcBufferForIbo(objref *ref);
 #define NPC(p) GetNpcBufferForIbo(p)

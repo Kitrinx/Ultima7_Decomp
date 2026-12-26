@@ -18,7 +18,7 @@
 #include "crime.h"
 #include "crimeov1.h"
 #include "itemovr1.h"
-#include "text.h"
+#include "nocando.h"
 #include "sortitem.h"
 #include "target.h"
 #include "use.h"

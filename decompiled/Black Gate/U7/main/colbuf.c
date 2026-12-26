@@ -7,6 +7,7 @@
 #include <string.h>
 #include "lowlevel.h"
 #include "dosio.h"
+#include "rmhook.h"
 #include "view.h"
 #include "itable.h"
 #include "u7manage.h"

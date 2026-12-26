@@ -4,6 +4,8 @@
  */
 
 #include "u7port.h"
+#include "schedule.h"
+
 /* Wait: the NPC stays where it is. */
 void RunWaitSchedule(void)
 {

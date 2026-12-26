@@ -18,6 +18,7 @@
 #include "missile.h"
 #include "monsters.h"
 #include "sche.h"
+#include "schesit.h"
 #include "sche_ov1.h"
 #include "random.h"
 #include "text.h"

@@ -16,6 +16,7 @@
 #include "actitem.h"
 #include "script.h"
 #include "movepath.h"
+#include "schedule.h"
 
 #define FLAG(v, m) ((uint8_t) ((v) & (m)))
 

@@ -18,6 +18,7 @@
 #include "text.h"
 #include "movepath.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* TEXT.FLX lines 1123-1128, less the 1024 GetGameText adds for group 1 */
 #define TEXT_BETTER             99  /* "Ah, 'tis better." and two more */

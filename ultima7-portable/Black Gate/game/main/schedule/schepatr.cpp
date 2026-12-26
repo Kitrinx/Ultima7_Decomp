@@ -22,6 +22,7 @@
 #include "movepath.h"
 #include "npcref.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* frames of the plant a patroller lays on a grave */
 static const char GraveFlowerFramesStart[5] = { 1, 2, 3, 6, 7 };

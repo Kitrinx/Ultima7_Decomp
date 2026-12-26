@@ -9,6 +9,7 @@
 #include "u7npc.h"
 #include "actitem.h"
 #include "script.h"
+#include "schedule.h"
 
 /*
  * Pay respects: walk to an item of the type the first argument names and kneel there, laying down an

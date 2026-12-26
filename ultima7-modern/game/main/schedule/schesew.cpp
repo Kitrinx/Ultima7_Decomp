@@ -17,6 +17,7 @@
 #include "script.h"
 #include "rules.h"
 #include "typelist.h"
+#include "schedule.h"
 #define FACING(p) ((uint8_t) (NPC(p)->status & NPC_FACING_MASK))
 
 /* Sew: spin wool into thread, weave the thread into cloth at the loom, then cut the cloth into clothes. */

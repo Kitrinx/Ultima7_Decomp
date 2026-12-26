@@ -27,7 +27,8 @@
 #include "type.h"
 #include "npcref.h"
 #include "movepath.h"
-#include "sche.h"
+#include "schesit.h"
+#include "schedule.h"
 #include "typelist.h"
 
 /* the bed usecode sends the avatar to */

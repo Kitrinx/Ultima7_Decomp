@@ -15,6 +15,7 @@
 #include "usehook.h"
 #include "script.h"
 #include "movepath.h"
+#include "schedule.h"
 
 /* the NPC's facing, and that facing turned by n eighths, as SCRIPT_FACE operands */
 #define FACE_AHEAD(p) ((uint8_t) (NPC(p)->status & NPC_FACING_MASK) + 48)

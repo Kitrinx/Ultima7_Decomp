@@ -17,7 +17,7 @@
 #include "init.h"
 #include "flexvoo.h"
 #include "debug.h"
-#include "loadreg.h"
+#include "u7reload.h"
 #include "uccomm5.h"
 #include "easyfile.h"
 #include "collide.h"

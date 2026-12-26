@@ -27,6 +27,7 @@
 #include "script.h"
 #include "cbattack.h"
 #include "typelist.h"
+#include "schedule.h"
 
 inline int8_t HasClearShot(ItemId attacker, Loc x, Loc y, int16_t z)
 {

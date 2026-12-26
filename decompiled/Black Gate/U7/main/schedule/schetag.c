@@ -16,6 +16,7 @@
 #include "npcref.h"
 #include "search.h"
 #include "movepath.h"
+#include "schedule.h"
 
 
 inline char IsSameNPC(NPCRef a, NPCRef b)

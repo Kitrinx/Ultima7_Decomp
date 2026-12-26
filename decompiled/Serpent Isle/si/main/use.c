@@ -16,7 +16,7 @@
 #include "combat.h"
 #include "makemojo.h"
 #include "memfree.h"
-#include "text.h"
+#include "nocando.h"
 #include "gtimer.h"
 #include "cast.h"
 #include "colbuf.h"

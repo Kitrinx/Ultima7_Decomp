@@ -13,6 +13,7 @@
 #include "actitem.h"
 #include "npcref.h"
 #include "movepath.h"
+#include "schedule.h"
 
 /* the header's coordinate form, overloaded for an item */
 inline int16_t Item_greatestDeltaToCoords(objref *item, objref other)

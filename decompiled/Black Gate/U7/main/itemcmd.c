@@ -29,6 +29,7 @@
 #include "voice.h"
 #include "death.h"
 #include "explode.h"
+#include "powder.h"
 #include "preload.h"
 #include "sortitem.h"
 #include "mapview.h"

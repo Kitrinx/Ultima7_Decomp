@@ -11,7 +11,7 @@
 #include "combat.h"
 #include "crime.h"
 #include "sprite.h"
-#include "text.h"
+#include "nocando.h"
 #include "sounds.h"
 #include "usehook.h"
 #include "u7npc.h"

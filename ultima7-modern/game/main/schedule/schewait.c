@@ -3,6 +3,8 @@
  */
 
 #include "u7port.h"
+#include "schedule.h"
+
 void RunWaitSchedule(void)
 {
 }

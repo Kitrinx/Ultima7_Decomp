@@ -19,6 +19,7 @@
 #include "npcref.h"
 #include "camera.h"
 #include "rules.h"
+#include "appts.h"
 #define NPC_FLAG(p, mask) ((uint8_t) ((NPC(p)->status & (mask)) != 0))
 #define DEAD(p) ((uint8_t) (Item_getHitPoints(p) <= 0))
 #define IS_KIND(p, expected) ((int8_t) (GetItemZAndStuff(p).kind() == (expected)))

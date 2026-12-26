@@ -16,6 +16,7 @@
 #include "search.h"
 #include "rules.h"
 #include "typelist.h"
+#include "schedule.h"
 #define FACING(p) ((uint8_t) (NPC(p)->status & NPC_FACING_MASK))
 
 /* Farm: work the crops with a scythe (or a knife), barking now and then. */

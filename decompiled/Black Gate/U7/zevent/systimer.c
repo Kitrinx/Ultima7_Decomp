@@ -4,6 +4,7 @@
  */
 
 #include "dosio.h"
+#include "rmhook.h"
 #include "redscrn.h"
 #include "sysclk.h"
 #include "systimer.h"

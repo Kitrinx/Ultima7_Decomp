@@ -19,6 +19,7 @@
 #include "bltshape.h"
 #include "rules.h"
 #include "typelist.h"
+#include "schedule.h"
 
 static const uint8_t BakedFoodFramesStart[6] = { 0, 2, 3, 4, 5, 6 };
 uint8_t BakedFoodFrames[6];

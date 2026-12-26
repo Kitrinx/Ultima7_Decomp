@@ -17,6 +17,7 @@
 #include "search.h"
 #include "npcref.h"
 #include "typelist.h"
+#include "powder.h"
 
 uint8_t PowderKegExploding = 0;
 

@@ -10,6 +10,7 @@
 #include "random.h"
 #include "search.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Duel: practice archery or fencing, at whichever of a target or a dummy lies within 25 cells. */
 void RunDuelSchedule(objref *npc)

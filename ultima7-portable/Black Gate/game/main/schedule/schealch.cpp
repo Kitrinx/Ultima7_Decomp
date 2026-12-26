@@ -13,6 +13,7 @@
 #include "search.h"
 #include "script.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Lab work: stir at the cauldron and now and then carry a potion to a table. */
 void RunLabSchedule(objref *npc)

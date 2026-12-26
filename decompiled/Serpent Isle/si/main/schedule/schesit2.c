@@ -14,6 +14,7 @@
 #include "script.h"
 #include "movepath.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* a seat's frame gives the way it faces, in quarter turns */
 #define SEAT_FACING(ref) (((ref).frame() & 3) * 2)

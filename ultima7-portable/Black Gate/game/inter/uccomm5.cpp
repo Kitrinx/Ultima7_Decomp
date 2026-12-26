@@ -23,11 +23,11 @@
 #include "crime.h"
 #include "makemojo.h"
 #include "misstrac.h"
-#include "text.h"
+#include "nocando.h"
 #include "palctrl.h"
 #include "palfade.h"
 #include "item.h"
-#include "sche.h"
+#include "schesit.h"
 #include "npcref.h"
 #include "cbattack.h"
 

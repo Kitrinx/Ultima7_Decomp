@@ -13,8 +13,4 @@ void LoadRegionMap(uint8_t *region, void *buf);
 void LoadRegion(uint8_t *region, int16_t slot);
 void EmptyRegionHook(uint8_t *region, void *buf);
 
-extern uint8_t ReloadingTerrain;
-extern uint8_t unused_global_4;
-void ReloadRegionTerrain(void);
-
 #endif

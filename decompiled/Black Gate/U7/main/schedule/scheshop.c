@@ -15,6 +15,7 @@
 #include "usehook.h"
 #include "script.h"
 #include "movepath.h"
+#include "schedule.h"
 
 
 /*

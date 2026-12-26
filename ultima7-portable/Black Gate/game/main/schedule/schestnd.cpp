@@ -9,6 +9,7 @@
 #include "u7npc.h"
 #include "actitem.h"
 #include "script.h"
+#include "schedule.h"
 
 /* Stand: go to the scheduled spot and stand there. */
 void RunStandSchedule(objref *npc)

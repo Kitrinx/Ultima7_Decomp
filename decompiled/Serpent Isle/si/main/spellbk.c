@@ -17,6 +17,7 @@
 #include "u7event.h"
 #include "cast.h"
 #include "text.h"
+#include "nocando.h"
 #include "type.h"
 #include "camera.h"
 #include "spellbk.h"

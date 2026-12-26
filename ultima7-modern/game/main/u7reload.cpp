@@ -10,6 +10,7 @@
 #include "item.h"
 #include "loadreg.h"
 #include "npcref.h"
+#include "u7reload.h"
 
 uint8_t ReloadingTerrain = 0;
 uint8_t unused_global_4 = 0xff;

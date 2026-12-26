@@ -15,6 +15,7 @@
 #include "camera.h"
 #include "gumpmgr.h"
 #include "mevent.h"
+#include "getpick.h"
 #include <conio.h>
 
 

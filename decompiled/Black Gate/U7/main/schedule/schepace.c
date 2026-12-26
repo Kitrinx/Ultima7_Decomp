@@ -19,6 +19,7 @@
 #include "text.h"
 #include "script.h"
 #include "search.h"
+#include "schedule.h"
 
 inline char FindItemAt(AreaSearch *search, Loc x, Loc y, int flags, int type, char quality, int frame)
 {

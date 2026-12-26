@@ -14,6 +14,7 @@
 #include "usehook.h"
 #include "script.h"
 #include "movepath.h"
+#include "schedule.h"
 
 /*
  * Tend shop: loiter within eight cells of where the activity started, and now and then go to meet an

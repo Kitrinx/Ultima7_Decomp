@@ -18,6 +18,7 @@
 #include "script.h"
 #include "gtimer.h"
 #include "sche.h"
+#include "schedule.h"
 
 /*
  * Talk: walk up to the avatar and start a conversation once close and in sight. An NPC that cannot

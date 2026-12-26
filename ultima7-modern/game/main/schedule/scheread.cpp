@@ -13,6 +13,7 @@
 #include "script.h"
 #include "search.h"
 #include "typelist.h"
+#include "schedule.h"
 
 #define NPC(p) GetNpcBufferForIbo(p)
 #define CUR_SCHED(p) (NPC(p)->schedules[NPC(p)->currentSchedule])

@@ -19,6 +19,7 @@
 #include "script.h"
 #include "movepath.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Thief: follow the avatar, and when close enough pick his pack for gold. */
 void far RunThiefSchedule(objref *npc)

@@ -6,6 +6,8 @@
 #include "item.h"
 #include "u7npc.h"
 #include "party.h"
+#include "schesit.h"
+#include "schedule.h"
 
 /* the bed usecode sends the avatar to */
 int NapBed;

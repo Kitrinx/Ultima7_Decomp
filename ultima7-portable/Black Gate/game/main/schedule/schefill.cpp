@@ -13,6 +13,7 @@
 #include "search.h"
 #include "script.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Draw water: fetch the bucket, walk to the trough or the well, and work it. */
 void DoWorkFillBucket(objref *npc)

@@ -24,7 +24,7 @@
 #include "combmode.h"
 #include "missile.h"
 #include "monsters.h"
-#include "equip.h"
+#include "randstat.h"
 #include "sortitem.h"
 #include "text.h"
 #include "u7sound.h"

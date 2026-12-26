@@ -18,7 +18,7 @@
 #include "actqueue.h"
 #include "legalmov.h"
 #include "movepath.h"
-#include "sche.h"
+#include "schedule.h"
 #include "scheserv.h"
 #include "search.h"
 #include "sortitem.h"
@@ -26,7 +26,6 @@
 #include "mapview.h"
 #include "actitem.h"
 #include "npcref.h"
-
 
 /* The schedule handlers, indexed by work type */
 WorkHandler WorkTypeHandlers[53] = {

@@ -14,6 +14,7 @@
 #include "actqueue.h"
 #include "death.h"
 #include "explode.h"
+#include "powder.h"
 #include "slime.h"
 #include "special.h"
 #include "u7sound.h"

@@ -12,6 +12,7 @@
 #include "search.h"
 #include "script.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Desk work: sit at the nearer desk, or take a new desk item to one of the tables in reach. */
 void far RunDeskWorkSchedule(objref *npc)

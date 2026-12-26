@@ -13,6 +13,7 @@
 #include "actqueue.h"
 #include "random.h"
 #include "explode.h"
+#include "powder.h"
 #include "search.h"
 #include "npcref.h"
 #include "typelist.h"

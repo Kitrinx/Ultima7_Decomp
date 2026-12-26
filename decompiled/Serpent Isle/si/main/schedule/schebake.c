@@ -15,6 +15,7 @@
 #include "search.h"
 #include "script.h"
 #include "typelist.h"
+#include "schedule.h"
 
 unsigned char BakedFoodFrames[6] = { 0, 2, 3, 4, 5, 6 };
 

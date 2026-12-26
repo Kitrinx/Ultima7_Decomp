@@ -14,7 +14,7 @@
 #include "u7point.h"
 #include "savegame.h"
 #include "actqueue.h"
-#include "sche.h"
+#include "appts.h"
 #include "itable.h"
 #include "movepath.h"
 #include "partymov.h"
@@ -26,7 +26,6 @@
 #include "item.h"
 #include "npcref.h"
 #include "debug.h"
-
 
 unsigned char RestartRequested = 0;
 unsigned char EndgameRequested = 0;

@@ -19,6 +19,7 @@
 #include "movepath.h"
 #include "rules.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /*
  * Walk to the nearest shutters in the wrong state for the hour and use them: open by day, closed by

@@ -4,7 +4,7 @@
 
 #include "u7port.h"
 #include "objref.h"
-#include "sche.h"
+#include "schedule.h"
 
 /* Serpent Isle has no mines: the miner work type does nothing. */
 void RunMinerSchedule(objref *npc)

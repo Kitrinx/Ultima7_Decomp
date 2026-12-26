@@ -17,6 +17,7 @@
 #include "text.h"
 #include "movepath.h"
 #include "typelist.h"
+#include "schedule.h"
 
 
 /*

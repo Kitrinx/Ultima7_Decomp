@@ -12,7 +12,7 @@
 #include "gumps.h"
 #include "gumpmgr.h"
 #include "bogus.h"
-#include "text.h"
+#include "nocando.h"
 #include "npcref.h"
 #include "typelist.h"
 

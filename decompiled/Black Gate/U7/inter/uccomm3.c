@@ -17,9 +17,8 @@
 #include "combat.h"
 #include "party.h"
 #include "coord.h"
-#include "sche.h"
+#include "schesit.h"
 #include "movepath.h"
-
 
 /* Usecode engine calls: args - 1 is the first argument, ret takes the result. */
 

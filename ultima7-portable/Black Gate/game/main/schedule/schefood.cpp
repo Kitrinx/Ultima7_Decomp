@@ -14,6 +14,7 @@
 #include "script.h"
 #include "search.h"
 #include "typelist.h"
+#include "schedule.h"
 
 /* Eat: put food on a plate, sit at it, wait a while, then eat the food ahead. */
 void RunEatSchedule(objref *npc)

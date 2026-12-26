@@ -6,7 +6,7 @@
 #include "u7port.h"
 #include "u7point.h"
 #include "mouse.h"
-#include "text.h"
+#include "nocando.h"
 #include "systimer.h"
 
 extern "C" void PlaySfx(uint8_t number, int16_t volume, int16_t pan, int16_t flags);
